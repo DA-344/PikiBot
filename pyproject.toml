@@ -21,7 +21,7 @@ maintainers = [
     { name = "DA-344", email = "contact@dev-anony.dev" },
 ]
 description = "A modular multipurpose bot."
-license = "PikiBot NonCommercial License"
+license = "PikiBot Noncommercial License"
 license-files = ["LICENSE.md"]
 keywords = [
     "discord",
