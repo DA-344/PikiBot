@@ -1,3 +1,6 @@
+from typing import Any, Callable, Sequence
+from decimal import Decimal
+
 def describe(spec: RuleSpec, value: Any, fmt: Callable[[int], str]) -> str:
     if spec.kind == "money":
         return fmt(int(value))

@@ -1,3 +1,5 @@
+from typing import Sequence
+
 class EconomyError(Exception):
     """Business rule error. Its message is suitable for showing to the user."""
     
