@@ -1,61 +1,30 @@
-"""
-PikiBot Noncommercial License 1.1.0
-
-(c) Copyright 2026-present, DA-344
-"""
-
-from __future__ import annotations
-
-from collections.abc import Sequence
-
-__all__ = (
-    "DuplicateOperation",
-    "EconomyError",
-    "InsufficientFunds",
-    "InsufficientStock",
-    "InvalidInput",
-    "NotFound",
-    "PermissionDenied",
-    "PolicyDenied",
-    "PolicyValidationError",
-)
-
-
 class EconomyError(Exception):
-    """Error de reglas de negocio. Su mensaje es apto para mostrarse al usuario."""
-
-
+    """Business rule error. Its message is suitable for showing to the user."""
+    
 class NotFound(EconomyError):
-    """La entidad solicitada no existe."""
-
-
+    """The requested entity does not exist."""
+    
 class PermissionDenied(EconomyError):
-    """El actor no tiene competencia para la acción."""
-
-
+    """The actor does not have competence for the action."""
+    
 class InvalidInput(EconomyError):
-    """Datos de entrada inválidos."""
-
-
+    """Invalid input data."""
+    
 class InsufficientFunds(EconomyError):
-    """La cuenta de origen no tiene fondos suficientes."""
-
-
+    """The source account does not have sufficient funds."""
+    
 class InsufficientStock(EconomyError):
-    """No hay existencias suficientes."""
-
-
+    """Not enough stock available."""
+    
 class DuplicateOperation(EconomyError):
-    """La operación ya fue procesada (clave de idempotencia repetida)."""
-
-
+    """The operation has already been processed (idempotency key repeated)."""
+    
 class PolicyDenied(EconomyError):
-    """Una política vigente impide la operación."""
-
-
+    """A valid policy is preventing the operation."""
+    
 class PolicyValidationError(EconomyError):
-    """La definición de una política no es válida."""
-
+    """The policy definition is invalid."""
+    
     def __init__(self, errors: Sequence[str]) -> None:
         self.errors: list[str] = list(errors)
-        super().__init__("Política inválida:\n" + "\n".join(f"- {e}" for e in self.errors))
+        super().__init__("Invalid policy:\n" + "\n".join(f"- {e}" for e in self.errors))
