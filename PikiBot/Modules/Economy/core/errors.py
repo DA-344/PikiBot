@@ -1,32 +1,61 @@
-from typing import Sequence
+"""
+PikiBot Noncommercial License 1.1.0
+
+(c) Copyright 2026-present, DA-344
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+__all__ = (
+    "DuplicateOperation",
+    "EconomyError",
+    "InsufficientFunds",
+    "InsufficientStock",
+    "InvalidInput",
+    "NotFound",
+    "PermissionDenied",
+    "PolicyDenied",
+    "PolicyValidationError",
+)
+
 
 class EconomyError(Exception):
-    """Business rule error. Its message is suitable for showing to the user."""
-    
+    """A business-rule error whose message is suitable for display to the user."""
+
+
 class NotFound(EconomyError):
     """The requested entity does not exist."""
-    
+
+
 class PermissionDenied(EconomyError):
-    """The actor does not have competence for the action."""
-    
+    """The actor is not authorized to perform this action."""
+
+
 class InvalidInput(EconomyError):
-    """Invalid input data."""
-    
+    """The supplied input is invalid."""
+
+
 class InsufficientFunds(EconomyError):
-    """The source account does not have sufficient funds."""
-    
+    """The source account has insufficient funds."""
+
+
 class InsufficientStock(EconomyError):
-    """Not enough stock available."""
-    
+    """There is not enough stock available."""
+
+
 class DuplicateOperation(EconomyError):
-    """The operation has already been processed (idempotency key repeated)."""
-    
+    """The operation has already been processed (the idempotency key was repeated)."""
+
+
 class PolicyDenied(EconomyError):
-    """A valid policy is preventing the operation."""
-    
+    """An active policy prevents this operation."""
+
+
 class PolicyValidationError(EconomyError):
     """The policy definition is invalid."""
-    
+
     def __init__(self, errors: Sequence[str]) -> None:
         self.errors: list[str] = list(errors)
         super().__init__("Invalid policy:\n" + "\n".join(f"- {e}" for e in self.errors))

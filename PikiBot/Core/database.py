@@ -136,6 +136,8 @@ class Database:
                     )
                     cls.__engine__ = None
                     cls.__session__ = None
+                else:
+                    _log.info("Created all database tables.")
 
         return cls
 

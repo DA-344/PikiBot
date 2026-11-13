@@ -94,7 +94,7 @@ __all__ = (
 
 
 @overload
-def database_model[T](cls: type[T]) -> type[T]: ...
+def database_model[T](cls: type[T]) -> type[BaseModel | T]: ...
 
 
 @overload
@@ -103,7 +103,7 @@ def database_model[T](
     *,
     table_name: str | None = None,
     abstract: bool = False,
-) -> Callable[[type[T]], type[T]]: ...
+) -> Callable[[type[T]], type[BaseModel | T]]: ...
 
 
 def database_model[T](
@@ -141,6 +141,9 @@ def database_model[T](
 
 
 def _convert_cls[T](cls: type[T], **options: Any) -> type[T]:
+    if issubclass(cls, BaseModel):
+        return cls
+
     ns = {
         key: value
         for key, value in vars(cls).items()

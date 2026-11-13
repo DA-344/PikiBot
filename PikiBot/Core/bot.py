@@ -211,7 +211,7 @@ class PikiBot(commands.Bot):
                 self._db_engine, create_tables=self._create_db_tables
             )
 
-    async def get_context[Ctx: Context](
+    async def get_context[Ctx: "Context"](
         self, message: discord.Message, *, cls: type[Ctx] = discord.utils.MISSING
     ) -> Ctx:
         if cls is discord.utils.MISSING:
