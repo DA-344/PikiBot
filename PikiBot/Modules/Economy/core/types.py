@@ -35,7 +35,11 @@ class MsgspecJSON(TypeDecorator[Any]):
         self.type_ = type_
 
     def load_dialect_impl(self, dialect: Dialect) -> TypeEngine[Any]:
-        return dialect.type_descriptor(JSONB(none_as_null=True) if dialect.name == "postgresql" else JSON(none_as_null=True))
+        return dialect.type_descriptor(
+            JSONB(none_as_null=True)
+            if dialect.name == "postgresql"
+            else JSON(none_as_null=True)
+        )
 
     def process_bind_param(self, value: Any, dialect: Dialect) -> Any:
         if value is None:

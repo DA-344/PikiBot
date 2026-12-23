@@ -13,10 +13,19 @@ from decimal import Decimal
 
 from .catalog import Recipe
 
-__all__ = ("find_concentration", "find_reciprocal", "gini", "price_index_step", "top_share", "value_added")
+__all__ = (
+    "find_concentration",
+    "find_reciprocal",
+    "gini",
+    "price_index_step",
+    "top_share",
+    "value_added",
+)
 
 
-def price_index_step(now: Mapping[str, int], prev: Mapping[str, int], weights: Mapping[str, int]) -> Decimal:
+def price_index_step(
+    now: Mapping[str, int], prev: Mapping[str, int], weights: Mapping[str, int]
+) -> Decimal:
     """Chained Laspeyres price ratio between two cycles: Σ w·p_t / Σ w·p_{t-1} for goods priced in both."""
     num = den = Decimal(0)
     for good, weight in weights.items():
@@ -52,14 +61,22 @@ def top_share(values: Sequence[int], fraction: Decimal = Decimal("0.1")) -> Deci
     return Decimal(sum(xs[:k])) / Decimal(total)
 
 
-def find_reciprocal(trades: Iterable[tuple[int, int, int]]) -> list[tuple[int, int, int]]:
+def find_reciprocal(
+    trades: Iterable[tuple[int, int, int]],
+) -> list[tuple[int, int, int]]:
     """Find pairs (A→B and B→A) trading the same good in one cycle, a signal of circular trading. ``trades``: (buyer, seller, good)."""
     seen = set(trades)
-    return sorted({(min(b, s), max(b, s), g) for b, s, g in seen if (s, b, g) in seen and b != s})
+    return sorted(
+        {(min(b, s), max(b, s), g) for b, s, g in seen if (s, b, g) in seen and b != s}
+    )
 
 
 def find_concentration(
-    pair_counts: Mapping[tuple[int, int], int], seller_totals: Mapping[int, int], *, min_trades: int = 5, share: Decimal = Decimal("0.8")
+    pair_counts: Mapping[tuple[int, int], int],
+    seller_totals: Mapping[int, int],
+    *,
+    min_trades: int = 5,
+    share: Decimal = Decimal("0.8"),
 ) -> list[tuple[int, int, int]]:
     """Find sellers whose sales depend mostly on one buyer, subject to a minimum number of transactions."""
     out = []

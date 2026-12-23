@@ -9,13 +9,14 @@ from __future__ import annotations
 import importlib
 import importlib.metadata
 import importlib.util
+import inspect
 import logging
 import pathlib
 import sys
+from collections.abc import Callable
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-import discord
 import yaml
 from attr import dataclass, field
 from packaging.specifiers import SpecifierSet
@@ -34,6 +35,12 @@ __all__ = (
 )
 
 _log = logging.getLogger(__name__)
+
+
+async def _call_hook(hook: Callable[[Bot], Any], bot: Bot) -> None:
+    result = hook(bot)
+    if inspect.isawaitable(result):
+        await result
 
 
 @dataclass(init=True, frozen=True, repr=True, slots=True, kw_only=True)
@@ -172,7 +179,7 @@ class ExtensionInfo:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], /) -> ExtensionInfo:
-        if not isinstance(data, dict):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(data, dict):
             raise TypeError(
                 "Loaded YAML is not a dict. Please make sure it follows the proper definition structure."
             )
@@ -226,7 +233,7 @@ class Extension:
         ext_path: pathlib.Path,
         dist_info: str,
     ) -> None:
-        with (ext_path / dist_info).open(mode="r") as file:
+        with (ext_path / dist_info).open(mode="r", encoding="utf-8") as file:
             data = yaml.safe_load(file)
 
         self._bot: Bot = bot
@@ -235,9 +242,10 @@ class Extension:
         self._resolved_name: str | None = None
         self._dependencies_satisfied: bool | None = None
         self._is_default: bool = ext_path.is_relative_to(bot.DEFAULT_MODULES_PATH)
-        self._ext_path: str = (
-            ext_path.relative_to(bot.DEFAULT_MODULES_PATH).as_posix().replace("/", ".")
+        root = (
+            bot.DEFAULT_MODULES_PATH if self._is_default else bot.DEFAULT_PLUGINS_PATH
         )
+        self._ext_path: str = ext_path.relative_to(root).as_posix().replace("/", ".")
         self._parent: str = "Plugins" if not self._is_default else "Modules"
 
     def is_default(self) -> bool:
@@ -316,7 +324,7 @@ class Extension:
         sys.modules[name] = ext
 
         try:
-            spec.loader.exec_module(ext)  # type: ignore
+            spec.loader.exec_module(ext)  # ty: ignore[missing-union-attribute]
         except Exception as e:
             self._module = None
             self._resolved_name = None
@@ -332,7 +340,7 @@ class Extension:
             raise AttributeError(f"Setup function not found for extension {name!r}")
 
         try:
-            await discord.utils.maybe_coroutine(setup_func, self._bot)
+            await _call_hook(setup_func, self._bot)
         except Exception as e:
             await self._unload()
             raise RuntimeError(
@@ -354,7 +362,7 @@ class Extension:
                 pass
             else:
                 try:
-                    await discord.utils.maybe_coroutine(teardown_func, self._bot)
+                    await _call_hook(teardown_func, self._bot)
                 except Exception:
                     _log.exception(
                         "Teardown function in module %r failed", self._resolved_name

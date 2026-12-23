@@ -2,46 +2,20 @@
 
 from __future__ import annotations
 
-import discord
+from time import time
 
-from .base import text_view
+import rcrd
 
-
-class _GuideChapterRow(discord.ui.ActionRow):
-    def __init__(self, guide: EconomyGuideView) -> None:
-        self.guide = guide
-        super().__init__()
-        self.chapter.options = [
-            discord.SelectOption(label=title, value=str(index), default=index == guide.page)
-            for index, (title, _) in enumerate(guide.PAGES)
-        ]
-
-    @discord.ui.select(placeholder="Jump to a chapter")
-    async def chapter(self, interaction: discord.Interaction, select: discord.ui.Select["_GuideChapterRow"]) -> None:
-        await self.guide._choose_page(interaction, int(select.values[0]))
+from .base import (
+    ACCENT_COLOR,
+    COMPONENTS_V2,
+    component_state,
+    economy_card,
+    navigation_row,
+)
 
 
-class _GuideNavigationRow(discord.ui.ActionRow):
-    def __init__(self, guide: EconomyGuideView) -> None:
-        self.guide = guide
-        super().__init__()
-        self.previous.disabled = guide.page == 0
-        self.next_page.disabled = guide.page == len(guide.PAGES) - 1
-
-    @discord.ui.button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary)
-    async def previous(self, interaction: discord.Interaction, button: discord.ui.Button["_GuideNavigationRow"]) -> None:
-        await self.guide._move_page(interaction, -1)
-
-    @discord.ui.button(label="Next", emoji="▶️", style=discord.ButtonStyle.primary)
-    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button["_GuideNavigationRow"]) -> None:
-        await self.guide._move_page(interaction, 1)
-
-    @discord.ui.button(label="Close", emoji="✖️", style=discord.ButtonStyle.secondary)
-    async def close(self, interaction: discord.Interaction, button: discord.ui.Button["_GuideNavigationRow"]) -> None:
-        await self.guide._close_guide(interaction)
-
-
-class EconomyGuideView(discord.ui.LayoutView):
+class EconomyGuide:
     """A small Components V2 handbook with chapter selection and page controls."""
 
     PAGES = (
@@ -112,30 +86,32 @@ class EconomyGuideView(discord.ui.LayoutView):
         max_hours: int | None = None,
         max_shift_hours: int | None = None,
         starting_funds: str = "10,000",
+        page: int = 0,
+        expires: float | None = None,
     ) -> None:
-        super().__init__(timeout=600)
         self.user_id = user_id
-        self.page = 0
+        self.page = page
         self.cycle_hours = cycle_hours
         self.max_shifts = max_shifts
         self.max_hours = max_hours
         self.max_shift_hours = max_shift_hours
         self.starting_funds = starting_funds
-        self._render()
+        self.expires = time() + 600 if expires is None else expires
 
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.user_id:
-            await interaction.response.send_message("Open your own guide with `/eco guide`.", ephemeral=True)
-            return False
-        return True
-
-    def _render(self) -> None:
-        self.clear_items()
+    def render(self) -> list[rcrd.MessageComponent]:
         title, body = self.PAGES[self.page]
         body = body.replace("{starting_funds}", self.starting_funds)
         if self.page == 2:
-            cycle = f" This server's cycles last {self.cycle_hours} hours." if self.cycle_hours else ""
-            if self.max_shifts is not None and self.max_hours is not None and self.max_shift_hours is not None:
+            cycle = (
+                f" This server's cycles last {self.cycle_hours} hours."
+                if self.cycle_hours
+                else ""
+            )
+            if (
+                self.max_shifts is not None
+                and self.max_hours is not None
+                and self.max_shift_hours is not None
+            ):
                 body += (
                     f"\n\n**Current limits:** up to {self.max_shifts} shifts and {self.max_hours} hours per cycle; "
                     f"each shift can last up to {self.max_shift_hours} hours.{cycle}"
@@ -143,24 +119,67 @@ class EconomyGuideView(discord.ui.LayoutView):
             else:
                 body += cycle
 
-        container = discord.ui.Container(accent_color=discord.Color.dark_teal())
-        container.add_item(discord.ui.TextDisplay(f"## {title}\n\n{body}"))
-        container.add_item(discord.ui.Separator())
-        container.add_item(discord.ui.TextDisplay(f"Chapter {self.page + 1} of {len(self.PAGES)} · `eco guide`"))
-        self.add_item(container)
+        data = vars(self)
+        container = rcrd.Container(
+            [
+                rcrd.TextDisplay(f"## {title}\n\n{body}"),
+                rcrd.Separator(),
+                rcrd.TextDisplay(
+                    f"Chapter {self.page + 1} of {len(self.PAGES)} · `eco guide`"
+                ),
+            ],
+            accent_color=ACCENT_COLOR,
+        )
+        options = [
+            rcrd.SelectOption(title, str(index), default=index == self.page)
+            for index, (title, _) in enumerate(self.PAGES)
+        ]
+        select = rcrd.StringSelect(
+            "economy:guide:chapter",
+            options,
+            placeholder="Jump to a chapter",
+            cache_data=data,
+        )
+        return [
+            container,
+            rcrd.ActionRow([select]),
+            navigation_row("economy:guide", data, self.page, len(self.PAGES) - 1),
+        ]
 
-        self.add_item(_GuideChapterRow(self))
-        self.add_item(_GuideNavigationRow(self))
 
-    async def _choose_page(self, interaction: discord.Interaction, page: int) -> None:
-        self.page = page
-        self._render()
-        await interaction.response.edit_message(view=self)
+class GuideControls(rcrd.Bundle):
+    @rcrd.component_listener("economy:open-guide")
+    async def open_economy_guide(self, interaction: rcrd.Interaction) -> None:
+        data = await component_state(
+            interaction, "Use `/eco guide` to open your own guide."
+        )
+        if data is not None:
+            guide = EconomyGuide(data["user_id"])
+            await interaction.respond(
+                components=guide.render(), flags=COMPONENTS_V2, ephemeral=True
+            )
 
-    async def _move_page(self, interaction: discord.Interaction, offset: int) -> None:
-        self.page = min(len(self.PAGES) - 1, max(0, self.page + offset))
-        self._render()
-        await interaction.response.edit_message(view=self)
-
-    async def _close_guide(self, interaction: discord.Interaction) -> None:
-        await interaction.response.edit_message(view=text_view("Guide closed. Reopen it any time with `/eco guide`."))
+    @rcrd.component_listener("economy:guide:{action}")
+    async def navigate_economy_guide(
+        self, interaction: rcrd.Interaction, action: str
+    ) -> None:
+        data = await component_state(
+            interaction, "Open your own guide with `/eco guide`."
+        )
+        if data is None:
+            return
+        if action == "close":
+            components = economy_card(
+                "Guide closed. Reopen it any time with `/eco guide`."
+            )
+        else:
+            guide = EconomyGuide(**data)
+            if action == "chapter":
+                guide.page = int(interaction.values[0])
+            else:
+                guide.page = min(
+                    len(guide.PAGES) - 1,
+                    max(0, guide.page + (1 if action == "next" else -1)),
+                )
+            components = guide.render()
+        await interaction.update(components=components, flags=COMPONENTS_V2)

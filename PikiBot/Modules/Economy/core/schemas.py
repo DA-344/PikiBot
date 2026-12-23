@@ -43,7 +43,6 @@ __all__ = (
     "Tax",
 )
 
-Rate = Annotated[Decimal, Meta(ge=0, le=1)]
 Money = Annotated[int, Meta(ge=0)]
 Tag = Annotated[str, Meta(pattern=r"^[a-z0-9_\-]{1,32}$")]
 Label = Annotated[str, Meta(min_length=1, max_length=64)]
@@ -70,7 +69,9 @@ class Condition(Struct, forbid_unknown_fields=True, omit_defaults=True):
         group = [x for x in (self.all, self.any, self.not_) if x is not None]
         leaf = self.var is not None or self.op is not None or self.value is not None
         if len(group) + (1 if leaf else 0) != 1:
-            raise ValueError("a node must contain exactly one of: all, any, not, or (var + op + value)")
+            raise ValueError(
+                "a node must contain exactly one of: all, any, not, or (var + op + value)"
+            )
         if leaf and (self.var is None or self.op is None or self.value is None):
             raise ValueError("a leaf condition requires var, op, and value")
         for lst in (self.all, self.any):
@@ -78,17 +79,25 @@ class Condition(Struct, forbid_unknown_fields=True, omit_defaults=True):
                 raise ValueError("all/any require a non-empty list")
 
 
+def _check_rate(rate: Decimal) -> None:
+    if not rate.is_finite() or not 0 <= rate <= 1:
+        raise ValueError("rate must be between 0 and 1")
+
+
 class Bracket(Struct, forbid_unknown_fields=True):
     """Bracket in a progressive tax. ``up_to=None`` marks the final, unlimited bracket."""
 
     up_to: Decimal | None
-    rate: Rate
+    rate: Decimal
+
+    def __post_init__(self) -> None:
+        _check_rate(self.rate)
 
 
 class _Amount(Struct, forbid_unknown_fields=True, omit_defaults=True, kw_only=True):
     """Amount rule: exactly one of ``rate`` | ``fixed`` | ``brackets``."""
 
-    rate: Rate | None = None
+    rate: Decimal | None = None
     fixed: Money | None = None
     brackets: Annotated[list[Bracket], Meta(min_length=1, max_length=10)] | None = None
     bracket_mode: Literal["marginal", "flat"] | None = None
@@ -100,14 +109,22 @@ class _Amount(Struct, forbid_unknown_fields=True, omit_defaults=True, kw_only=Tr
         modes = [m for m in (self.rate, self.fixed, self.brackets) if m is not None]
         if len(modes) != 1:
             raise ValueError("specify exactly one of rate, fixed, or brackets")
+        if self.rate is not None:
+            _check_rate(self.rate)
         if self.brackets is not None:
             if self.bracket_mode is None:
-                raise ValueError("bracket_mode is required: marginal (apply the rate to each bracket) or flat (apply it to the full amount)")
+                raise ValueError(
+                    "bracket_mode is required: marginal (apply the rate to each bracket) or flat (apply it to the full amount)"
+                )
             limits = [b.up_to for b in self.brackets]
             if limits[-1] is not None or any(x is None for x in limits[:-1]):
-                raise ValueError("only the final bracket may have a null up_to, and it must be null")
+                raise ValueError(
+                    "only the final bracket may have a null up_to, and it must be null"
+                )
             finite = [x for x in limits[:-1] if x is not None]
-            if any(x <= 0 for x in finite) or any(a >= b for a, b in itertools.pairwise(finite)):
+            if any(x <= 0 for x in finite) or any(
+                a >= b for a, b in itertools.pairwise(finite)
+            ):
                 raise ValueError("up_to must be greater than 0 and strictly increasing")
         elif self.bracket_mode is not None:
             raise ValueError("bracket_mode only applies when using brackets")
@@ -125,11 +142,23 @@ class Subsidy(_Amount, tag_field="type", tag="subsidy"):
     pass
 
 
-class Prohibit(Struct, tag_field="type", tag="prohibit", forbid_unknown_fields=True, omit_defaults=True):
+class Prohibit(
+    Struct,
+    tag_field="type",
+    tag="prohibit",
+    forbid_unknown_fields=True,
+    omit_defaults=True,
+):
     message: Message | None = None
 
 
-class Limit(Struct, tag_field="type", tag="limit", forbid_unknown_fields=True, omit_defaults=True):
+class Limit(
+    Struct,
+    tag_field="type",
+    tag="limit",
+    forbid_unknown_fields=True,
+    omit_defaults=True,
+):
     var: str
     max: Decimal | None = None
     min: Decimal | None = None

@@ -1,6 +1,6 @@
 # PikiBot
 
-**PikiBot** is a modular Discord bot built in Python.
+**PikiBot** is a modular Discord bot built in Python using ``rcrd``.
 
 > ❗ **Project in development**
 > PikiBot is still in a development phase. Structure, API, and other parts of the project may change

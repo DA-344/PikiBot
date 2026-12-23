@@ -21,7 +21,7 @@ import subprocess
 from pathlib import Path
 
 try:
-    import babel
+    import babel  # ty: ignore[import-not-found]
 except ImportError:
     raise ModuleNotFoundError("Babel is a required dependency that must be installed to compile i18n files")
 

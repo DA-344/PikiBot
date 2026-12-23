@@ -55,7 +55,12 @@ class HistoryRow(msgspec.Struct, frozen=True):
 
 class Ledger:
     @staticmethod
-    async def find_account(session: AsyncSession, owner_kind: AccountKind | str, owner_id: int, currency_id: int) -> int | None:
+    async def find_account(
+        session: AsyncSession,
+        owner_kind: AccountKind | str,
+        owner_id: int,
+        currency_id: int,
+    ) -> int | None:
         owner_kind = AccountKind(owner_kind)
         stmt = select(Account.id)
         if owner_kind is AccountKind.CITIZEN:
@@ -63,7 +68,9 @@ class Ledger:
         elif owner_kind is AccountKind.COMPANY:
             stmt = stmt.where(Account.company_id == owner_id)
         else:
-            stmt = stmt.where(Account.kind == owner_kind.value, Account.currency_id == currency_id)
+            stmt = stmt.where(
+                Account.kind == owner_kind.value, Account.currency_id == currency_id
+            )
         return (await session.execute(stmt)).scalar_one_or_none()
 
     @staticmethod
@@ -94,14 +101,20 @@ class Ledger:
                 await session.flush()
                 return acc.id
         except IntegrityError:
-            found = await Ledger.find_account(session, owner_kind, owner_id, currency_id)
+            found = await Ledger.find_account(
+                session, owner_kind, owner_id, currency_id
+            )
             if found is None:
                 raise
             return found
 
     @staticmethod
     async def balance(session: AsyncSession, account_id: int) -> int:
-        return (await session.execute(select(Account.balance).where(Account.id == account_id))).scalar_one()
+        return (
+            await session.execute(
+                select(Account.balance).where(Account.id == account_id)
+            )
+        ).scalar_one()
 
     @staticmethod
     async def post(
@@ -115,41 +128,68 @@ class Ledger:
     ) -> PostResult:
         kind = LedgerEntryKind(kind)
         if not legs:
-                raise InvalidInput("An operation must contain at least one ledger entry.")
+            raise InvalidInput("An operation must contain at least one ledger entry.")
         if key:
-            existing = (await session.execute(select(Operation.id).where(Operation.key == key))).scalar_one_or_none()
+            existing = (
+                await session.execute(select(Operation.id).where(Operation.key == key))
+            ).scalar_one_or_none()
             if existing is not None:
                 return PostResult(existing, False)
 
         ids = {i for leg in legs for i in (leg.from_id, leg.to_id) if i is not None}
-        rows = (await session.execute(select(Account.id, Account.currency_id).where(Account.id.in_(ids)))).all()
+        rows = (
+            await session.execute(
+                select(Account.id, Account.currency_id).where(Account.id.in_(ids))
+            )
+        ).all()
         currency_of = {r[0]: r[1] for r in rows}
         if len(currency_of) != len(ids):
             raise InvalidInput("Account not found.")
 
         resolved: list[tuple[Leg, int]] = []
         for leg in legs:
-            if isinstance(leg.amount, bool) or not isinstance(leg.amount, int) or leg.amount <= 0:
+            if (
+                isinstance(leg.amount, bool)
+                or not isinstance(leg.amount, int)
+                or leg.amount <= 0
+            ):
                 raise InvalidInput("Ledger amounts must be positive integers.")
             if leg.from_id is None and leg.to_id is None:
-                raise InvalidInput("A ledger entry must have a source or destination account.")
+                raise InvalidInput(
+                    "A ledger entry must have a source or destination account."
+                )
             if leg.from_id == leg.to_id:
-                raise InvalidInput("The source and destination accounts must be different.")
-            if (leg.from_id is None) != (leg.kind is LedgerEntryKind.MINT) or (leg.to_id is None) != (leg.kind is LedgerEntryKind.BURN):
-                raise InvalidInput("Only `mint` entries may omit a source, and only `burn` entries may omit a destination.")
+                raise InvalidInput(
+                    "The source and destination accounts must be different."
+                )
+            if (leg.from_id is None) != (leg.kind is LedgerEntryKind.MINT) or (
+                leg.to_id is None
+            ) != (leg.kind is LedgerEntryKind.BURN):
+                raise InvalidInput(
+                    "Only `mint` entries may omit a source, and only `burn` entries may omit a destination."
+                )
             cur_from = currency_of.get(leg.from_id) if leg.from_id is not None else None
             cur_to = currency_of.get(leg.to_id) if leg.to_id is not None else None
             if cur_from is not None and cur_to is not None and cur_from != cur_to:
-                raise InvalidInput("A ledger operation cannot mix currencies; use a currency exchange settlement.")
-            resolved.append((leg, cur_from if cur_from is not None else cur_to))  # type: ignore[arg-type]
+                raise InvalidInput(
+                    "A ledger operation cannot mix currencies; use a currency exchange settlement."
+                )
+            resolved.append((leg, cur_from if cur_from is not None else cur_to))  # ty: ignore[invalid-argument-type]
 
-        op = Operation(key=key, kind=kind.value, actor_id=actor_id, meta=OpMeta(reason=reason) if reason else None)
+        op = Operation(
+            key=key,
+            kind=kind.value,
+            actor_id=actor_id,
+            meta=OpMeta(reason=reason) if reason else None,
+        )
         try:
             async with session.begin_nested():
                 session.add(op)
                 await session.flush()
         except IntegrityError:
-            raise DuplicateOperation("This operation has already been processed.") from None
+            raise DuplicateOperation(
+                "This operation has already been processed."
+            ) from None
 
         credits: Counter[int] = Counter()
         debits: Counter[int] = Counter()
@@ -175,7 +215,12 @@ class Ledger:
 
         # Lock rows in ID order (PostgreSQL): concurrent operations may touch the same accounts.
         # cannot deadlock. SQLite ignores FOR UPDATE.
-        await session.execute(select(Account.id).where(Account.id.in_(list(ids))).order_by(Account.id).with_for_update())
+        await session.execute(
+            select(Account.id)
+            .where(Account.id.in_(list(ids)))
+            .order_by(Account.id)
+            .with_for_update()
+        )
         # Apply credits first (allowing funds to pass through an account in one operation), then conditional
         # debits. The UPDATE fails when funds are insufficient, preventing races between concurrent requests.
         for acc_id in sorted(credits):
@@ -189,38 +234,62 @@ class Ledger:
             amount = debits[acc_id]
             res = await session.execute(
                 update(Account)
-                .where(Account.id == acc_id, or_(Account.allow_negative.is_(True), Account.balance >= amount))
+                .where(
+                    Account.id == acc_id,
+                    or_(Account.allow_negative.is_(True), Account.balance >= amount),
+                )
                 .values(balance=Account.balance - amount)
                 .execution_options(synchronize_session=False)
             )
-            if res.rowcount != 1:  # type: ignore[attr-defined]
+            if res.rowcount != 1:  # ty: ignore[missing-attribute]
                 raise InsufficientFunds("Insufficient funds.")
         return PostResult(op.id, True)
 
     @staticmethod
-    async def history(session: AsyncSession, account_id: int, limit: int = 10) -> list[HistoryRow]:
+    async def history(
+        session: AsyncSession, account_id: int, limit: int = 10
+    ) -> list[HistoryRow]:
         stmt = (
             select(LedgerEntry)
-            .where(or_(LedgerEntry.from_account_id == account_id, LedgerEntry.to_account_id == account_id))
+            .where(
+                or_(
+                    LedgerEntry.from_account_id == account_id,
+                    LedgerEntry.to_account_id == account_id,
+                )
+            )
             .order_by(LedgerEntry.id.desc())
             .limit(limit)
         )
         out: list[HistoryRow] = []
         for e in (await session.execute(stmt)).scalars():
             sign = 1 if e.to_account_id == account_id else -1
-            out.append(HistoryRow(e.id, LedgerEntryKind(e.kind), sign * e.amount, e.memo, e.created_at))
+            out.append(
+                HistoryRow(
+                    e.id, LedgerEntryKind(e.kind), sign * e.amount, e.memo, e.created_at
+                )
+            )
         return out
 
     @staticmethod
     async def supply(session: AsyncSession, currency_id: int) -> int:
         return (
-            await session.execute(select(bigsum(Account.balance)).where(Account.currency_id == currency_id))
+            await session.execute(
+                select(bigsum(Account.balance)).where(
+                    Account.currency_id == currency_id
+                )
+            )
         ).scalar_one()
 
     @staticmethod
     async def sum_entries(
-        session: AsyncSession, currency_id: int, kinds: Sequence[LedgerEntryKind | str], start: datetime, end: datetime,
-        *, to_account: int | None = None, from_account: int | None = None,
+        session: AsyncSession,
+        currency_id: int,
+        kinds: Sequence[LedgerEntryKind | str],
+        start: datetime,
+        end: datetime,
+        *,
+        to_account: int | None = None,
+        from_account: int | None = None,
     ) -> int:
         values = [LedgerEntryKind(kind).value for kind in kinds]
         stmt = select(bigsum(LedgerEntry.amount)).where(
@@ -250,23 +319,37 @@ class Ledger:
 
         credit = await totals(LedgerEntry.to_account_id)
         debit = await totals(LedgerEntry.from_account_id)
-        rows = (await session.execute(select(Account.id, Account.balance).where(Account.currency_id == currency_id))).all()
+        rows = (
+            await session.execute(
+                select(Account.id, Account.balance).where(
+                    Account.currency_id == currency_id
+                )
+            )
+        ).all()
         for acc_id, balance in rows:
             expected = credit.get(acc_id, 0) - debit.get(acc_id, 0)
             if expected != balance:
-                problems.append(f"Account {acc_id}: balance {balance} ≠ ledger history {expected}")
+                problems.append(
+                    f"Account {acc_id}: balance {balance} ≠ ledger history {expected}"
+                )
 
         async def kind_total(kind: LedgerEntryKind) -> int:
             return (
                 await session.execute(
                     select(bigsum(LedgerEntry.amount)).where(
-                        LedgerEntry.currency_id == currency_id, LedgerEntry.kind == kind.value
+                        LedgerEntry.currency_id == currency_id,
+                        LedgerEntry.kind == kind.value,
                     )
                 )
             ).scalar_one()
 
-        minted, burned = await kind_total(LedgerEntryKind.MINT), await kind_total(LedgerEntryKind.BURN)
+        minted, burned = (
+            await kind_total(LedgerEntryKind.MINT),
+            await kind_total(LedgerEntryKind.BURN),
+        )
         supply = await Ledger.supply(session, currency_id)
         if supply != minted - burned:
-            problems.append(f"Money supply {supply} ≠ issued {minted} − burned {burned}")
+            problems.append(
+                f"Money supply {supply} ≠ issued {minted} − burned {burned}"
+            )
         return problems

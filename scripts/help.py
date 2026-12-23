@@ -16,8 +16,8 @@ limitations under the License.
 """
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 MAKEFILE = Path(__file__).resolve().parent.parent / "Makefile"
 TARGET_PATTERN = re.compile(r"^([a-zA-Z0-9_-]+)\s*:")

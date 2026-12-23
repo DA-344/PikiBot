@@ -17,10 +17,15 @@ from typing import Any
 
 import msgspec
 
-from .enums import (
-    BracketMode, ChargeBearer, ConditionOperator, PolicyEffect, PolicyScope, PolicyValueKind,
-)
 from . import schemas as sc
+from .enums import (
+    BracketMode,
+    ChargeBearer,
+    ConditionOperator,
+    PolicyEffect,
+    PolicyScope,
+    PolicyValueKind,
+)
 from .errors import PolicyValidationError
 from .money import quantize
 
@@ -50,61 +55,122 @@ class ScopeSpec(msgspec.Struct, frozen=True):
     default_base: str | None
 
 
-_GOOD = {"good.key": PolicyValueKind.STRING, "good.category": PolicyValueKind.STRING, "good.sector": PolicyValueKind.STRING}
-_TRADE = {"amount": PolicyValueKind.NUMBER, "quantity": PolicyValueKind.NUMBER, "unit_price": PolicyValueKind.NUMBER, **_GOOD}
+_GOOD = {
+    "good.key": PolicyValueKind.STRING,
+    "good.category": PolicyValueKind.STRING,
+    "good.sector": PolicyValueKind.STRING,
+}
+_TRADE = {
+    "amount": PolicyValueKind.NUMBER,
+    "quantity": PolicyValueKind.NUMBER,
+    "unit_price": PolicyValueKind.NUMBER,
+    **_GOOD,
+}
 
 SCOPES: dict[PolicyScope, ScopeSpec] = {
     PolicyScope.TRANSACTION: ScopeSpec(
         "Domestic market sale",
-        {**_TRADE, "seller.kind": PolicyValueKind.STRING, "seller.company_type": PolicyValueKind.STRING, "seller.has_license": PolicyValueKind.BOOL, "buyer.kind": PolicyValueKind.STRING},
+        {
+            **_TRADE,
+            "seller.kind": PolicyValueKind.STRING,
+            "seller.company_type": PolicyValueKind.STRING,
+            "seller.has_license": PolicyValueKind.BOOL,
+            "buyer.kind": PolicyValueKind.STRING,
+        },
         "amount",
     ),
     PolicyScope.IMPORT: ScopeSpec(
         "Import (buyer country)",
-        {**_TRADE, "origin.country_id": PolicyValueKind.NUMBER, "allocatestion.country_id": PolicyValueKind.NUMBER, "buyer.kind": PolicyValueKind.STRING},
+        {
+            **_TRADE,
+            "origin.country_id": PolicyValueKind.NUMBER,
+            "allocatestion.country_id": PolicyValueKind.NUMBER,
+            "buyer.kind": PolicyValueKind.STRING,
+        },
         "amount",
     ),
     PolicyScope.EXPORT: ScopeSpec(
         "Export (seller country)",
-        {**_TRADE, "origin.country_id": PolicyValueKind.NUMBER, "allocatestion.country_id": PolicyValueKind.NUMBER, "seller.company_type": PolicyValueKind.STRING, "seller.has_license": PolicyValueKind.BOOL},
+        {
+            **_TRADE,
+            "origin.country_id": PolicyValueKind.NUMBER,
+            "allocatestion.country_id": PolicyValueKind.NUMBER,
+            "seller.company_type": PolicyValueKind.STRING,
+            "seller.has_license": PolicyValueKind.BOOL,
+        },
         "amount",
     ),
     PolicyScope.COMPANY_PERIOD: ScopeSpec(
         "Company period closing",
         {
-            "gross_income": PolicyValueKind.NUMBER, "costs": PolicyValueKind.NUMBER, "profit": PolicyValueKind.NUMBER, "workers": PolicyValueKind.NUMBER,
-            "company.sector": PolicyValueKind.STRING, "company.type": PolicyValueKind.STRING, "company.has_license": PolicyValueKind.BOOL,
+            "gross_income": PolicyValueKind.NUMBER,
+            "costs": PolicyValueKind.NUMBER,
+            "profit": PolicyValueKind.NUMBER,
+            "workers": PolicyValueKind.NUMBER,
+            "company.sector": PolicyValueKind.STRING,
+            "company.type": PolicyValueKind.STRING,
+            "company.has_license": PolicyValueKind.BOOL,
         },
         "profit",
     ),
     PolicyScope.LABOR: ScopeSpec(
         "Wage payment",
         {
-            "wage": PolicyValueKind.NUMBER, "hours_per_cycle": PolicyValueKind.NUMBER, "shifts_per_cycle": PolicyValueKind.NUMBER, "hourly_wage": PolicyValueKind.NUMBER,
-            "company.sector": PolicyValueKind.STRING, "company.type": PolicyValueKind.STRING,
+            "wage": PolicyValueKind.NUMBER,
+            "hours_per_cycle": PolicyValueKind.NUMBER,
+            "shifts_per_cycle": PolicyValueKind.NUMBER,
+            "hourly_wage": PolicyValueKind.NUMBER,
+            "company.sector": PolicyValueKind.STRING,
+            "company.type": PolicyValueKind.STRING,
         },
         "wage",
     ),
     PolicyScope.ACTIVITY: ScopeSpec(
         "Economic activity (production and company creation)",
         {
-            "activity": PolicyValueKind.STRING, "company.sector": PolicyValueKind.STRING, "company.type": PolicyValueKind.STRING, "company.has_license": PolicyValueKind.BOOL,
-            "recipe.key": PolicyValueKind.STRING, "runs": PolicyValueKind.NUMBER,
+            "activity": PolicyValueKind.STRING,
+            "company.sector": PolicyValueKind.STRING,
+            "company.type": PolicyValueKind.STRING,
+            "company.has_license": PolicyValueKind.BOOL,
+            "recipe.key": PolicyValueKind.STRING,
+            "runs": PolicyValueKind.NUMBER,
         },
         None,
     ),
 }
 
 _OPS: dict[PolicyValueKind, frozenset[ConditionOperator]] = {
-    PolicyValueKind.NUMBER: frozenset({ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.GT, ConditionOperator.GTE, ConditionOperator.LT, ConditionOperator.LTE, ConditionOperator.IN, ConditionOperator.NOT_IN}),
-    PolicyValueKind.STRING: frozenset({ConditionOperator.EQ, ConditionOperator.NE, ConditionOperator.IN, ConditionOperator.NOT_IN}),
+    PolicyValueKind.NUMBER: frozenset(
+        {
+            ConditionOperator.EQ,
+            ConditionOperator.NE,
+            ConditionOperator.GT,
+            ConditionOperator.GTE,
+            ConditionOperator.LT,
+            ConditionOperator.LTE,
+            ConditionOperator.IN,
+            ConditionOperator.NOT_IN,
+        }
+    ),
+    PolicyValueKind.STRING: frozenset(
+        {
+            ConditionOperator.EQ,
+            ConditionOperator.NE,
+            ConditionOperator.IN,
+            ConditionOperator.NOT_IN,
+        }
+    ),
     PolicyValueKind.BOOL: frozenset({ConditionOperator.EQ, ConditionOperator.NE}),
 }
 
 _EFFECT_SCOPES: dict[PolicyEffect, frozenset[PolicyScope]] = {
-    PolicyEffect.TAX: frozenset({PolicyScope.TRANSACTION, PolicyScope.COMPANY_PERIOD, PolicyScope.LABOR}),
+    PolicyEffect.TAX: frozenset(
+        {PolicyScope.TRANSACTION, PolicyScope.COMPANY_PERIOD, PolicyScope.LABOR}
+    ),
     PolicyEffect.TARIFF: frozenset({PolicyScope.IMPORT, PolicyScope.EXPORT}),
-    PolicyEffect.SUBSIDY: frozenset({PolicyScope.TRANSACTION, PolicyScope.COMPANY_PERIOD, PolicyScope.LABOR}),
+    PolicyEffect.SUBSIDY: frozenset(
+        {PolicyScope.TRANSACTION, PolicyScope.COMPANY_PERIOD, PolicyScope.LABOR}
+    ),
     PolicyEffect.PROHIBIT: frozenset(SCOPES),
     PolicyEffect.LIMIT: frozenset(SCOPES),
     PolicyEffect.EXEMPT: frozenset(SCOPES),
@@ -159,28 +225,51 @@ class Evaluation(msgspec.Struct):
     exempted: list[str] = msgspec.field(default_factory=list)
     applied: list[AppliedPolicy] = msgspec.field(default_factory=list)
 
-    def total(self, kind: PolicyEffect | str, borne_by: ChargeBearer | str | None = None) -> int:
+    def total(
+        self, kind: PolicyEffect | str, borne_by: ChargeBearer | str | None = None
+    ) -> int:
         effect = PolicyEffect(kind)
         bearer = ChargeBearer(borne_by) if borne_by is not None else None
-        return sum(c.amount for c in self.charges if c.kind is effect and (bearer is None or c.borne_by is bearer))
+        return sum(
+            c.amount
+            for c in self.charges
+            if c.kind is effect and (bearer is None or c.borne_by is bearer)
+        )
 
     def explain(self, fmt: Any = str) -> str:
         """Return a readable explanation of the result. ``fmt`` formats monetary amounts."""
         lines: list[str] = []
         for a in self.applied:
             if a.matched:
-                lines.append(f"• “{a.name}” (v{a.version}) applied" + (": " + "; ".join(a.notes) if a.notes else ""))
+                lines.append(
+                    f"• “{a.name}” (v{a.version}) applied"
+                    + (": " + "; ".join(a.notes) if a.notes else "")
+                )
         for c in self.charges:
-            sign = "+" if c.kind is PolicyEffect.SUBSIDY else "-" if c.borne_by is ChargeBearer.PAYEE else "+"
-            lines.append(f"  {c.label} [{c.kind}] {sign}{fmt(c.amount)} (paid by the {'recipient' if c.borne_by is ChargeBearer.PAYEE else 'payer'})")
+            sign = (
+                "+"
+                if c.kind is PolicyEffect.SUBSIDY
+                else "-"
+                if c.borne_by is ChargeBearer.PAYEE
+                else "+"
+            )
+            lines.append(
+                f"  {c.label} [{c.kind}] {sign}{fmt(c.amount)} (paid by the {'recipient' if c.borne_by is ChargeBearer.PAYEE else 'payer'})"
+            )
         lines += [f"  Exempt: {e}" for e in self.exempted]
         lines += [f"  ⛔ {d}" for d in self.denials]
         return "\n".join(lines) if lines else "No applicable policy."
 
     def to_outcome(self, policy_id: int | None = None) -> sc.Outcome:
         return sc.Outcome(
-            allowed=self.allowed, denials=list(self.denials), exempted=list(self.exempted),
-            charges=[sc.ChargeRecord(c.kind, c.amount, c.borne_by, c.label, c.tag) for c in self.charges if policy_id is None or c.policy_id == policy_id],
+            allowed=self.allowed,
+            denials=list(self.denials),
+            exempted=list(self.exempted),
+            charges=[
+                sc.ChargeRecord(c.kind, c.amount, c.borne_by, c.label, c.tag)
+                for c in self.charges
+                if policy_id is None or c.policy_id == policy_id
+            ],
         )
 
 
@@ -222,7 +311,11 @@ def validate_definition(scope: PolicyScope | str, definition: Any) -> list[str]:
     if spec is None:
         return [f"Unknown scope `{scope}`. Valid values: {', '.join(SCOPES)}"]
     try:
-        d = coerce_definition(definition) if not isinstance(definition, (str, bytes)) else parse_definition(definition)
+        d = (
+            coerce_definition(definition)
+            if not isinstance(definition, (str, bytes))
+            else parse_definition(definition)
+        )
     except PolicyValidationError as exc:
         return exc.errors
     errors: list[str] = []
@@ -262,7 +355,9 @@ def _coerce(value: Any, vtype: PolicyValueKind | str) -> Any:
     return value
 
 
-def validate_context(scope: PolicyScope | str, context: Mapping[str, Any]) -> dict[str, Any]:
+def validate_context(
+    scope: PolicyScope | str, context: Mapping[str, Any]
+) -> dict[str, Any]:
     """Validate and normalize a user-provided simulation context for a policy scope."""
     try:
         scope = PolicyScope(scope)
@@ -293,7 +388,14 @@ def _try(value: Any, vtype: PolicyValueKind | str) -> tuple[bool, str]:
     return True, ""
 
 
-def _check_node(node: sc.Condition, spec: ScopeSpec, path: str, errors: list[str], depth: int, counter: list[int]) -> None:
+def _check_node(
+    node: sc.Condition,
+    spec: ScopeSpec,
+    path: str,
+    errors: list[str],
+    depth: int,
+    counter: list[int],
+) -> None:
     counter[0] += 1
     if counter[0] > MAX_NODES:
         if counter[0] == MAX_NODES + 1:
@@ -305,7 +407,9 @@ def _check_node(node: sc.Condition, spec: ScopeSpec, path: str, errors: list[str
     for key, items in (("all", node.all), ("any", node.any)):
         if items is not None:
             for i, child in enumerate(items):
-                _check_node(child, spec, f"{path}.{key}[{i}]", errors, depth + 1, counter)
+                _check_node(
+                    child, spec, f"{path}.{key}[{i}]", errors, depth + 1, counter
+                )
             return
     if node.not_ is not None:
         _check_node(node.not_, spec, f"{path}.not", errors, depth + 1, counter)
@@ -320,10 +424,16 @@ def _check_node(node: sc.Condition, spec: ScopeSpec, path: str, errors: list[str
         errors.append(f"{path}: unknown operator `{node.op}`")
         return
     if op not in _OPS[vtype]:
-        errors.append(f"{path}: operator `{node.op}` no valid for {vtype} (valids: {', '.join(sorted(_OPS[vtype]))})")
+        errors.append(
+            f"{path}: operator `{node.op}` no valid for {vtype} (valids: {', '.join(sorted(_OPS[vtype]))})"
+        )
         return
     if op in (ConditionOperator.IN, ConditionOperator.NOT_IN):
-        if not isinstance(node.value, list) or not node.value or len(node.value) > MAX_VALUES:
+        if (
+            not isinstance(node.value, list)
+            or not node.value
+            or len(node.value) > MAX_VALUES
+        ):
             errors.append(f"{path}: `value` must be a list of 1 to {MAX_VALUES} items")
             return
         values = node.value
@@ -339,14 +449,21 @@ def _effect_name(effect: Any) -> PolicyEffect:
     return PolicyEffect(type(effect).__name__.lower())
 
 
-def _check_effect(effect: Any, scope: PolicyScope, spec: ScopeSpec, path: str, errors: list[str]) -> None:
+def _check_effect(
+    effect: Any, scope: PolicyScope, spec: ScopeSpec, path: str, errors: list[str]
+) -> None:
     name = _effect_name(effect)
     if scope not in _EFFECT_SCOPES[name]:
         errors.append(f"{path}: `{name}` is not available in scope `{scope}`")
         return
     if isinstance(effect, (sc.Tax, sc.Tariff, sc.Subsidy)):
-        if effect.base is not None and spec.variables.get(effect.base) is not PolicyValueKind.NUMBER:
-            errors.append(f"{path}.base: `{effect.base}` is not a numeric variable in this scope")
+        if (
+            effect.base is not None
+            and spec.variables.get(effect.base) is not PolicyValueKind.NUMBER
+        ):
+            errors.append(
+                f"{path}.base: `{effect.base}` is not a numeric variable in this scope"
+            )
         if effect.fixed is None and effect.base is None and spec.default_base is None:
             errors.append(f"{path}: this scope has no default base; specify `base`")
     elif isinstance(effect, sc.Limit):
@@ -373,7 +490,11 @@ def _eval_node(node: sc.Condition, ctx: Mapping[str, Any], spec: ScopeSpec) -> b
         return False  # An unavailable variable does not satisfy the condition.
     vtype = spec.variables[var]
     try:
-        left = _coerce(ctx[var], vtype) if vtype is not PolicyValueKind.STRING else str(ctx[var])
+        left = (
+            _coerce(ctx[var], vtype)
+            if vtype is not PolicyValueKind.STRING
+            else str(ctx[var])
+        )
         if op in (ConditionOperator.IN, ConditionOperator.NOT_IN):
             hit = left in [_coerce(v, vtype) for v in node.value]
             return hit if op is ConditionOperator.IN else not hit
@@ -396,7 +517,9 @@ def _eval_node(node: sc.Condition, ctx: Mapping[str, Any], spec: ScopeSpec) -> b
     return False
 
 
-def _compute(effect: sc.Tax | sc.Tariff | sc.Subsidy, ctx: Mapping[str, Any], spec: ScopeSpec) -> int:
+def _compute(
+    effect: sc.Tax | sc.Tariff | sc.Subsidy, ctx: Mapping[str, Any], spec: ScopeSpec
+) -> int:
     if effect.fixed is not None:
         return effect.fixed
     base_var = effect.base or spec.default_base
@@ -409,7 +532,10 @@ def _compute(effect: sc.Tax | sc.Tariff | sc.Subsidy, ctx: Mapping[str, Any], sp
     if effect.rate is not None:
         return quantize(base * effect.rate)
     brackets = effect.brackets or []
-    if effect.bracket_mode is not None and BracketMode(effect.bracket_mode) is BracketMode.FLAT:
+    if (
+        effect.bracket_mode is not None
+        and BracketMode(effect.bracket_mode) is BracketMode.FLAT
+    ):
         for b in brackets:
             if b.up_to is None or base <= b.up_to:
                 return quantize(base * b.rate)
@@ -426,7 +552,11 @@ def _compute(effect: sc.Tax | sc.Tariff | sc.Subsidy, ctx: Mapping[str, Any], sp
 
 
 def evaluate(
-    policies: Sequence[PolicyDef], scope: PolicyScope | str, ctx: Mapping[str, Any], *, cycle: int | None = None
+    policies: Sequence[PolicyDef],
+    scope: PolicyScope | str,
+    ctx: Mapping[str, Any],
+    *,
+    cycle: int | None = None,
 ) -> Evaluation:
     """Evaluate applicable policies in explicit order: descending priority, then ascending ID.
 
@@ -446,7 +576,9 @@ def evaluate(
             p.valid_until_cycle is None or cycle <= p.valid_until_cycle
         )
 
-    for p in sorted((p for p in policies if in_force(p)), key=lambda p: (-p.priority, p.id)):
+    for p in sorted(
+        (p for p in policies if in_force(p)), key=lambda p: (-p.priority, p.id)
+    ):
         d = p.definition
         matched = _eval_node(d.when, ctx, spec) if d.when is not None else True
         applied = AppliedPolicy(p.id, p.version, p.name, matched)
@@ -461,13 +593,23 @@ def evaluate(
                     applied.notes.append(f"{name} amount is 0")
                     continue
                 if isinstance(effect, sc.Tariff):
-                    borne = ChargeBearer.PAYER if scope is PolicyScope.IMPORT else ChargeBearer.PAYEE
+                    borne = (
+                        ChargeBearer.PAYER
+                        if scope is PolicyScope.IMPORT
+                        else ChargeBearer.PAYEE
+                    )
                 elif isinstance(effect, sc.Subsidy):
                     borne = ChargeBearer.PAYEE
                 else:
-                    borne = ChargeBearer(effect.borne_by) if effect.borne_by is not None else ChargeBearer.PAYEE
+                    borne = (
+                        ChargeBearer(effect.borne_by)
+                        if effect.borne_by is not None
+                        else ChargeBearer.PAYEE
+                    )
                 label = effect.label or p.name
-                result.charges.append(Charge(p.id, name, amount, borne, effect.tag, label))
+                result.charges.append(
+                    Charge(p.id, name, amount, borne, effect.tag, label)
+                )
                 applied.notes.append(f"{label}: {amount}")
             elif isinstance(effect, sc.Prohibit):
                 result.denials.append(effect.message or f"Prohibited by “{p.name}”")
@@ -477,9 +619,15 @@ def evaluate(
                 except (ValueError, InvalidOperation):
                     continue
                 if effect.max is not None and value > effect.max:
-                    result.denials.append(effect.message or f"{effect.var} exceeds the maximum of {effect.max} (“{p.name}”)")
+                    result.denials.append(
+                        effect.message
+                        or f"{effect.var} exceeds the maximum of {effect.max} (“{p.name}”)"
+                    )
                 if effect.min is not None and value < effect.min:
-                    result.denials.append(effect.message or f"{effect.var} is below the minimum of {effect.min} (“{p.name}”)")
+                    result.denials.append(
+                        effect.message
+                        or f"{effect.var} is below the minimum of {effect.min} (“{p.name}”)"
+                    )
             elif isinstance(effect, sc.Exempt):
                 exempt.update(effect.tags)
 

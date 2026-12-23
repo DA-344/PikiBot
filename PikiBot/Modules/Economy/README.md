@@ -35,12 +35,12 @@ settings, and policy evaluation values use slotted `msgspec.Struct` types to red
 `core/schemas.py`. The `MsgspecJSON` column validates data and reconstructs typed objects when reading and writing.
 SQLAlchemy table models remain SQLAlchemy models. Closed internal vocabularies (decree, account, company, government, policy, trade, proposal, fraud, status, and ledger entry kinds) use shared string enums in `core/enums.py`; their existing string values remain unchanged at database and JSON boundaries.
 
-**No changes to the bot object:** `setup` creates a dedicated service and passes it to each cog through its
+**No changes to the bot object:** `setup` creates a dedicated service and passes it to each bundle through its
 constructor; it does not add attributes such as `bot.economy`. Platform-wide settings are configured in
 `SETTINGS` (`main.py`), while each country sets its own rules through decrees.
 
 Prefix commands require the `message_content` intent (and `members` to suspend citizens who leave the server).
-Hybrid commands are also available as slash commands.
+Duets are also available as slash commands.
 
 ## Getting started in a server
 
@@ -54,7 +54,7 @@ Hybrid commands are also available as slash commands.
 5. Trade: use `trade offers` and `trade buy`. The treasury must provide liquidity with `trade deposit` to pay
    for exports.
 
-## Commands (hybrid: prefix and `/`)
+## Commands (duets: prefix and `/`)
 
 Use `eco guide` for an interactive handbook covering citizenship, work, company setup, production, sales, and payroll.
 Slash command fields suggest available sectors, goods, recipes, projects, decree keys, government and company types,
@@ -79,7 +79,7 @@ Economy/
 ├── main.py              # Setup and teardown
 ├── core/                # Money, models (@database_model), decrees, policy engine, cycles
 ├── domain/              # Services: countries, companies, market, trade, banking, government, …
-├── cogs/                # Discord interface (parsing, permissions, and presentation)
+├── bundles/             # Discord interface (parsing, permissions, and presentation)
 ├── docs/                # ARCHITECTURE.md, POLICIES.md, DECREES.md, ROADMAP.md
 └── tests/               # Unit tests (engine, money) and integration tests (ledger)
 ```

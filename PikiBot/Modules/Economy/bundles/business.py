@@ -11,12 +11,12 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-import discord
-from discord.ext import commands
+import rcrd
+from rcrd.commands import Choice
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from PikiBot.API import Context, Database, hybrid_group
+from PikiBot.API import Context, Database, group
 
 from ..core.catalog import COMPANY_TYPES
 from ..core.enums import CompanyType
@@ -24,7 +24,7 @@ from ..core.errors import InvalidInput
 from ..core.ledger import Ledger
 from ..core.models import Citizen, Share
 from ..domain import catalog, companies, countries, government, inventory, production
-from .base import EcoCog, matching_choices, reply
+from .base import EcoBundle, matching_choices, reply
 
 if TYPE_CHECKING:
     from PikiBot.API import Bot
@@ -34,37 +34,21 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
-def _job_work_cooldown(ctx: Context) -> commands.Cooldown | None:
-    """Restore the persisted wait window into discord.py's per-member cooldown bucket."""
-    if ctx.guild is None:
-        return None
-    cog = ctx.cog
-    last_work = getattr(cog, "_work_cooldown_timestamps", {}).get((ctx.guild.id, ctx.author.id))
-    if last_work is None:
-        return None
-    last_worked_at, duration = last_work
-    if last_worked_at.tzinfo is None:
-        last_worked_at = last_worked_at.replace(tzinfo=UTC)
-    if datetime.now(UTC) >= last_worked_at + duration:
-        return None
-
-    bucket = commands.Cooldown(1, duration.total_seconds())
-    bucket.update_rate_limit(current=last_worked_at.timestamp())
-    return bucket
-
-
-class BusinessCog(EcoCog, name="Business"):
+class BusinessBundle(EcoBundle, name="Business"):
     """Companies, ownership shares, production, and the labor market."""
 
     def __init__(self, bot: Bot, economy: Economy) -> None:
         super().__init__(bot, economy)
-        self._work_cooldown_timestamps: dict[tuple[int, int], tuple[datetime, timedelta]] = {}
+        self._work_cooldown_timestamps: dict[
+            tuple[int, int], tuple[datetime, timedelta]
+        ] = {}
         self._work_cooldown_loader: asyncio.Task[None] | None = None
 
-    async def cog_load(self) -> None:
+    def start(self) -> None:
+        # rcrd's bundles do not have load and unload hooks, so setup and teardown call these.
         self._work_cooldown_loader = asyncio.create_task(self._load_work_cooldowns())
 
-    async def cog_unload(self) -> None:
+    async def stop(self) -> None:
         if self._work_cooldown_loader is not None:
             self._work_cooldown_loader.cancel()
             try:
@@ -92,7 +76,12 @@ class BusinessCog(EcoCog, name="Business"):
                 self._work_cooldown_timestamps[key] = value
 
     async def fetch_work_cooldown(
-        self, session: AsyncSession, country_id: int, citizen_id: int, guild_id: int, discord_id: int
+        self,
+        session: AsyncSession,
+        country_id: int,
+        citizen_id: int,
+        guild_id: int,
+        discord_id: int,
     ) -> tuple[datetime, timedelta] | None:
         """Read from the in-memory cache first, then fetch the persisted cooldown on a cache miss."""
         key = (guild_id, discord_id)
@@ -107,24 +96,39 @@ class BusinessCog(EcoCog, name="Business"):
             self._work_cooldown_timestamps[key] = saved
         return saved
 
-    @hybrid_group(name="company", description="Companies and employment", fallback="mine", invoke_without_command=True)
+    @group("company", "Companies and employment", fallback="mine")
     async def company(self, ctx: Context) -> None:
         """List companies where you are a partner."""
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             rows = await companies.list_companies(s, info, cid)
-        await reply(ctx, "\n".join(f"`#{i}` **{n}** ({sec}, {t}) — balance {info.fmt(bal)}" for i, n, sec, t, bal in rows) or "You do not own any companies. Use `company create`.")
+        await reply(
+            ctx,
+            "\n".join(
+                f"`#{i}` **{n}** ({sec}, {t}) — balance {info.fmt(bal)}"
+                for i, n, sec, t, bal in rows
+            )
+            or "You do not own any companies. Use `company create`.",
+        )
 
-    @company.command(name="all", description="All companies in the country")
+    @company.duet(name="all", description="All companies in the country")
     async def all_companies(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rows = await companies.list_companies(s, info)
-        await reply(ctx, "\n".join(f"`#{i}` **{n}** ({sec}, {t})" for i, n, sec, t, _ in rows) or "There are no companies yet.")
+        await reply(
+            ctx,
+            "\n".join(f"`#{i}` **{n}** ({sec}, {t})" for i, n, sec, t, _ in rows)
+            or "There are no companies yet.",
+        )
 
-    @company.command(name="create", description="Found a company (private, cooperative, or public)")
-    async def create(self, ctx: Context, name: str, sector: str, company_type: str = "private") -> None:
+    @company.duet(
+        name="create", description="Found a company (private, cooperative, or public)"
+    )
+    async def create(
+        self, ctx: Context, name: str, sector: str, company_type: str = "private"
+    ) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rules = await self.eco.rules(s, info)
@@ -133,22 +137,34 @@ class BusinessCog(EcoCog, name="Business"):
                 cid = acc = None
             else:
                 cid, acc = await self.actor(s, info, ctx)
-            new_id = await companies.create_company(s, info, rules, citizen_id=cid, citizen_account=acc, name=name, sector=sector, company_type=company_type, key=self.eco.key(ctx, "mk"))
+            new_id = await companies.create_company(
+                s,
+                info,
+                rules,
+                citizen_id=cid,
+                citizen_account=acc,
+                name=name,
+                sector=sector,
+                company_type=company_type,
+                key=self.eco.key(ctx, "mk"),
+            )
         await reply(ctx, f"🏭 Founded company `#{new_id}`: “{name}”.")
 
     @create.autocomplete("sector")
     async def create_sector_autocomplete(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[discord.app_commands.Choice[str]]:
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
         return await self.sector_choices(interaction, current)
 
     @create.autocomplete("company_type")
     async def create_type_autocomplete(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[discord.app_commands.Choice[str]]:
-        return matching_choices(current, ((value.title(), value) for value in COMPANY_TYPES))
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        return matching_choices(
+            current, ((value.title(), value) for value in COMPANY_TYPES)
+        )
 
-    @company.command(name="deposit", description="Deposit money into a company")
+    @company.duet(name="deposit", description="Deposit money into a company")
     async def deposit(self, ctx: Context, company_id: int, amount: str) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -157,10 +173,15 @@ class BusinessCog(EcoCog, name="Business"):
             if comp.company_type is not CompanyType.PUBLIC:
                 companies.assert_can_manage(info, comp, cid, ctx.author.id)
             value = info.parse(amount)
-            await companies.deposit(s, comp, acc, value, self.eco.key(ctx, "dep"), ctx.author.id)
+            await companies.deposit(
+                s, comp, acc, value, self.eco.key(ctx, "dep"), ctx.author.id
+            )
         await reply(ctx, f"✅ Deposited {info.fmt(value)} into “{comp.name}”.")
 
-    @company.command(name="withdraw", description="Withdraw money (sole owner, or the treasury for a public company)")
+    @company.duet(
+        name="withdraw",
+        description="Withdraw money (sole owner, or the treasury for a public company)",
+    )
     async def withdraw(self, ctx: Context, company_id: int, amount: str) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -168,10 +189,20 @@ class BusinessCog(EcoCog, name="Business"):
             comp = await companies.get_company(s, info, company_id)
             companies.assert_can_manage(info, comp, cid, ctx.author.id)
             value = info.parse(amount)
-            await companies.withdraw(s, comp, info.treasury_id if comp.company_type is CompanyType.PUBLIC else acc, value, self.eco.key(ctx, "wd"), ctx.author.id)
+            await companies.withdraw(
+                s,
+                comp,
+                info.treasury_id if comp.company_type is CompanyType.PUBLIC else acc,
+                value,
+                self.eco.key(ctx, "wd"),
+                ctx.author.id,
+            )
         await reply(ctx, f"✅ Withdrew {info.fmt(value)} from “{comp.name}”.")
 
-    @company.command(name="dividend", description="Distribute dividends among shareholders according to their shares")
+    @company.duet(
+        name="dividend",
+        description="Distribute dividends among shareholders according to their shares",
+    )
     async def dividend(self, ctx: Context, company_id: int, amount: str) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -179,39 +210,85 @@ class BusinessCog(EcoCog, name="Business"):
             comp = await companies.get_company(s, info, company_id)
             companies.assert_can_manage(info, comp, cid, ctx.author.id)
             value = info.parse(amount)
-            n = await companies.pay_dividends(s, info, comp, value, self.eco.key(ctx, "div"), ctx.author.id)
+            n = await companies.pay_dividends(
+                s, info, comp, value, self.eco.key(ctx, "div"), ctx.author.id
+            )
         await reply(ctx, f"💸 Distributed {info.fmt(value)} among {n} shareholders.")
 
-    @company.group(name="shares", invoke_without_command=True)
+    @company.group("shares")
     async def shares_group(self, ctx: Context) -> None:
         """View company shareholders, or manage share ownership."""
-        await reply(ctx, "Use `company shares list` to view shareholders, or `company shares transfer` to transfer shares.")
+        await reply(
+            ctx,
+            "Use `company shares list` to view shareholders, or `company shares transfer` to transfer shares.",
+        )
 
-    @shares_group.command(name="list", description="View a company’s shareholders and shares")
+    @shares_group.duet(
+        name="list", description="View a company’s shareholders and shares"
+    )
     async def shares_list(self, ctx: Context, company_id: int) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             comp = await companies.get_company(s, info, company_id)
-            rows = (await s.execute(select(Citizen.discord_id, Share.quantity).join(Citizen, Citizen.id == Share.citizen_id).where(Share.company_id == comp.id, Share.quantity > 0).order_by(Share.quantity.desc()))).all()
-        await reply(ctx, f"**{comp.name}** ({comp.company_type})\n" + ("\n".join(f"<@{d}>: {q}" for d, q in rows) or "No shareholders (public company)."))
+            rows = (
+                await s.execute(
+                    select(Citizen.discord_id, Share.quantity)
+                    .join(Citizen, Citizen.id == Share.citizen_id)
+                    .where(Share.company_id == comp.id, Share.quantity > 0)
+                    .order_by(Share.quantity.desc())
+                )
+            ).all()
+        await reply(
+            ctx,
+            f"**{comp.name}** ({comp.company_type})\n"
+            + (
+                "\n".join(f"<@{d}>: {q}" for d, q in rows)
+                or "No shareholders (public company)."
+            ),
+        )
 
-    @shares_group.command(name="transfer", description="Sell shares in a private company to another citizen")
-    async def share_transfer(self, ctx: Context, company_id: int, member: discord.Member, quantity: int, price: str = "0") -> None:
+    @shares_group.duet(
+        name="transfer",
+        description="Sell shares in a private company to another citizen",
+    )
+    async def share_transfer(
+        self,
+        ctx: Context,
+        company_id: int,
+        member: rcrd.Member,
+        quantity: int,
+        price: str = "0",
+    ) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             me, _ = await self.actor(s, info, ctx)
             to, _ = await countries.get_citizen(s, info, member.id)
             comp = await companies.get_company(s, info, company_id)
             amount = 0 if price in ("0", "") else info.parse(price)
-            await companies.transfer_shares(s, info, comp, from_citizen=me, to_citizen=to, quantity=quantity, price=amount, key=self.eco.key(ctx, "sh"), actor=ctx.author.id)
-        await reply(ctx, f"✅ Transferred {quantity} shares of “{comp.name}” to {member.display_name}.")
+            await companies.transfer_shares(
+                s,
+                info,
+                comp,
+                from_citizen=me,
+                to_citizen=to,
+                quantity=quantity,
+                price=amount,
+                key=self.eco.key(ctx, "sh"),
+                actor=ctx.author.id,
+            )
+        await reply(
+            ctx,
+            f"✅ Transferred {quantity} shares of “{comp.name}” to {member.display_name}.",
+        )
 
-    @company.group(name="coop", invoke_without_command=True)
+    @company.group("coop")
     async def coop_group(self, ctx: Context) -> None:
         await reply(ctx, "Use `company coop add` to invite a partner.")
 
-    @coop_group.command(name="add", description="Invite a partner to your cooperative")
-    async def coop_add(self, ctx: Context, company_id: int, member: discord.Member) -> None:
+    @coop_group.duet(name="add", description="Invite a partner to your cooperative")
+    async def coop_add(
+        self, ctx: Context, company_id: int, member: rcrd.Member
+    ) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             me, _ = await self.actor(s, info, ctx)
@@ -221,7 +298,7 @@ class BusinessCog(EcoCog, name="Business"):
             await companies.coop_add_member(s, comp, new)
         await reply(ctx, f"🤝 {member.display_name} is now a partner in “{comp.name}”.")
 
-    @company.command(name="info", description="Company cash, inventory, and capacity")
+    @company.duet(name="info", description="Company cash, inventory, and capacity")
     async def info_cmd(self, ctx: Context, company_id: int) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -237,75 +314,138 @@ class BusinessCog(EcoCog, name="Business"):
             )
         await reply(ctx, msg)
 
-    @company.command(name="recipes", description="Production recipes")
+    @company.duet(name="recipes", description="Production recipes")
     async def recipes(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             recipes = await catalog.get_recipes(s)
-        await reply(ctx, "\n".join(f"`{r.key}` ({r.sector}) {dict(r.inputs) or '∅'} → {dict(r.outputs)}" for r in recipes.values()))
+        await reply(
+            ctx,
+            "\n".join(
+                f"`{r.key}` ({r.sector}) {dict(r.inputs) or '∅'} → {dict(r.outputs)}"
+                for r in recipes.values()
+            ),
+        )
 
-    @company.command(name="produce", description="Run a production recipe")
-    async def produce(self, ctx: Context, company_id: int, recipe: str, runs: int = 1) -> None:
+    @company.duet(name="produce", description="Run a production recipe")
+    async def produce(
+        self, ctx: Context, company_id: int, recipe: str, runs: int = 1
+    ) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             comp = await companies.get_company(s, info, company_id)
             companies.assert_can_manage(info, comp, cid, ctx.author.id)
-            msg = await production.produce(s, info, await self.eco.rules(s, info), comp, recipe, runs)
+            msg = await production.produce(
+                s, info, await self.eco.rules(s, info), comp, recipe, runs
+            )
         await reply(ctx, f"⚙️ {msg}")
 
     @produce.autocomplete("recipe")
     async def recipe_autocomplete(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[discord.app_commands.Choice[str]]:
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
         return await self.catalog_choices(interaction, current, "recipes")
 
-    @company.group(name="job", description="Manage jobs and employment", invoke_without_command=True)
+    @company.group("job", "Manage jobs and employment")
     async def job_group(self, ctx: Context) -> None:
         await reply(ctx, "Use a job subcommand: list, post, take, quit, or work.")
 
-    @job_group.command(name="post", description="List a job opening (wage per cycle, shifts, and hours per shift)")
-    async def job_post(self, ctx: Context, company_id: int, title: str, wage: str, shifts: int = 1, hours: int = 4, slots: int = 1) -> None:
+    @job_group.duet(
+        name="post",
+        description="List a job opening (wage per cycle, shifts, and hours per shift)",
+    )
+    async def job_post(
+        self,
+        ctx: Context,
+        company_id: int,
+        title: str,
+        wage: str,
+        shifts: int = 1,
+        hours: int = 4,
+        slots: int = 1,
+    ) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             comp = await companies.get_company(s, info, company_id)
             companies.assert_can_manage(info, comp, cid, ctx.author.id)
-            job = await companies.post_job(s, info, await self.eco.rules(s, info), comp, title=title, wage=info.parse(wage), shifts=shifts, hours=hours, slots=slots)
-        await reply(ctx, f"📢 Job opening `#{job}`: {shifts} shift(s) of {hours} h per cycle; wages are paid at closing when requirements are met.")
+            job = await companies.post_job(
+                s,
+                info,
+                await self.eco.rules(s, info),
+                comp,
+                title=title,
+                wage=info.parse(wage),
+                shifts=shifts,
+                hours=hours,
+                slots=slots,
+            )
+        await reply(
+            ctx,
+            f"📢 Job opening `#{job}`: {shifts} shift(s) of {hours} h per cycle; wages are paid at closing when requirements are met.",
+        )
 
     async def _company_id_autocomplete(
-        self, interaction: discord.Interaction, current: int
-    ) -> list[discord.app_commands.Choice[int]]:
+        self, interaction: rcrd.Interaction, current: int
+    ) -> list[Choice]:
         return await self.company_choices(interaction, current)
 
-    for _command in (deposit, withdraw, dividend, shares_list, share_transfer, coop_add, info_cmd, produce, job_post):
+    for _command in (
+        deposit,
+        withdraw,
+        dividend,
+        shares_list,
+        share_transfer,
+        coop_add,
+        info_cmd,
+        produce,
+        job_post,
+    ):
         _command.autocomplete("company_id")(_company_id_autocomplete)
     del _command
 
-    @job_group.command(name="list", description="List open job offers")
+    @job_group.duet(name="list", description="List open job offers")
     async def jobs(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rows = await companies.list_jobs(s, info)
-        await reply(ctx, "\n".join(f"`#{i}` {t} at **{c}** — {info.fmt(w)}/cycle · {sh}×{h} h · {sl} opening(s)" for i, t, c, w, sh, h, sl in rows) or "There are no open job offers.")
+        await reply(
+            ctx,
+            "\n".join(
+                f"`#{i}` {t} at **{c}** — {info.fmt(w)}/cycle · {sh}×{h} h · {sl} opening(s)"
+                for i, t, c, w, sh, h, sl in rows
+            )
+            or "There are no open job offers.",
+        )
 
-    @job_group.command(name="take", description="Accept a job offer")
+    @job_group.duet(name="take", description="Accept a job offer")
     async def job_take(self, ctx: Context, job_id: int) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
-            title = await companies.take_job(s, info, await self.eco.rules(s, info), cid, job_id)
-        await reply(ctx, f"🤝 Hired as “{title}”. Record your shifts with `company job work` each cycle.")
+            title = await companies.take_job(
+                s, info, await self.eco.rules(s, info), cid, job_id
+            )
+        await reply(
+            ctx,
+            f"🤝 Hired as “{title}”. Record your shifts with `company job work` each cycle.",
+        )
 
-    @job_group.command(name="work", description="Record one shift per active job, subject to per-cycle limits")
-    @commands.dynamic_cooldown(_job_work_cooldown, commands.BucketType.member)
+    @job_group.duet(
+        name="work",
+        description="Record one shift per active job, subject to per-cycle limits",
+    )
     async def work(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             rules = await self.eco.rules(s, info)
-            last_work = await self.fetch_work_cooldown(s, info.id, cid, info.guild_id, ctx.author.id)
-            result = await companies.register_shift(s, info, rules, cid, info.cycle_now(), last_work)
+            last_work = await self.fetch_work_cooldown(
+                s, info.id, cid, info.guild_id, ctx.author.id
+            )
+            result = await companies.register_shift(
+                s, info, rules, cid, info.cycle_now(), last_work
+            )
         if result.last_worked_at is not None and result.cooldown is not None:
             self._work_cooldown_timestamps[(info.guild_id, ctx.author.id)] = (
                 result.last_worked_at,
@@ -313,15 +453,21 @@ class BusinessCog(EcoCog, name="Business"):
             )
         lines = result.lines
         if lines:
-            lines.extend((
-                "",
-                f"Limits per day: {rules['labor.max_shifts_per_cycle']} shifts / {rules['labor.max_hours_per_cycle']} work hours, leaving at least 5 hours free.",
-                "Wait for your shift time to pass before recording another shift.",
-                "Wages are paid automatically when the cycle closes, after you complete the required shifts.",
-            ))
-        await reply(ctx, "\n".join(lines) or "You have no active jobs. Find one with `company job list`.")
+            lines.extend(
+                (
+                    "",
+                    f"Limits per day: {rules['labor.max_shifts_per_cycle']} shifts / {rules['labor.max_hours_per_cycle']} work hours, leaving at least 5 hours free.",
+                    "Wait for your shift time to pass before recording another shift.",
+                    "Wages are paid automatically when the cycle closes, after you complete the required shifts.",
+                )
+            )
+        await reply(
+            ctx,
+            "\n".join(lines)
+            or "You have no active jobs. Find one with `company job list`.",
+        )
 
-    @job_group.command(name="quit", description="Quit a job (job ID)")
+    @job_group.duet(name="quit", description="Quit a job (job ID)")
     async def job_quit(self, ctx: Context, employment_id: int) -> None:
         if employment_id <= 0:
             raise InvalidInput("Invalid ID.")

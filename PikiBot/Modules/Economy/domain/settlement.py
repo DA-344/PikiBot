@@ -19,7 +19,9 @@ __all__ = ("require_allowed", "settle")
 
 def require_allowed(ev: Evaluation) -> None:
     if not ev.allowed:
-        raise PolicyDenied("Operation no allowed:\n" + "\n".join(f"- {d}" for d in ev.denials))
+        raise PolicyDenied(
+            "Operation no allowed:\n" + "\n".join(f"- {d}" for d in ev.denials)
+        )
 
 
 async def settle(
@@ -54,18 +56,50 @@ async def settle(
             continue
         if c.borne_by is ChargeBearer.PAYEE:
             payee_cost += c.amount
-            legs.append(Leg(c.amount, LedgerEntryKind(c.kind.value), payee, treasury, "policy", c.policy_id, c.label))
+            legs.append(
+                Leg(
+                    c.amount,
+                    LedgerEntryKind(c.kind.value),
+                    payee,
+                    treasury,
+                    "policy",
+                    c.policy_id,
+                    c.label,
+                )
+            )
         else:
-            legs.append(Leg(c.amount, LedgerEntryKind(c.kind.value), payer, treasury, "policy", c.policy_id, c.label))
+            legs.append(
+                Leg(
+                    c.amount,
+                    LedgerEntryKind(c.kind.value),
+                    payer,
+                    treasury,
+                    "policy",
+                    c.policy_id,
+                    c.label,
+                )
+            )
     if payee_cost > amount:
-        raise PolicyDenied("Charges assigned to the recipient exceed the transaction amount.")
+        raise PolicyDenied(
+            "Charges assigned to the recipient exceed the transaction amount."
+        )
     if subsidy_to is not None:
         available = await Ledger.balance(session, treasury)
         for c in ev.charges:
             if c.kind is PolicyEffect.SUBSIDY and available > 0:
                 paid = min(c.amount, available)
                 available -= paid
-                legs.append(Leg(paid, LedgerEntryKind.SUBSIDY, treasury, subsidy_to, "policy", c.policy_id, c.label))
+                legs.append(
+                    Leg(
+                        paid,
+                        LedgerEntryKind.SUBSIDY,
+                        treasury,
+                        subsidy_to,
+                        "policy",
+                        c.policy_id,
+                        c.label,
+                    )
+                )
     result = await Ledger.post(session, kind, legs, key=key, actor_id=actor_id)
     if result.created:
         await log_application(session, result.operation_id, scope, ev)

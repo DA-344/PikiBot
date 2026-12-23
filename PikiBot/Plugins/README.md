@@ -9,6 +9,9 @@ All these plugins fall to the specific terms in the ``LICENSE`` which refer to i
 All plugins must be a folder that may have any name but must have an ``extension.yml`` (mind the ``yml``)
 that defines the properties of each plugin.
 
+The dependencies of a plugin are not installed with PikiBot. Plugins and modules whose dependencies are missing are
+skipped with a warning when the bot starts; install the ones listed in their ``extension.yml`` to enable them.
+
 This is the table of the keys it must have:
 
 | Field name | Field type | Description |

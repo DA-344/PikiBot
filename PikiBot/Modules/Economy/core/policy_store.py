@@ -41,41 +41,74 @@ MAX_DEFINITION_BYTES = 8_192
 
 def _to_def(p: Policy) -> PolicyDef:
     return PolicyDef(
-        p.id, p.name, PolicyScope(p.scope), p.priority, p.version, p.definition, p.active, p.valid_from_cycle, p.valid_until_cycle
+        p.id,
+        p.name,
+        PolicyScope(p.scope),
+        p.priority,
+        p.version,
+        p.definition,
+        p.active,
+        p.valid_from_cycle,
+        p.valid_until_cycle,
     )
 
 
-async def load_active(session: AsyncSession, country_id: int, scope: PolicyScope | str) -> list[PolicyDef]:
+async def load_active(
+    session: AsyncSession, country_id: int, scope: PolicyScope | str
+) -> list[PolicyDef]:
     scope = PolicyScope(scope)
     rows = await session.execute(
-        select(Policy).where(Policy.country_id == country_id, Policy.scope == scope.value, Policy.active.is_(True))
+        select(Policy).where(
+            Policy.country_id == country_id,
+            Policy.scope == scope.value,
+            Policy.active.is_(True),
+        )
     )
     return [_to_def(p) for p in rows.scalars()]
 
 
-async def list_policies(session: AsyncSession, country_id: int) -> list[tuple[int, str, str, int, int, bool]]:
+async def list_policies(
+    session: AsyncSession, country_id: int
+) -> list[tuple[int, str, str, int, int, bool]]:
     rows = await session.execute(
-        select(Policy.id, Policy.name, Policy.scope, Policy.priority, Policy.version, Policy.active)
+        select(
+            Policy.id,
+            Policy.name,
+            Policy.scope,
+            Policy.priority,
+            Policy.version,
+            Policy.active,
+        )
         .where(Policy.country_id == country_id)
         .order_by(Policy.scope, Policy.id)
     )
-    return [tuple(r) for r in rows]  # type: ignore[misc]
+    return [tuple(r) for r in rows]
 
 
 def _check(scope: str, definition: Any) -> sc.PolicyDefinition:
     """Validate with msgspec (format) and semantically (scope). Accept JSON text, a dict, or ``PolicyDefinition``."""
-    parsed = parse_definition(definition) if isinstance(definition, (str, bytes)) else coerce_definition(definition)
+    parsed = (
+        parse_definition(definition)
+        if isinstance(definition, (str, bytes))
+        else coerce_definition(definition)
+    )
     errors = validate_definition(scope, parsed)
     if errors:
         raise PolicyValidationError(errors)
     if len(msgspec.json.encode(parsed)) > MAX_DEFINITION_BYTES:
-        raise PolicyValidationError([f"The definition exceeds {MAX_DEFINITION_BYTES} bytes"])
+        raise PolicyValidationError(
+            [f"The definition exceeds {MAX_DEFINITION_BYTES} bytes"]
+        )
     return parsed
 
 
 async def _get(session: AsyncSession, country_id: int, policy_id: int) -> Policy:
     p = (
-        await session.execute(select(Policy).where(Policy.id == policy_id, Policy.country_id == country_id))
+        await session.execute(
+            select(Policy).where(
+                Policy.id == policy_id, Policy.country_id == country_id
+            )
+        )
     ).scalar_one_or_none()
     if p is None:
         raise NotFound(f"Policy #{policy_id} does not exist in this country.")
@@ -103,29 +136,58 @@ async def create_policy(
     definition = _check(scope.value, definition)
     active = (
         await session.execute(
-            select(func.count()).select_from(Policy).where(Policy.country_id == country_id, Policy.active.is_(True))
+            select(func.count())
+            .select_from(Policy)
+            .where(Policy.country_id == country_id, Policy.active.is_(True))
         )
     ).scalar_one()
     if active >= settings.max_active_policies:
-        raise InvalidInput(f"Maximum of {settings.max_active_policies} active policies reached.")
+        raise InvalidInput(
+            f"Maximum of {settings.max_active_policies} active policies reached."
+        )
     clash = (
-        await session.execute(select(Policy.id).where(Policy.country_id == country_id, Policy.name == name))
+        await session.execute(
+            select(Policy.id).where(
+                Policy.country_id == country_id, Policy.name == name
+            )
+        )
     ).scalar_one_or_none()
     if clash is not None:
         raise InvalidInput(f"A policy named “{name}” already exists (#{clash}).")
     p = Policy(
-        country_id=country_id, name=name, scope=scope.value, priority=priority, definition=definition, author_id=author_id,
-        valid_from_cycle=valid_from_cycle, valid_until_cycle=valid_until_cycle,
+        country_id=country_id,
+        name=name,
+        scope=scope.value,
+        priority=priority,
+        definition=definition,
+        author_id=author_id,
+        valid_from_cycle=valid_from_cycle,
+        valid_until_cycle=valid_until_cycle,
     )
     session.add(p)
     await session.flush()
-    session.add(PolicyVersion(policy_id=p.id, version=1, definition=definition, priority=priority, author_id=author_id, note="creation"))
+    session.add(
+        PolicyVersion(
+            policy_id=p.id,
+            version=1,
+            definition=definition,
+            priority=priority,
+            author_id=author_id,
+            note="creation",
+        )
+    )
     return p.id
 
 
 async def edit_policy(
-    session: AsyncSession, country_id: int, policy_id: int, *, definition: Any, author_id: int,
-    priority: int | None = None, note: str | None = None,
+    session: AsyncSession,
+    country_id: int,
+    policy_id: int,
+    *,
+    definition: Any,
+    author_id: int,
+    priority: int | None = None,
+    note: str | None = None,
 ) -> int:
     p = await _get(session, country_id, policy_id)
     definition = _check(p.scope, definition)
@@ -133,36 +195,66 @@ async def edit_policy(
     p.definition = definition
     if priority is not None:
         p.priority = priority
-    session.add(PolicyVersion(policy_id=p.id, version=p.version, definition=definition, priority=p.priority, author_id=author_id, note=note))
+    session.add(
+        PolicyVersion(
+            policy_id=p.id,
+            version=p.version,
+            definition=definition,
+            priority=p.priority,
+            author_id=author_id,
+            note=note,
+        )
+    )
     await session.flush()
     return p.version
 
 
-async def set_active(session: AsyncSession, country_id: int, policy_id: int, active: bool) -> None:
+async def set_active(
+    session: AsyncSession, country_id: int, policy_id: int, active: bool
+) -> None:
     (await _get(session, country_id, policy_id)).active = active
 
 
-async def rollback_policy(session: AsyncSession, country_id: int, policy_id: int, version: int, author_id: int) -> int:
+async def rollback_policy(
+    session: AsyncSession, country_id: int, policy_id: int, version: int, author_id: int
+) -> int:
     """Restore an earlier version as a new version; the history is never rewritten."""
     p = await _get(session, country_id, policy_id)
     old = (
-        await session.execute(select(PolicyVersion).where(PolicyVersion.policy_id == p.id, PolicyVersion.version == version))
+        await session.execute(
+            select(PolicyVersion).where(
+                PolicyVersion.policy_id == p.id, PolicyVersion.version == version
+            )
+        )
     ).scalar_one_or_none()
     if old is None:
         raise NotFound(f"Policy #{policy_id} has no version {version}.")
     return await edit_policy(
-        session, country_id, policy_id, definition=old.definition, author_id=author_id,
-        priority=old.priority, note=f"reverted to v{version}",
+        session,
+        country_id,
+        policy_id,
+        definition=old.definition,
+        author_id=author_id,
+        priority=old.priority,
+        note=f"reverted to v{version}",
     )
 
 
-async def log_application(session: AsyncSession, operation_id: int | None, scope: PolicyScope | str, ev: Evaluation) -> None:
+async def log_application(
+    session: AsyncSession,
+    operation_id: int | None,
+    scope: PolicyScope | str,
+    ev: Evaluation,
+) -> None:
     scope = PolicyScope(scope).value
     for a in ev.applied:
         if a.matched:
             session.add(
                 PolicyApplication(
-                    operation_id=operation_id, policy_id=a.policy_id, policy_version=a.version, scope=scope,
+                    operation_id=operation_id,
+                    policy_id=a.policy_id,
+                    policy_version=a.version,
+                    scope=scope,
                     outcome=ev.to_outcome(a.policy_id),
                 )
             )
@@ -173,13 +265,37 @@ def _m(major: int, decimals: int) -> int:
 
 
 TEMPLATES: dict[str, tuple[PolicyScope, int, str]] = {
-    "vat": (PolicyScope.TRANSACTION, 0, "5% VAT on sales, paid by the buyer (tag `vat`)"),
-    "food_exempt": (PolicyScope.TRANSACTION, 10, "Exempt food and agricultural products from VAT"),
-    "corporate_tax": (PolicyScope.COMPANY_PERIOD, 0, "Progressive corporate tax (10/20/30%)"),
-    "mining_license": (PolicyScope.ACTIVITY, 0, "Require a license to produce in the mining sector"),
+    "vat": (
+        PolicyScope.TRANSACTION,
+        0,
+        "5% VAT on sales, paid by the buyer (tag `vat`)",
+    ),
+    "food_exempt": (
+        PolicyScope.TRANSACTION,
+        10,
+        "Exempt food and agricultural products from VAT",
+    ),
+    "corporate_tax": (
+        PolicyScope.COMPANY_PERIOD,
+        0,
+        "Progressive corporate tax (10/20/30%)",
+    ),
+    "mining_license": (
+        PolicyScope.ACTIVITY,
+        0,
+        "Require a license to produce in the mining sector",
+    ),
     "import_tariff": (PolicyScope.IMPORT, 0, "General 10% tariff on imports"),
-    "farm_subsidy": (PolicyScope.TRANSACTION, 0, "3% subsidy for sales of agricultural goods"),
-    "min_wage": (PolicyScope.LABOR, 0, "Minimum wage of 5 major currency units per cycle"),
+    "farm_subsidy": (
+        PolicyScope.TRANSACTION,
+        0,
+        "3% subsidy for sales of agricultural goods",
+    ),
+    "min_wage": (
+        PolicyScope.LABOR,
+        0,
+        "Minimum wage of 5 major currency units per cycle",
+    ),
 }
 
 
@@ -190,25 +306,72 @@ def build_template(name: str, decimals: int) -> tuple[PolicyScope, int, dict[str
     scope, prio, _ = TEMPLATES[name]
     d: dict[str, Any]
     if name == "vat":
-        d = {"effects": [{"type": "tax", "rate": "0.05", "borne_by": "payer", "tag": "vat", "label": "VAT"}]}
+        d = {
+            "effects": [
+                {
+                    "type": "tax",
+                    "rate": "0.05",
+                    "borne_by": "payer",
+                    "tag": "vat",
+                    "label": "VAT",
+                }
+            ]
+        }
     elif name == "food_exempt":
-        d = {"when": {"var": "good.category", "op": "in", "value": ["food", "agricultural"]},
-             "effects": [{"type": "exempt", "tags": ["vat"]}]}
+        d = {
+            "when": {
+                "var": "good.category",
+                "op": "in",
+                "value": ["food", "agricultural"],
+            },
+            "effects": [{"type": "exempt", "tags": ["vat"]}],
+        }
     elif name == "corporate_tax":
-        d = {"effects": [{"type": "tax", "label": "Corporate tax", "bracket_mode": "marginal", "brackets": [
-            {"up_to": _m(1_000, decimals), "rate": "0.10"},
-            {"up_to": _m(10_000, decimals), "rate": "0.20"},
-            {"up_to": None, "rate": "0.30"}]}]}
+        d = {
+            "effects": [
+                {
+                    "type": "tax",
+                    "label": "Corporate tax",
+                    "bracket_mode": "marginal",
+                    "brackets": [
+                        {"up_to": _m(1_000, decimals), "rate": "0.10"},
+                        {"up_to": _m(10_000, decimals), "rate": "0.20"},
+                        {"up_to": None, "rate": "0.30"},
+                    ],
+                }
+            ]
+        }
     elif name == "mining_license":
-        d = {"when": {"all": [{"var": "activity", "op": "eq", "value": "production"},
-                              {"var": "company.sector", "op": "eq", "value": "mining"},
-                              {"var": "company.has_license", "op": "eq", "value": False}]},
-             "effects": [{"type": "prohibit", "message": "Mining requires a government license."}]}
+        d = {
+            "when": {
+                "all": [
+                    {"var": "activity", "op": "eq", "value": "production"},
+                    {"var": "company.sector", "op": "eq", "value": "mining"},
+                    {"var": "company.has_license", "op": "eq", "value": False},
+                ]
+            },
+            "effects": [
+                {"type": "prohibit", "message": "Mining requires a government license."}
+            ],
+        }
     elif name == "import_tariff":
         d = {"effects": [{"type": "tariff", "rate": "0.10", "label": "Arancel"}]}
     elif name == "farm_subsidy":
-        d = {"when": {"var": "good.sector", "op": "eq", "value": "agriculture"},
-             "effects": [{"type": "subsidy", "rate": "0.03", "label": "Agricultural subsidy"}]}
+        d = {
+            "when": {"var": "good.sector", "op": "eq", "value": "agriculture"},
+            "effects": [
+                {"type": "subsidy", "rate": "0.03", "label": "Agricultural subsidy"}
+            ],
+        }
     else:
-        d = {"effects": [{"type": "limit", "var": "wage", "min": _m(5, decimals), "message": "Wage is below the minimum."}]}
+        d = {
+            "effects": [
+                {
+                    "type": "limit",
+                    "var": "wage",
+                    "min": _m(5, decimals),
+                    "message": "Wage is below the minimum.",
+                }
+            ]
+        }
     return scope, prio, d

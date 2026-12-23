@@ -6,43 +6,66 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+import copy
 import functools
 import inspect
-from collections.abc import Callable, Coroutine, Generator, Sequence
-from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Literal, Self, overload
+import re
+from collections.abc import Callable, Generator, Iterable
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
-import discord
+import rcrd
 from async_lru import alru_cache
-from discord import app_commands
-from discord.ext import commands
-from discord.ext.commands.core import hooked_wrapped_callback
+from rcrd import commands
+from rcrd.commands.prefixed import split_word
 
 if TYPE_CHECKING:
-    from discord.app_commands.transformers import CommandParameter
-
-    from .bot import PikiBot as Bot
+    from .bot import PikiBot  # noqa: F401
     from .context import Context
+    from .i18n import CommandTranslator, TranslationContext
 
 __all__ = (
     "LocalizableMixin",
     "PikiCommand",
+    "PikiCommandTree",
+    "PikiContextMenu",
+    "PikiDuet",
     "PikiGroup",
+    "PikiPrefixCommand",
     "command",
+    "context_menu",
+    "duet",
     "group",
+    "prefix_command",
 )
 
+type TextCommand = commands.PrefixCommand | commands.Duet
 
-def localized_key[
-    Cls: (
-        PikiCommand[Any, ..., Any]
-        | PikiGroup[Any, ..., Any]
-        | PikiHybridCommand[Any, ..., Any]
-        | PikiHybridGroup[Any, ..., Any]
-    )
-](
-    self: Cls,
-    context: Context,
-) -> tuple[str, type[Cls], str]:
+# The context of the message whose command is being looked up. rcrd only gives the text and the
+# guild ID to the tree, but translated names depend on the locale of the context.
+_lookup_context: ContextVar[Context | None] = ContextVar("lookup_context", default=None)
+
+
+@contextmanager
+def lookup_context(context: Context) -> Generator[None]:
+    """Use ``context`` to resolve translated names while a text command is looked up."""
+    token = _lookup_context.set(context)
+    try:
+        yield
+    finally:
+        _lookup_context.reset(token)
+
+
+def _help_text(callback: Callable[..., Any]) -> str | None:
+    """Return the docstring of a callback, without the section that describes its parameters."""
+    doc = inspect.getdoc(callback)
+    if doc is None:
+        return None
+    return re.split(r"^Parameters\n-{3,}$", doc, maxsplit=1, flags=re.M)[0].strip()
+
+
+def localized_key(self: LocalizableMixin, context: Context) -> tuple[Any, ...]:
     return (self.qualified_name, type(self), self.get_user_locale(context))
 
 
@@ -50,76 +73,75 @@ cache = functools.partial(alru_cache, maxsize=512, key=localized_key)
 
 
 class LocalizableMixin:
-    """Mixin class to add localization support to commands and groups.
+    """Mixin class to add localization support to commands, groups and bundles.
 
     Parameters
     ----------
-    localize: :class:`bool`
-        Whether the command or group should be localized.
+    localize: :class:`bool` | :data:`None`
+        Whether the object should be localized. The bot-wide localization setting takes
+        precedence when configured. If omitted, this depends on the class: prefix commands and
+        bundles are not localized by default, and everything that is registered on Discord is.
     user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
         A function called automatically to determine a user's locale based on the context.
-        If this function is ``None``, the locale is inherited from the parent command,
-        then the interaction or guild, and finally the bot's default locale.
+        If this function is ``None``, the interaction locale is used, then the locale of the
+        parent group, then the guild locale, and finally the bot's default locale.
+    localization_domain: :class:`str` | :data:`None`
+        Gettext domain for this object. If omitted, the domain of the parent group or the
+        translator's default domain is used.
+    help: :class:`str` | :data:`None`
+        Long help text. Defaults to the docstring of the callback.
+    hidden: :class:`bool`
+        Whether help commands omit this command.
+    **options: :data:`Any`
+        Other options forwarded to the rcrd class.
     """
 
     GLOBAL_LOCALIZE: ClassVar[bool | None] = None
     GLOBAL_CATALOG_VALIDATOR: ClassVar[Callable[[str], str] | None] = None
     GLOBAL_DOMAIN_GETTER: ClassVar[
-        Callable[[str, app_commands.TranslationContextTypes], str | None] | None
+        Callable[[str, TranslationContext], str | None] | None
     ] = None
 
+    _localize: bool = True
+    _user_locale: Callable[[Context], str] | None = None
+    _localization_domain: str | None = None
+    help: str | None = None
+    hidden: bool = False
+
     if TYPE_CHECKING:
-        _cog: commands.Cog | None
-        _localization_domain: str | None
-        original_aliases: tuple[str, ...]
-        _translated_names: dict[str, str]
-        _translated_aliases: dict[str, tuple[str, ...]]
-        _translated_short_docs: dict[str, str]
-        _translated_descriptions: dict[str, str]
-        _translated_help: dict[str, str | None]
-        _translated_parameter_descriptions: dict[str, dict[str, str]]
         name: str
-        parent: PikiGroup[Any, ..., Any] | None
-        clean_params: dict[str, commands.Parameter]
-        short_doc: str | None
-        description: str | None
-        help: str | None
-        signature: str | None
-        invoke_without_command: bool
+        description: str
+        parent: commands.Group | None
+        parameters: Any
+
+        @property
+        def qualified_name(self) -> str: ...
 
     def __init__(
         self,
-        localize: bool = False,
+        *args: Any,
+        localize: bool | None = None,
         user_locale: Callable[[Context], str] | None = None,
+        localization_domain: str | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        **options: Any,
     ) -> None:
-        self._localize: bool = (
-            LocalizableMixin.GLOBAL_LOCALIZE
-            if LocalizableMixin.GLOBAL_LOCALIZE is not None
-            else localize
-        )
-        self._user_locale: Callable[[Context], str] | None = user_locale
-
-    def _init_localization(
-        self,
-        *,
-        localize: bool,
-        user_locale: Callable[[Context], str] | None,
-        localization_domain: str | None,
-    ) -> None:
-        self._localize = (
-            LocalizableMixin.GLOBAL_LOCALIZE
-            if LocalizableMixin.GLOBAL_LOCALIZE is not None
-            else localize
-        )
+        super().__init__(*args, **options)
+        if localize is not None:
+            self._localize = localize
         self._user_locale = user_locale
         self._localization_domain = localization_domain
-        self.original_aliases = tuple(getattr(self, "aliases", ()))
-        self._translated_names: dict[str, str] = {}
-        self._translated_aliases: dict[str, tuple[str, ...]] = {}
-        self._translated_short_docs: dict[str, str] = {}
-        self._translated_descriptions: dict[str, str] = {}
-        self._translated_help: dict[str, str | None] = {}
-        self._translated_parameter_descriptions: dict[str, dict[str, str]] = {}
+        self.hidden = hidden
+        callback = getattr(self, "callback", None)
+        self.help = _help_text(callback) if help is None and callback else help
+
+    @property
+    def localize(self) -> bool:
+        """Whether the metadata of this object should be localized."""
+        if LocalizableMixin.GLOBAL_LOCALIZE is not None:
+            return LocalizableMixin.GLOBAL_LOCALIZE
+        return self._localize
 
     def get_user_locale(self, context: Context, /) -> str:
         """Get the user locale based on the context.
@@ -134,24 +156,23 @@ class LocalizableMixin:
         :class:`str`
             The normalized catalog locale for the context.
         """
+        parent = getattr(self, "parent", None)
         if self._user_locale is not None:
             locale = self._user_locale(context)
-        elif context.interaction is not None:
-            locale = context.interaction.locale.value
-        elif isinstance(getattr(self, "parent", None), LocalizableMixin):
-            assert self.parent is not None
-            locale = self.parent.get_user_locale(context)
-        elif context.guild is not None:
-            guild_locale = context.guild.preferred_locale
-            locale: str = guild_locale.value
+        elif context.interaction is not None and context.interaction.locale:
+            locale = context.interaction.locale
+        elif isinstance(parent, LocalizableMixin):
+            locale = parent.get_user_locale(context)
         else:
-            locale = getattr(context.bot.translator, "default_locale", "en")
+            locale = context.guild_locale or getattr(
+                context.client.translator, "default_locale", "en"
+            )
 
         validator = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR
         return validator(locale) if validator is not None else locale
 
     def get_localization_domain(self) -> str | None:
-        """Return this command's domain, inheriting it from its parent if needed."""
+        """Return this object's domain, inheriting it from its parent if needed."""
         if self._localization_domain is not None:
             return self._localization_domain
         parent = getattr(self, "parent", None)
@@ -159,118 +180,89 @@ class LocalizableMixin:
             return parent.get_localization_domain()
         return None
 
-    def _preserve_command_state[T: LocalizableMixin](self: T, clone: T, /) -> T:
-        """Keep localization settings and Cog binding on a command clone."""
-        clone._localize = self._localize
-        clone._user_locale = self._user_locale
-        clone._localization_domain = self._localization_domain
-        clone.original_aliases = self.original_aliases
-        clone._translated_names = self._translated_names
-        clone._translated_aliases = self._translated_aliases
-        clone._translated_short_docs = self._translated_short_docs
-        clone._translated_descriptions = self._translated_descriptions
-        clone._translated_help = self._translated_help
-        clone._translated_parameter_descriptions = (
-            self._translated_parameter_descriptions
-        )
-        clone._cog = self._cog
-        return clone
-
     @property
     def translated_names(self) -> dict[str, str]:
         """Names cached by catalog locale, kept separate from command aliases."""
-        return self._translated_names
+        return self.__dict__.setdefault("_translated_names", {})
 
     @property
     def translated_aliases(self) -> dict[str, tuple[str, ...]]:
         """Translated forms of declared aliases, keyed by catalog locale."""
-        return self._translated_aliases
-
-    @property
-    def translated_short_docs(self) -> dict[str, str]:
-        """Localized ``short_doc`` values, keyed by catalog locale."""
-        return self._translated_short_docs
+        return self.__dict__.setdefault("_translated_aliases", {})
 
     @property
     def translated_descriptions(self) -> dict[str, str]:
-        """Localized command descriptions, keyed by catalog locale."""
-        return self._translated_descriptions
+        """Localized descriptions, keyed by catalog locale."""
+        return self.__dict__.setdefault("_translated_descriptions", {})
 
     @property
     def translated_help(self) -> dict[str, str | None]:
         """Localized long help text, keyed by catalog locale."""
-        return self._translated_help
+        return self.__dict__.setdefault("_translated_help", {})
 
     @property
     def translated_parameter_descriptions(self) -> dict[str, dict[str, str]]:
         """Localized parameter descriptions, grouped by catalog and parameter name."""
-        return self._translated_parameter_descriptions
+        return self.__dict__.setdefault("_translated_parameter_descriptions", {})
+
+    def clear_localization_cache(self) -> None:
+        """Clear the cached translations for every locale."""
+        self.translated_names.clear()
+        self.translated_aliases.clear()
+        self.translated_descriptions.clear()
+        self.translated_help.clear()
+        self.translated_parameter_descriptions.clear()
+
+    def _localized_names(self, context: Context, /) -> tuple[str, ...]:
+        translator = context.client.translator
+        if translator is None or not self.localize:
+            return ()
+        locale = self.get_user_locale(context)
+        if locale not in self.translated_names or locale not in self.translated_aliases:
+            domain = self.get_localization_domain()
+            self.translated_names[locale] = translator.translate_sync(
+                self.name, locale, domain=domain
+            )
+            self.translated_aliases[locale] = tuple(
+                translator.translate_sync(alias, locale, domain=domain)
+                for alias in getattr(self, "aliases", ())
+            )
+        return (self.translated_names[locale], *self.translated_aliases[locale])
 
     async def get_localized_names(self, context: Context, /) -> tuple[str, ...]:
-        """Return the localized command name and aliases without cloning the command."""
-        locale = self.get_user_locale(context)
-        if (
-            locale not in self._translated_names
-            or locale not in self._translated_aliases
-        ):
-            domain = self.get_localization_domain()
-            name = await context.translate(self.name, target=locale, domain=domain)
-            aliases = tuple(
-                [
-                    await context.translate(alias, target=locale, domain=domain)
-                    for alias in self.original_aliases
-                ]
-            )
-            self._translated_names[locale] = name
-            self._translated_aliases[locale] = aliases
-        return (
-            self._translated_names[locale],
-            *self._translated_aliases[locale],
-        )
+        """Return the localized name and aliases without cloning the command.
+
+        This is empty if the command is not localized.
+        """
+        return self._localized_names(context)
 
     async def cache_localized_help(self, context: Context, /) -> None:
         """Cache help text for this command without making a localized command clone."""
-        if not self._localize:
+        if context.client.translator is None or not self.localize:
             return
 
         locale = self.get_user_locale(context)
-        if all(
-            locale in cache
-            for cache in (
-                self._translated_short_docs,
-                self._translated_descriptions,
-                self._translated_help,
-                self._translated_parameter_descriptions,
-            )
-        ):
+        self._localized_names(context)
+        if locale in self.translated_help:
             return
 
-        await self.get_localized_names(context)
         domain = self.get_localization_domain()
 
-        async def translate(value: str | None) -> str | None:
+        async def translate(value: str) -> str:
+            # gettext returns the metadata of the catalog for an empty string.
             if not value:
                 return value
             return await context.translate(value, target=locale, domain=domain)
 
-        short_doc = await translate(self.short_doc) or ""
-        description = await translate(self.description) or ""
-        help_text = await translate(self.help)
-        parameter_descriptions = {
-            name: await translate(parameter.description) or ""
-            for name, parameter in self.clean_params.items()
+        self.translated_descriptions[locale] = await translate(self.description)
+        self.translated_parameter_descriptions[locale] = {
+            name: await translate(parameter.description)
+            for name, parameter in getattr(self, "parameters", {}).items()
         }
-        self._translated_short_docs[locale] = short_doc
-        self._translated_descriptions[locale] = description
-        self._translated_help[locale] = help_text
-        self._translated_parameter_descriptions[locale] = parameter_descriptions
+        self.translated_help[locale] = await translate(self.help or "") or None
 
-    @property
-    def localize(self) -> bool:
-        """Whether the command or group's metadata should be localized."""
-        return self._localize
-
-    async def get_localized[S](self: S, context: Context, /) -> S:
+    @cache()
+    async def get_localized(self, context: Context, /) -> Self:
         """Return the localized version of this command.
 
         :meth:`.get_user_locale` is used to determine the user's locale based on
@@ -284,1679 +276,330 @@ class LocalizableMixin:
         Returns
         -------
         Self
-            The localized version of this object.
+            A localized copy, or this object if Discord already localized it for the interaction.
         """
-        raise NotImplementedError("get_localized must be implemented by subclasses.")
+        if context.interaction is not None or not self.localize:
+            return self
+        await self.cache_localized_help(context)
+        locale = self.get_user_locale(context)
+        this = copy.copy(self)
+        this.name = self.translated_names.get(locale, self.name)
+        this.description = self.translated_descriptions.get(locale, self.description)
+        this.help = self.translated_help.get(locale, self.help)
+        if isinstance(self.parent, LocalizableMixin):
+            this.parent = await self.parent.get_localized(context)
+        return this
 
 
-class PikiCommand[Cog: commands.Cog | None, **FuncParams, RType](  # pyright: ignore[reportIncompatibleVariableOverride]
-    commands.Command[Cog, FuncParams, RType], LocalizableMixin
-):
+class PikiPrefixCommand(LocalizableMixin, commands.PrefixCommand):
     """Prefix command with optional per-catalog names, aliases, and help text.
 
-    Parameters
-    ----------
-    func: :class:`Callable`
-        Async callback invoked by the command.
-    localize: :class:`bool`
-        Translate the command name and help metadata for the context locale. The bot-wide
-        localization setting takes precedence when configured.
-    user_locale: :class:`Callable` | :data:`None`
-        Callback that returns the catalog locale. By default, the command inherits its
-        parent's locale, then uses the guild locale or the bot's default locale.
-    localization_domain: :class:`str` | :data:`None`
-        Gettext domain for this command. If omitted, the parent domain or translator default is used.
-    **kwargs: :data:`Any`
-        Other command options forwarded to :class:`commands.Command`.
+    See :class:`LocalizableMixin` for the localization options. The others are forwarded to
+    :class:`rcrd.commands.PrefixCommand`.
     """
 
-    if TYPE_CHECKING:
-        parent: PikiGroup[Any, ..., Any] | None  # pyright: ignore[reportIncompatibleVariableOverride]
-
-    def __init__(
-        self,
-        func: (
-            Callable[Concatenate[Cog, Context, FuncParams], Coroutine[Any, Any, RType]]
-            | Callable[Concatenate[Context, FuncParams], Coroutine[Any, Any, RType]]
-        ),
-        /,
-        localize: bool = False,
-        user_locale: Callable[[Context], str] | None = None,
-        localization_domain: str | None = None,
-        **kwargs: Any,
-    ) -> None:
-        super().__init__(func, **kwargs)  # pyright: ignore[reportArgumentType]
-        self._init_localization(
-            localize=localize,
-            user_locale=user_locale,
-            localization_domain=localization_domain,
-        )
-
-    def copy(self) -> Self:
-        return self._preserve_command_state(super().copy())
-
-    @cache()
-    async def get_localized(self, context: Context, /) -> Self:
-        return await self._get_localized(context)
-
-    async def _get_localized(self, context: Context, /) -> Self:
-        locale = self.get_user_locale(context)
-        trns = functools.partial(
-            context.translate,
-            target=locale,
-            domain=self.get_localization_domain(),
-        )
-        this = self.copy()
-        this.update(
-            name=await trns(this.name),
-            help=(await trns(this.help)) if this.help else None,
-            brief=(await trns(this.brief)) if this.brief else None,
-            description=await trns(this.description),
-        )
-        this.parent = await this.parent.get_localized(context) if this.parent else None
-
-        for param in this.params.values():
-            param._displayed_name = await trns(param.displayed_name or param.name)
-            param._description = (  # type: ignore
-                await trns(param.description) if param.description else param.empty
-            )
-
-        return this
-
-    async def invoke(self, ctx: Context, /) -> None:
-        cmd = self
-        await cmd.prepare(ctx)
-
-        ctx.invoked_subcommand = None
-        ctx.subcommand_passed = None
-        injected = hooked_wrapped_callback(cmd, ctx, cmd.callback)  # type: ignore
-        await injected(*ctx.args, **ctx.kwargs)  # type: ignore
-
-    async def reinvoke(self, ctx: Context, /, *, call_hooks: bool = False) -> None:
-        ctx.command = self
-        await self._parse_arguments(ctx)
-
-        if call_hooks:
-            await self.call_before_hooks(ctx)
-
-        ctx.invoked_subcommand = None
-        try:
-            await self.callback(*ctx.args, **ctx.kwargs)  # type: ignore
-        except:
-            ctx.command_failed = True
-            raise
-        finally:
-            if call_hooks:
-                await self.call_after_hooks(ctx)
+    _localize = False
 
 
-class PikiGroup[Cog: commands.Cog | None, **FuncParams, RType](  # pyright: ignore[reportIncompatibleVariableOverride]
-    commands.Group[Cog, FuncParams, RType], LocalizableMixin
-):
-    """Prefix command group with optional per-catalog names, aliases, and help text.
+class PikiDuet(LocalizableMixin, commands.Duet):
+    """Command available both with a prefix and as a slash command.
 
-    Parameters
-    ----------
-    localize: :class:`bool`
-        Translate this group's name and help metadata for the context locale. The bot-wide
-        localization setting takes precedence when configured.
-    user_locale: :class:`Callable` | :data:`None`
-        Callback that returns the catalog locale. By default, the group inherits its
-        parent's locale, then uses the guild locale or the bot's default locale.
-    localization_domain: :class:`str` | :data:`None`
-        Gettext domain for this group and, by default, its children.
-    **kwargs: :data:`Any`
-        Other group options forwarded to :class:`commands.Group`.
+    See :class:`LocalizableMixin` for the localization options. The others are forwarded to
+    :class:`rcrd.commands.Duet`.
     """
 
-    if TYPE_CHECKING:
-        parent: PikiGroup[Any, ..., Any] | None  # pyright: ignore[reportIncompatibleVariableOverride]
 
-    def __init__(
-        self,
-        *args: Any,
-        localize: bool = False,
-        user_locale: Callable[[Context], str] | None = None,
-        localization_domain: str | None = None,
-        **kwargs: Any,
-    ) -> None:
-        super().__init__(*args, **kwargs)
-        self._init_localization(
-            localize=localize,
-            user_locale=user_locale,
-            localization_domain=localization_domain,
-        )
+class PikiCommand(LocalizableMixin, commands.Command):
+    """Slash command whose name, description and options can be localized.
 
-    def copy(self) -> Self:
-        return self._preserve_command_state(super().copy())
-
-    @cache()
-    async def get_localized(self, context: Context, /) -> Self:
-        return await self._get_localized(context)
-
-    async def _get_localized(self, context: Context, /) -> Self:
-        locale = self.get_user_locale(context)
-        trns = functools.partial(
-            context.translate,
-            target=locale,
-            domain=self.get_localization_domain(),
-        )
-        this = self.copy()
-        this.update(
-            name=await trns(this.name),
-            help=(await trns(this.help)) if this.help else None,
-            brief=(await trns(this.brief)) if this.brief else None,
-            description=await trns(this.description),
-        )
-        this.parent = await this.parent.get_localized(context) if this.parent else None
-
-        for param in this.params.values():
-            param._displayed_name = await trns(param.displayed_name or param.name)
-            param._description = (  # type: ignore
-                await trns(param.description) if param.description else param.empty
-            )
-
-        return this
-
-    def command[C: PikiCommand[Any, ..., Any]](
-        self,
-        name: str = discord.utils.MISSING,
-        cls: type[C] = PikiCommand,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Callable[
-        [
-            Callable[Concatenate[Cog, Context, FuncParams], Coroutine[Any, Any, RType]]
-            | Callable[Concatenate[Context, FuncParams], Coroutine[Any, Any, RType]]
-        ],
-        C,
-    ]:
-        return super().command(name=name, cls=cls, *args, **kwargs)
-
-    def group[C: PikiGroup[Any, ..., Any]](
-        self,
-        name: str = discord.utils.MISSING,
-        cls: type[C] = discord.utils.MISSING,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Callable[
-        [
-            Callable[Concatenate[Context, FuncParams], Coroutine[Any, Any, RType]]
-            | Callable[
-                Concatenate[Cog, Context, FuncParams], Coroutine[Any, Any, RType]
-            ]
-        ],
-        C,
-    ]:
-        if cls is discord.utils.MISSING:
-            cls = PikiGroup  # type: ignore
-        return super().group(name=name, cls=cls, *args, **kwargs)
-
-    async def invoke(self, ctx: Context, /) -> None:
-        ctx.invoked_subcommand = None
-        ctx.subcommand_passed = None
-        early_invoke = not self.invoke_without_command
-
-        cmd = self
-        if early_invoke:
-            await cmd.prepare(ctx)
-
-        view = ctx.view
-        previous = view.index
-        view.skip_ws()
-        trigger = view.get_word()
-
-        if trigger:
-            ctx.subcommand_passed = trigger
-            ctx.invoked_subcommand = cmd.all_commands.get(trigger, None)
-            if ctx.invoked_subcommand is None:
-                ctx.invoked_subcommand = await self._find_localized_subcommand(
-                    trigger, ctx
-                )
-
-        if early_invoke:
-            injected = hooked_wrapped_callback(cmd, ctx, cmd.callback)  # type: ignore
-            await injected(*ctx.args, **ctx.kwargs)  # type: ignore
-
-        ctx.invoked_parents.append(ctx.invoked_with)  # type: ignore
-
-        if trigger and ctx.invoked_subcommand:
-            ctx.invoked_with = trigger
-            await ctx.invoked_subcommand.invoke(ctx)
-        elif not early_invoke:
-            view.index = previous
-            view.previous = previous
-            await super().invoke(ctx)
-
-    async def _find_localized_subcommand(
-        self, trigger: str, ctx: Context, /
-    ) -> commands.Command[Any, ..., Any] | None:
-        """Resolve a translated child name while retaining the registered command."""
-        for child in self.commands:
-            if not isinstance(child, LocalizableMixin) or not child.localize:
-                continue
-            names = await child.get_localized_names(ctx)
-            matches = (
-                (lambda name: name.casefold() == trigger.casefold())  # pyright: ignore[reportUnknownMemberType]
-                if self.case_insensitive
-                else (lambda name: name == trigger)
-            )
-            if any(matches(name) for name in names):
-                return child  # invoke() will localize it for this context
-        return None
-
-    def get_localized_command(
-        self, name: str, locale: str
-    ) -> (
-        commands.Command[Any, ..., Any]
-        | commands.Group[Any, ..., Any]
-        | PikiCommand[Any, ..., Any]
-        | PikiGroup[Any, ..., Any]
-        | None
-    ):
-        for cmd in self.commands:
-            if cmd.name == name:
-                return cmd
-            if isinstance(cmd, LocalizableMixin):
-                translated = cmd._translated_names.get(locale)
-                if translated and translated == name:
-                    return cmd
-        return None
-
-    async def reinvoke(self, ctx: Context, /, *, call_hooks: bool = False) -> None:
-        ctx.invoked_subcommand = None
-        early_invoke = not self.invoke_without_command
-
-        cmd = self
-        if early_invoke:
-            ctx.command = cmd
-            await cmd._parse_arguments(ctx)
-
-            if call_hooks:
-                await cmd.call_before_hooks(ctx)
-
-        view = ctx.view
-        previous = view.index
-        view.skip_ws()
-        trigger = view.get_word()
-
-        if trigger:
-            ctx.subcommand_passed = trigger
-            ctx.invoked_subcommand = cmd.all_commands.get(trigger, None)
-            if ctx.invoked_subcommand is None:
-                ctx.invoked_subcommand = await self._find_localized_subcommand(
-                    trigger, ctx
-                )
-
-        if early_invoke:
-            try:
-                await cmd.callback(*ctx.args, **ctx.kwargs)  # type: ignore
-            except:
-                ctx.command_failed = True
-                raise
-            finally:
-                if call_hooks:
-                    await cmd.call_after_hooks(ctx)
-
-        ctx.invoked_parents.append(ctx.invoked_with)  # type: ignore
-
-        if trigger and ctx.invoked_subcommand:
-            ctx.invoked_with = trigger
-            await ctx.invoked_subcommand.reinvoke(ctx, call_hooks=call_hooks)
-        elif not early_invoke:
-            view.index = previous
-            view.previous = previous
-            await super().reinvoke(ctx, call_hooks=call_hooks)
-
-
-class PikiHybridCommand[Cog: commands.Cog, **FuncParams, RType](
-    commands.HybridCommand[Cog, FuncParams, RType],
-    PikiCommand[Cog, FuncParams, RType],
-):
-    """Command available both as a prefix command and an application command.
-
-    Parameters
-    ----------
-    func: :class:`Callable`
-        Async callback shared by both command interfaces.
-    localize: :class:`bool`
-        Enable application-command localization and translated prefix-name lookup. Defaults to true.
-    user_locale: :class:`Callable` | :data:`None`
-        Callback that returns the catalog locale. By default, the command inherits its
-        parent's locale, then uses the interaction, guild, or bot default locale.
-    localization_domain: :class:`str` | :data:`None`
-        Gettext domain for this command. If omitted, the parent domain or translator default is used.
-    name: :class:`str` | :class:`app_commands.locale_str`
-        Application-command name; defaults to the callback name.
-    description: :class:`str` | :class:`app_commands.locale_str`
-        Application-command description; defaults to the callback docstring.
-    **attrs: :data:`Any`
-        Additional hybrid-command options forwarded to discord.py.
+    See :class:`LocalizableMixin` for the localization options. The others are forwarded to
+    :class:`rcrd.commands.Command`.
     """
 
-    if TYPE_CHECKING:
-        parent: PikiHybridGroup[Any, ..., Any] | None  # pyright:  ignore[reportIncompatibleVariableOverride]
 
-    def __init__(
-        self,
-        func: (
-            Callable[Concatenate[Cog, Context, FuncParams], Coroutine[Any, Any, RType]]
-            | Callable[Concatenate[Context, FuncParams], Coroutine[Any, Any, RType]]
-        ),
-        *,
-        localize: bool = True,
-        user_locale: Callable[[Context], str] | None = None,
-        localization_domain: str | None = None,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        **attrs: Any,
-    ) -> None:
-        localize = (
-            LocalizableMixin.GLOBAL_LOCALIZE
-            if LocalizableMixin.GLOBAL_LOCALIZE is not None
-            else localize
-        )
-        parent = attrs.get("parent")
-        if localization_domain is None and isinstance(parent, LocalizableMixin):
-            localization_domain = parent.get_localization_domain()
+class PikiContextMenu(LocalizableMixin, commands.ContextMenu):
+    """Context menu command whose name can be localized.
 
-        if localize is True:
-            if name is not discord.utils.MISSING:
-                name = (
-                    app_commands.locale_str(name, domain=localization_domain)
-                    if not isinstance(name, app_commands.locale_str)
-                    else name
-                )
-            else:
-                name = app_commands.locale_str(
-                    func.__name__, domain=localization_domain
-                )
-
-            if description is not discord.utils.MISSING:
-                description = (
-                    app_commands.locale_str(description, domain=localization_domain)
-                    if not isinstance(description, app_commands.locale_str)
-                    else description
-                )
-            else:
-                doc = func.__doc__
-                description = (
-                    app_commands.locale_str(
-                        doc.splitlines()[0],
-                        domain=localization_domain,
-                    )
-                    if doc is not None
-                    else "..."
-                )
-        else:
-            name = str(name) if name is not discord.utils.MISSING else func.__name__
-            description = (
-                str(description)
-                if description is not discord.utils.MISSING
-                else (func.__doc__ or "...")
-            )
-
-        super().__init__(
-            func,  # pyright: ignore[reportArgumentType]
-            name=name,
-            description=description,
-            **attrs,
-        )
-        self._localize = localize
-        self._init_localization(
-            localize=localize,
-            user_locale=user_locale,
-            localization_domain=localization_domain,
-        )
-
-    def copy(self) -> Self:
-        return self._preserve_command_state(super().copy())
-
-    @cache()
-    async def get_localized(self, context: Context, /) -> Self:
-        # if an interaction is set, it should already be localized by Discord's side
-        if context.interaction is not None:
-            return self
-        return await super(commands.HybridCommand, self)._get_localized(context)
-
-    async def invoke(self, ctx: Context, /) -> None:
-        await super(commands.HybridCommand, self).invoke(ctx)
-
-    async def reinvoke(self, ctx: Context, /, *, call_hooks: bool = False) -> None:
-        await super(commands.HybridCommand, self).reinvoke(ctx, call_hooks=call_hooks)
-
-
-class PikiHybridGroup[Cog: commands.Cog, **FuncParams, RType](
-    commands.HybridGroup[Cog, FuncParams, RType],
-    PikiGroup[Cog, FuncParams, RType],
-):
-    """Group available as both a prefix-command group and an application-command group.
-
-    Parameters
-    ----------
-    func: :class:`Callable`
-        Async callback for the group and its optional fallback command.
-    localize: :class:`bool`
-        Enable application-command localization and translated prefix-name lookup. Defaults to true.
-    user_locale: :class:`Callable` | :data:`None`
-        Callback that returns the catalog locale. By default, the group inherits its
-        parent's locale, then uses the interaction, guild, or bot default locale.
-    localization_domain: :class:`str` | :data:`None`
-        Gettext domain for this group and, by default, its children.
-    name: :class:`str` | :class:`app_commands.locale_str`
-        Application-command name; defaults to the callback name.
-    description: :class:`str` | :class:`app_commands.locale_str`
-        Application-command description; defaults to the callback docstring.
-    fallback: :class:`str` | :class:`app_commands.locale_str` | :data:`None`
-        Application-command fallback name for invoking the group's callback.
-    **attrs: :data:`Any`
-        Additional hybrid-group options forwarded to discord.py.
+    See :class:`LocalizableMixin` for the localization options. The others are forwarded to
+    :class:`rcrd.commands.ContextMenu`.
     """
 
-    if TYPE_CHECKING:
-        parent: PikiGroup[Any, ..., Any] | None  # pyright: ignore[reportIncompatibleVariableOverride]
 
-    def __init__(
-        self,
-        func: Callable[..., RType],
-        *args: Any,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        fallback: str | app_commands.locale_str | None = None,
-        localize: bool = True,
-        user_locale: Callable[[Context], str] | None = None,
-        localization_domain: str | None = None,
-        **attrs: Any,
-    ) -> None:
-        localize = (
-            LocalizableMixin.GLOBAL_LOCALIZE
-            if LocalizableMixin.GLOBAL_LOCALIZE is not None
-            else localize
-        )
-        parent = attrs.get("parent")
-        if localization_domain is None and isinstance(parent, LocalizableMixin):
-            localization_domain = parent.get_localization_domain()
+class _GroupCallback(PikiPrefixCommand):
+    """The callback of a group without a fallback, which is used with the name of the group."""
 
-        if localize is True:
-            if name is not discord.utils.MISSING:
-                name = (
-                    app_commands.locale_str(name, domain=localization_domain)
-                    if not isinstance(name, app_commands.locale_str)
-                    else name
-                )
-            else:
-                name = app_commands.locale_str(
-                    func.__name__, domain=localization_domain
-                )
+    @property
+    def parts(self) -> tuple[str, ...]:
+        return super().parts if self.parent is None else self.parent.parts
 
-            if description is not discord.utils.MISSING:
-                description = (
-                    app_commands.locale_str(description, domain=localization_domain)
-                    if not isinstance(description, app_commands.locale_str)
-                    else description
-                )
-            else:
-                doc = func.__doc__
-                description = (
-                    app_commands.locale_str(
-                        doc.splitlines()[0],
-                        domain=localization_domain,
-                    )
-                    if doc is not None
-                    else "..."
-                )
-        else:
-            name = str(name) if name is not discord.utils.MISSING else func.__name__
-            description = (
-                str(description)
-                if description is not discord.utils.MISSING
-                else (func.__doc__ or "...")
-            )
+    @property
+    def bundle(self) -> rcrd.Bundle | None:
+        return None if self.parent is None else self.parent.bundle
 
-        super().__init__(  # pyright: ignore[reportUnknownMemberType]
-            func,
-            *args,
-            name=name,
-            description=description,
-            fallback=fallback,
-            **attrs,
-        )
-        self._localize = localize
-        self._init_localization(
-            localize=localize,
-            user_locale=user_locale,
-            localization_domain=localization_domain,
-        )
-
-    def copy(self) -> Self:
-        return self._preserve_command_state(super().copy())
-
-    def command[**CParams, CRType](
-        self,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        *args: Any,
-        with_app_command: bool = True,
-        **kwargs: Any,
-    ) -> Callable[
-        [
-            Callable[Concatenate[Cog, Context, CParams], CRType]
-            | Callable[Concatenate[Context, CParams], CRType]
-        ],
-        PikiHybridCommand[Cog, CParams, CRType],
-    ]:
-        def decorator(
-            func: Callable[Concatenate[Cog, Context, CParams], CRType]
-            | Callable[Concatenate[Context, CParams], CRType],
-        ) -> PikiHybridCommand[Cog, CParams, CRType]:
-            kwargs.setdefault("parent", self)
-            result = hybrid_command(
-                name=name, *args, with_app_command=with_app_command, **kwargs
-            )(func)
-            self.add_command(result)
-            return result
-
-        return decorator
-
-    def group[**GParams, GRType](
-        self,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        *args: Any,
-        with_app_command: bool = True,
-        **kwargs: Any,
-    ) -> Callable[
-        [
-            Callable[Concatenate[Cog, Context, GParams], GRType]
-            | Callable[Concatenate[Context, GParams], GRType]
-        ],
-        PikiHybridGroup[Cog, GParams, GRType],
-    ]:
-        def decorator(
-            func: Callable[Concatenate[Cog, Context, GParams], GRType]
-            | Callable[Concatenate[Context, GParams], GRType],
-        ) -> PikiHybridGroup[Cog, GParams, GRType]:
-            kwargs.setdefault("parent", self)
-            result = hybrid_group(
-                name=name, *args, with_app_command=with_app_command, **kwargs
-            )(func)
-            self.add_command(result)
-            return result
-
-        return decorator
-
-    @cache()
-    async def get_localized(self, context: Context, /) -> Self:
-        if context.interaction is not None:
-            return self
-        return await super(commands.HybridGroup, self)._get_localized(context)
-
-    async def invoke(self, ctx: Context, /) -> None:
-        await super(commands.HybridGroup, self).invoke(ctx)
-
-    async def reinvoke(self, ctx: Context, /, *, call_hooks: bool = False) -> None:
-        await super(commands.HybridGroup, self).reinvoke(ctx, call_hooks=call_hooks)
+    @bundle.setter
+    def bundle(self, value: rcrd.Bundle | None) -> None:
+        # rcrd sets this on every node. The callback always belongs to the bundle of its group.
+        pass
 
 
-def command[C: PikiCommand[Any, ..., Any]](
-    name: str = discord.utils.MISSING,
-    cls: type[C] = PikiCommand,
-    **kwargs: Any,
-) -> Any:
-    """A decorator that transforms a function into a :class:`PikiCommand`.
+class PikiGroup(LocalizableMixin, commands.Group, description="..."):
+    """Command group that can have a callback and localized metadata.
 
-    This is a shortcut for :meth:`discord.ext.commands.command` with ``cls`` as :class:`PikiCommand`
-    by default.
+    Its commands decide how they are used: :meth:`command` adds slash commands,
+    :meth:`prefix_command` adds prefix commands, and :meth:`duet` adds both.
+
+    A group can decorate the callback that is called when it is used without a subcommand::
+
+        @group("bank", "Cross-server banking", fallback="status")
+        async def bank(ctx: Context) -> None: ...
+
+        @bank.duet()
+        async def loans(ctx: Context) -> None: ...
 
     Parameters
     ----------
-    localize: :class:`bool`
-        Whether the command should be localized on invoke and parameters.
-        This means that per each context created, the command and its parameters will be localized
-        accordingly based on the command's ``user_locale`` function.
-    user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
-        A function called automatically to determine a user's locale based on the context.
-        If this function is ``None``, the locale is inherited from the parent command,
-        then the interaction or guild, and finally the bot's default locale.
-    localization_domain: :class:`str` | :data:`None`
-        The localization domain that must be used to translated this command's strings.
-    """
-    return commands.command(name=name, cls=cls, **kwargs)
-
-
-def hybrid_command[C: PikiHybridCommand[Any, ..., Any]](
-    name: str | app_commands.locale_str = discord.utils.MISSING,
-    *,
-    with_app_command: bool = True,
-    cls: type[C] = PikiHybridCommand,
-    **attrs: Any,
-) -> Callable[..., C]:
-    """A decorator that transforms a function into a :class:`PikiHybridCommand`.
-
-    .. note::
-
-        All locale_str instances can have certain extras the Translator uses to determine the catalog
-        and domain used to translate all available strings. This are stored in the locale_str's extras
-        and are the following:
-
-        - ``catalog_validator`` a function following ``(discord.Locale.value) -> str`` structure that validates
-          a Locale enum member to return the proper catalog name. Defaults to the Enum member value.
-        - ```domain_getter`` as a function following ``(catalog_name, app_commands.TranslationContextType) -> str`` structure
-          that works as a domain getter.
-
-    Parameters
-    ----------
-    localize: :class:`bool`
-        Whether the command should be localized. For the application command side, this is done by sending
-        the translated mappings to Discord. For text commands, translated command names and aliases
-        are cached per catalog and used for lookup. Argument parsing continues to use the declared
-        parameters.
-    user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
-        A function called automatically to determine a user's locale based on the context.
-    localization_domain: :class:`str` | :data:`None`
-        The localization domain that must be used to translate this command's strings.
-    """
-
-    def decorator(func: Callable[..., Any]) -> C:
-        if isinstance(func, commands.Command):
-            raise TypeError("callback is already a command.")
-        return cls(func, name=name, with_app_command=with_app_command, **attrs)
-
-    return decorator
-
-
-def hybrid_group[G: PikiHybridGroup[Any, ..., Any]](
-    name: str | app_commands.locale_str = discord.utils.MISSING,
-    *,
-    with_app_command: bool = True,
-    cls: type[G] = PikiHybridGroup,
-    **attrs: Any,
-) -> Callable[..., G]:
-    """A decorator that transforms a function into a :class:`PikiHybridGroup`.
-
-    .. note::
-
-        All locale_str instances can have certain extras the Translator uses to determine the catalog
-        and domain used to translate all available strings. This are stored in the locale_str's extras
-        and are the following:
-
-        - ``catalog_validator`` a function following ``(discord.Locale.value) -> str`` structure that validates
-          a Locale enum member to return the proper catalog name. Defaults to the Enum member value.
-        - ```domain_getter`` as a function following ``(catalog_name, app_commands.TranslationContextType) -> str`` structure
-          that works as a domain getter.
-
-    Parameters
-    ----------
-    localize: :class:`bool`
-        Whether the group should be localized. For the application command side, this is done by sending
-        the translated mappings to Discord. For text commands, translated command names and aliases
-        are cached per catalog and used for lookup. Argument parsing continues to use the declared
-        parameters.
-    user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
-        A function called automatically to determine a user's locale based on the context.
-    localization_domain: :class:`str` | :data:`None`
-        The localization domain that must be used to translate this command's strings.
-    """
-
-    def decorator(func: Callable[..., Any]) -> G:
-        if isinstance(func, commands.Command):
-            raise TypeError("callback is already a command.")
-        return cls(func, name=name, with_app_command=with_app_command, **attrs)
-
-    return decorator
-
-
-def group[G: PikiGroup[Any, ..., Any]](
-    name: str = discord.utils.MISSING,
-    cls: type[G] = PikiGroup,
-    **kwargs: Any,
-) -> Callable[..., G]:
-    """A decorator that transforms a function into a :class:`PikiGroup`.
-
-    This is a shortcut for :meth:`discord.ext.commands.group` with ``cls`` as :class:`PikiGroup`
-    by default.
-
-    Parameters
-    ----------
-    localize: :class:`bool`
-        Whether the group should be localized on invoke and parameters.
-        This means that per each context created, the group and its parameters will be localized
-        accordingly based on the group's ``user_locale`` function.
-    user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
-        A function called automatically to determine a user's locale based on the context.
-        If this function is ``None``, the locale is inherited from the parent command,
-        then the interaction or guild, and finally the bot's default locale.
-    localization_domain: :class:`str` | :data:`None`
-        The localization domain that must be used to translate this command's strings.
-    """
-    return commands.group(name=name, cls=cls, **kwargs)
-
-
-class PikiAppCommand[Group: app_commands.Group | commands.Cog, **FuncParams, RType](
-    app_commands.Command[Group, FuncParams, RType]
-):
-    """Application command that automatically prepares translatable strings.
-
-    Parameters
-    ----------
-    name: :class:`str` | :class:`app_commands.locale_str`
-        Command name shown in Discord.
-    description: :class:`str` | :class:`app_commands.locale_str`
-        Command description shown in Discord.
-    callback: :class:`Callable`
-        Async interaction callback.
-    nsfw: :class:`bool`
-        Restrict the command to age-restricted channels.
-    parent: :class:`app_commands.Group` | :class:`commands.Cog` | :data:`None`
-        Group or cog that owns the command.
-    guild_ids: :class:`list`[:class:`int`] | :data:`None`
-        Guilds where the command is registered by default.
-    allowed_contexts: :class:`app_commands.AppCommandContext` | :data:`None`
-        Interaction contexts where the command can be used.
-    allowed_installs: :class:`app_commands.AppInstallationType` | :data:`None`
-        Installation contexts where the command can be installed.
-    auto_locale_strings: :class:`bool`
-        Wrap eligible strings in :class:`app_commands.locale_str` before translation.
-    extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Application metadata that discord.py does not interpret.
-    locale_strings_extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Extras attached to generated locale strings, such as catalog or domain selectors.
-    """
-
-    if TYPE_CHECKING:
-        parent: PikiAppGroup | None  # pyright: ignore[reportIncompatibleVariableOverride]
-
-        @property
-        def root_parent(self) -> PikiAppGroup | None: ...
-
-    def __init__(
-        self,
-        *,
-        name: str | app_commands.locale_str,
-        description: str | app_commands.locale_str,
-        callback: Callable[
-            Concatenate[Group, discord.Interaction[Bot], FuncParams],
-            RType,
-        ]
-        | Callable[
-            Concatenate[discord.Interaction[Bot], FuncParams],
-            RType,
-        ],
-        nsfw: bool = False,
-        parent: PikiAppGroup | None = None,
-        guild_ids: list[int] | None = None,
-        allowed_contexts: app_commands.AppCommandContext | None = None,
-        allowed_installs: app_commands.AppInstallationType | None = None,
-        auto_locale_strings: bool = True,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-    ) -> None:
-        self.locale_strings_extras: dict[Any, Any] = locale_strings_extras or {}
-        super().__init__(
-            name=name,
-            description=description,
-            callback=callback,  # pyright: ignore[reportArgumentType]
-            nsfw=nsfw,
-            parent=parent,
-            guild_ids=guild_ids,
-            allowed_contexts=allowed_contexts,
-            allowed_installs=allowed_installs,
-            auto_locale_strings=auto_locale_strings,
-            extras=extras,
-        )
-
-    def _convert_to_locale_strings(self) -> None:
-        if self._locale_name is None:
-            self._locale_name = app_commands.locale_str(
-                self.name, **self.locale_strings_extras
-            )
-        if self._locale_description is None:
-            self._locale_description = app_commands.locale_str(
-                self.description, **self.locale_strings_extras
-            )
-
-        for param in self._params.values():
-            self._translate_param(param)
-
-    def _translate_param(self, param: CommandParameter) -> None:
-        if param._rename is discord.utils.MISSING:
-            param._rename = app_commands.locale_str(
-                param.name, **self.locale_strings_extras
-            )
-        elif isinstance(param._rename, str):
-            param._rename = app_commands.locale_str(
-                param._rename, **self.locale_strings_extras
-            )
-
-        if isinstance(param.description, str):
-            param.description = app_commands.locale_str(
-                param.description, **self.locale_strings_extras
-            )
-
-        if param.choices:
-            for choice in param.choices:
-                if choice._locale_name is None:
-                    choice._locale_name = app_commands.locale_str(
-                        choice.name, **self.locale_strings_extras
-                    )
-
-
-class PikiAppGroup(app_commands.Group):
-    """Application-command group with localization-aware command decorators.
-
-    Parameters
-    ----------
-    name: :class:`str` | :class:`app_commands.locale_str`
+    name: :class:`str` | :data:`None`
         Group name shown in Discord.
-    description: :class:`str` | :class:`app_commands.locale_str`
-        Group description shown in Discord.
-    parent: :class:`app_commands.Group` | :data:`None`
-        Parent group, if this is a nested group.
-    guild_ids: :class:`list`[:class:`int`] | :data:`None`
-        Guilds where the group is registered by default.
-    guild_only: :class:`bool`
-        Restrict the group to guild interactions.
-    allowed_contexts: :class:`app_commands.AppCommandContext` | :data:`None`
-        Interaction contexts where the group can be used.
-    allowed_installs: :class:`app_commands.AppInstallationType` | :data:`None`
-        Installation contexts where the group can be installed.
-    nsfw: :class:`bool`
-        Restrict the group to age-restricted channels.
-    auto_locale_strings: :class:`bool`
-        Wrap eligible names and descriptions in :class:`app_commands.locale_str`.
-    default_permissions: :class:`discord.Permissions` | :data:`None`
-        Default permissions required to use the group.
-    extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Application metadata that discord.py does not interpret.
-    locale_strings_extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Extras attached to generated locale strings, such as catalog or domain selectors.
+    description: :class:`str` | :data:`None`
+        Group description shown in Discord. Defaults to the first paragraph of the callback's docstring.
+    aliases: :class:`Iterable`[:class:`str`]
+        The other names that can be used with a prefix.
+    fallback: :class:`str` | :data:`None`
+        Subcommand name used to invoke the callback as a slash command, because Discord does not
+        allow using a group by itself. If omitted, the callback can only be used with a prefix.
+    **options: :data:`Any`
+        The options of :class:`LocalizableMixin` and :class:`rcrd.commands.Group`.
     """
 
-    __discord_app_commands_group_children__: ClassVar[  # pyright: ignore[reportIncompatibleVariableOverride]
-        list[PikiAppCommand[Any, ..., Any] | PikiAppGroup]
-    ] = []
-    __discord_app_commands_skip_init_binding__: bool = False
-    __discord_app_commands_group_name__: str = discord.utils.MISSING
-    __discord_app_commands_group_description__: str = discord.utils.MISSING
-    __discord_app_commands_group_locale_name__: app_commands.locale_str | None = None
-    __discord_app_commands_group_locale_description__: (
-        app_commands.locale_str | None
-    ) = None
-    __discord_app_commands_group_nsfw__: bool = False
-    __discord_app_commands_guild_only__: bool = discord.utils.MISSING
-    __discord_app_commands_contexts__: app_commands.AppCommandContext | None = (
-        discord.utils.MISSING
-    )
-    __discord_app_commands_installation_types__: (
-        app_commands.AppInstallationType | None
-    ) = discord.utils.MISSING
-    __discord_app_commands_default_permissions__: discord.Permissions | None = (
-        discord.utils.MISSING
-    )
-    __discord_app_commands_has_module__: bool = False
-    __discord_app_commands_error_handler__: (  # pyright: ignore[reportIncompatibleVariableOverride]
-        Callable[
-            [discord.Interaction[Bot], app_commands.AppCommandError],
-            Coroutine[Any, Any, None],
+    command_cls = PikiCommand
+    duet_cls = PikiDuet
+    prefix_command_cls = PikiPrefixCommand
+
+    def __init__(
+        self,
+        name: str | None = None,
+        description: str | None = None,
+        *,
+        aliases: Iterable[str] = (),
+        fallback: str | None = None,
+        **options: Any,
+    ) -> None:
+        super().__init__(name, description, **options)
+        self.aliases: tuple[str, ...] = tuple(alias.casefold() for alias in aliases)
+        self.fallback: str | None = fallback
+        self.callback_command: TextCommand | None = None
+        """The command that is called when the group is used without a subcommand."""
+        self._has_description = description is not None
+
+    def __call__(self, callback: Callable[..., Any], /) -> Self:
+        """Set the callback that is called when the group is used without a subcommand."""
+        if self.callback_command is not None:
+            raise TypeError(f"{self.qualified_name!r} already has a callback")
+        options: dict[str, Any] = {
+            "description": self.description if self._has_description else None,
+            "localize": self._localize,
+        }
+        if self.fallback is not None:
+            node = self.duet_cls(callback, name=self.fallback, **options)
+            self.add(node)
+        else:
+            node = _GroupCallback(callback, name=self.name, **options)
+            node.parent = self
+        self.callback_command = node
+        if not self._has_description:
+            self.description = node.description
+        if self.help is None:
+            self.help = _help_text(callback)
+        return self
+
+    def _bind(self, instance: Any, bound: dict[int, Any]) -> Self:
+        result = super()._bind(instance, bound)
+        if self.callback_command is not None:
+            node = bound.get(id(self.callback_command))
+            if node is None:
+                node = self.callback_command._bind(instance, bound)
+                node.parent = result
+            result.callback_command = node
+        return result
+
+    def _adding[C: Any](
+        self, create: Callable[[Callable[..., Any]], C]
+    ) -> Callable[[Callable[..., Any]], C]:
+        def decorator(callback: Callable[..., Any]) -> C:
+            node = create(callback)
+            self.add(node)
+            return node
+
+        return decorator
+
+    def autocomplete(self, option: str) -> Callable[[Any], Any]:
+        """A decorator that suggests values for an option of the group's callback."""
+        if not isinstance(self.callback_command, commands.Command):
+            raise TypeError(f"{self.qualified_name!r} does not have a fallback command")
+        return self.callback_command.autocomplete(option)
+
+    def command(
+        self, name: str | None = None, *, cls: Any = None, **options: Any
+    ) -> Callable[[Callable[..., Any]], Any]:
+        """A decorator that adds a :class:`PikiCommand` to the group."""
+        return self._adding(command(name, cls=cls or self.command_cls, **options))
+
+    def duet(
+        self, name: str | None = None, *, cls: Any = None, **options: Any
+    ) -> Callable[[Callable[..., Any]], Any]:
+        """A decorator that adds a :class:`PikiDuet` to the group."""
+        return self._adding(duet(name, cls=cls or self.duet_cls, **options))
+
+    def prefix_command(
+        self, name: str | None = None, *, cls: Any = None, **options: Any
+    ) -> Callable[[Callable[..., Any]], Any]:
+        """A decorator that adds a :class:`PikiPrefixCommand` to the group."""
+        return self._adding(
+            prefix_command(name, cls=cls or self.prefix_command_cls, **options)
+        )
+
+    def group(
+        self,
+        name: str,
+        description: str | None = None,
+        *,
+        cls: Any = None,
+        **options: Any,
+    ) -> Any:
+        """Create a :class:`PikiGroup` inside this one. It can be used as a decorator."""
+        node = (cls or self.group_cls)(name, description, **options)
+        self.add(node)
+        return node
+
+
+PikiGroup.group_cls = PikiGroup
+
+
+def command(
+    name: str | None = None, *, cls: Any = PikiCommand, **options: Any
+) -> Callable[[Callable[..., Any]], Any]:
+    """A decorator that transforms a function into a :class:`PikiCommand`, which is a slash command.
+
+    This is a shortcut for :func:`rcrd.command` with ``cls`` as :class:`PikiCommand` by default.
+    See :class:`LocalizableMixin` for the additional options.
+    """
+    return rcrd.command(name, cls=cls, **options)
+
+
+def prefix_command(
+    name: str | None = None, *, cls: Any = PikiPrefixCommand, **options: Any
+) -> Callable[[Callable[..., Any]], Any]:
+    """A decorator that transforms a function into a :class:`PikiPrefixCommand`.
+
+    This is a shortcut for :func:`rcrd.prefix_command` with ``cls`` as
+    :class:`PikiPrefixCommand` by default. See :class:`LocalizableMixin` for the additional options.
+    """
+    return rcrd.prefix_command(name, cls=cls, **options)
+
+
+def duet(
+    name: str | None = None, *, cls: Any = PikiDuet, **options: Any
+) -> Callable[[Callable[..., Any]], Any]:
+    """A decorator that transforms a function into a :class:`PikiDuet`.
+
+    This is a shortcut for :func:`rcrd.duet` with ``cls`` as :class:`PikiDuet` by default.
+    See :class:`LocalizableMixin` for the additional options.
+    """
+    return rcrd.duet(name, cls=cls, **options)
+
+
+def context_menu(
+    name: str | None = None, *, cls: Any = PikiContextMenu, **options: Any
+) -> Callable[[Callable[..., Any]], Any]:
+    """A decorator that transforms a function into a :class:`PikiContextMenu`.
+
+    This is a shortcut for :func:`rcrd.context_menu` with ``cls`` as :class:`PikiContextMenu`
+    by default. See :class:`LocalizableMixin` for the additional options.
+    """
+    return rcrd.context_menu(name, cls=cls, **options)
+
+
+@overload
+def group(name: str, description: str | None = None, **options: Any) -> PikiGroup: ...
+@overload
+def group[G: PikiGroup](
+    name: str, description: str | None = None, *, cls: type[G], **options: Any
+) -> G: ...
+def group(
+    name: str, description: str | None = None, *, cls: Any = PikiGroup, **options: Any
+) -> Any:
+    """Create a :class:`PikiGroup`, which can be used as a decorator to give it a callback."""
+    return cls(name, description, **options)
+
+
+class PikiCommandTree(commands.CommandTree["PikiBot"]):
+    """Command tree that creates PikiBot command classes and finds translated text commands."""
+
+    command_cls = PikiCommand
+    context_menu_cls = PikiContextMenu
+    group_cls = PikiGroup
+    duet_cls = PikiDuet
+    prefix_command_cls = PikiPrefixCommand
+
+    translator: CommandTranslator | None = None
+    """The translator used to localize the commands registered on Discord."""
+
+    async def sync(
+        self, http: rcrd.Http, *, guild: rcrd.SnowflakeLike | None = None
+    ) -> list[rcrd.ApplicationCommand]:
+        """Localize the commands if there is a translator, and register them on Discord."""
+        if self.translator is not None:
+            for node in self.walk():
+                self.translator.localize(node)
+        return await super().sync(http, guild=guild)
+
+    @staticmethod
+    def _matching(candidates: Iterable[Any], name: str) -> list[Any]:
+        found = [
+            node
+            for node in candidates
+            if name == node.name or name in getattr(node, "aliases", ())
         ]
-        | None
-    ) = None
-
-    if TYPE_CHECKING:
-        parent: PikiAppGroup | None  # pyright: ignore[reportIncompatibleVariableOverride]
-
-        @property
-        def root_parent(self) -> PikiAppGroup | None: ...
-
-        @property
-        def commands(self) -> list[PikiAppCommand[Any, ..., Any] | PikiAppGroup]: ...
-
-        def walk_commands(
-            self,
-        ) -> Generator[PikiAppCommand[Any, ..., Any] | PikiAppGroup, None, None]: ...
-
-        def add_command(
-            self,
-            command: PikiAppCommand[Any, ..., Any] | PikiAppGroup,
-            /,
-            *,
-            override: bool = ...,
-        ) -> None: ...
-
-        def remove_command(
-            self, name: str, /
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | None: ...
-
-        def get_command(
-            self, name: str, /
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | None: ...
-
-    def __init_subclass__(
-        cls,
-        *,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        guild_only: bool = discord.utils.MISSING,
-        nsfw: bool = False,
-        default_permissions: discord.Permissions | None = discord.utils.MISSING,
-    ) -> None:
-        super().__init_subclass__(
-            name=name,
-            description=description,
-            guild_only=guild_only,
-            nsfw=nsfw,
-            default_permissions=default_permissions,
-        )
-
-    def __init__(
-        self,
-        *,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        parent: PikiAppGroup | None = None,
-        guild_ids: list[int] | None = None,
-        guild_only: bool = discord.utils.MISSING,
-        allowed_contexts: app_commands.AppCommandContext | None = discord.utils.MISSING,
-        allowed_installs: app_commands.AppInstallationType
-        | None = discord.utils.MISSING,
-        nsfw: bool = discord.utils.MISSING,
-        auto_locale_strings: bool = True,
-        default_permissions: discord.Permissions | None = discord.utils.MISSING,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-    ) -> None:
-        self.locale_strings_extras: dict[Any, Any] = locale_strings_extras or {}
-        super().__init__(
-            name=name,
-            description=description,
-            parent=parent,
-            guild_ids=guild_ids,
-            guild_only=guild_only,
-            allowed_contexts=allowed_contexts,
-            allowed_installs=allowed_installs,
-            nsfw=nsfw,
-            auto_locale_strings=auto_locale_strings,
-            default_permissions=default_permissions,
-            extras=extras,
-        )
-
-    def _convert_to_locale_strings(self) -> None:
-        if self._locale_name is None:
-            self._locale_name = app_commands.locale_str(
-                self.name, **self.locale_strings_extras
-            )
-        if self._locale_description is None:
-            self._locale_description = app_commands.locale_str(
-                self.description, **self.locale_strings_extras
-            )
-
-    def command[Cls: PikiAppCommand[Any, ..., Any]](
-        self,
-        *,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        nsfw: bool = False,
-        auto_locale_strings: bool = True,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-        cls: type[Cls] = PikiAppCommand,
-    ) -> Callable[[Callable[..., Any]], Cls]:
-        """A decorator that creates an application command from a regular function under this tree.
-
-        Parameters
-        ----------
-        name: :class:`str` | :class:`discord.app_commands.locale_str`
-            The name of the application command. If not given, it defaults to a lower-case version of the callback
-            name.
-        description: :class:`str` | :class:`discord.app_commands.locale_str`
-            The description of the application command. This shows up in the UI to describe the application command.
-            If not given, it defaults to the first line of the docstring of the callback shortened to 100 characters.
-        nsfw: :class:`bool`
-            Whether this command is NSFW and should only work in NSFW channels. Defaults to ``False``.
-
-            Due to a Discord limitation, this does not work on subcommands.
-        guild: :class:`discord.abc.Snowflake` | :data:`None`
-            The guild to add the command to. If not given or ``None`` then it becomes a global command
-            instead.
-
-            .. note::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with contexts (e.g.
-                :func:`discord.app_commands.allowed_contexts`) or installation types (e.g. :func:`discord.app_commands.allowed_installs`).
-
-        guilds: :class:`list`[:class:`discord.abc.Snowflake`]
-            The list of guilds to add the command to. This cannot be mixed with the ``guild`` parameter. If no guilds are
-            given at all then it becomes a global command instead.
-
-            .. note::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with contexts (e.g.
-                :func:`discord.app_commands.allowed_contexts`) or installation types (e.g. :func:`discord.app-commands.allowed_installs`).
-
-        auto_locale_strings: :class:`bool`
-            If this is set to ``True``, then all translatable strings will implicitly be wrapped into :class:`discord.app_commands.locale_str`
-            rather than :class:`str`. This could avoid some repetition and be more ergonomic for certain defaults such as
-            default command names, command descriptions, and parameter names.
-        extras: :class:`dict`
-            Extra metadata. The library will not touch any values or keys within this dictionary.
-        locale_strings_extras: :class:`dict`
-            Extra metadata passed to automatically converted locale_strs.
-        cls: type[:class:`PikiAppCommand`]
-            The class type to create the command with.
-        """
-
-        def decorator(func: Callable[..., Any]) -> Cls:
-            if not inspect.iscoroutinefunction(func):
-                raise TypeError("command function must be a coroutine function")
-
-            s_cls: Callable[Concatenate[str, ...], Any] = (
-                functools.partial(
-                    app_commands.locale_str, **(locale_strings_extras or {})
-                )
-                if auto_locale_strings
-                else lambda s, **attrs: s  # pyright: ignore[reportUnknownLambdaType]
-            )
-
-            if description is discord.utils.MISSING:
-                if func.__doc__ is None:
-                    desc = s_cls("...")
-                else:
-                    desc = s_cls(discord.utils._shorten(func.__doc__))
-            else:
-                desc = description
-
-            if name is discord.utils.MISSING:
-                nname = s_cls(func.__name__.lower())
-            else:
-                nname = name
-
-            command = cls(
-                name=nname,
-                description=desc,
-                callback=func,
-                nsfw=nsfw,
-                parent=None,
-                auto_locale_strings=auto_locale_strings,
-                extras=extras,
-                locale_strings_extras=locale_strings_extras,
-            )
-            self.add_command(command)
-            return command
-
-        return decorator
-
-
-class PikiContextMenu(app_commands.ContextMenu):
-    """Application context-menu command with localization-aware names.
-
-    Parameters
-    ----------
-    name: :class:`str` | :class:`app_commands.locale_str`
-        Context-menu label shown in Discord.
-    callback: :class:`Callable`
-        Async callback. It receives an interaction and the selected user or message.
-    type: :class:`discord.AppCommandType`
-        Context-menu target type, inferred from the callback when omitted.
-    nsfw: :class:`bool`
-        Restrict the menu to age-restricted channels.
-    guild_ids: :class:`list`[:class:`int`] | :data:`None`
-        Guilds where the menu is registered by default.
-    allowed_contexts: :class:`app_commands.AppCommandContext` | :data:`None`
-        Interaction contexts where the menu can be used.
-    allowed_installs: :class:`app_commands.AppInstallationType` | :data:`None`
-        Installation contexts where the menu can be installed.
-    auto_locale_strings: :class:`bool`
-        Wrap the menu name in :class:`app_commands.locale_str` when enabled.
-    extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Application metadata that discord.py does not interpret.
-    locale_strings_extras: :class:`dict` | :data:`discord.utils.MISSING`
-        Extras attached to the generated locale string, such as catalog or domain selectors.
-    """
-
-    def __init__(
-        self,
-        *,
-        name: str | app_commands.locale_str,
-        callback: (
-            Callable[
-                [discord.Interaction[Bot], discord.Member], Coroutine[Any, Any, Any]
-            ]
-            | Callable[
-                [discord.Interaction[Bot], discord.User], Coroutine[Any, Any, Any]
-            ]
-            | Callable[
-                [discord.Interaction[Bot], discord.Message], Coroutine[Any, Any, Any]
-            ]
-            | Callable[
-                [discord.Interaction[Bot], discord.Member | discord.User],
-                Coroutine[Any, Any, Any],
-            ]
-        ),
-        type: discord.AppCommandType = discord.utils.MISSING,
-        nsfw: bool = False,
-        guild_ids: list[int] | None = None,
-        allowed_contexts: app_commands.AppCommandContext | None = None,
-        allowed_installs: app_commands.AppInstallationType | None = None,
-        auto_locale_strings: bool = True,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-    ) -> None:
-        self.locale_strings_extras: dict[Any, Any] = locale_strings_extras or {}
-        super().__init__(
-            name=name,
-            callback=callback,
-            type=type,
-            nsfw=nsfw,
-            guild_ids=guild_ids,
-            allowed_contexts=allowed_contexts,
-            allowed_installs=allowed_installs,
-            auto_locale_strings=auto_locale_strings,
-            extras=extras,
-        )
-
-        if auto_locale_strings:
-            if self._locale_name:
-                self._locale_name.extras.update(self.locale_strings_extras)
-            else:
-                self._locale_name = app_commands.locale_str(
-                    self.name, **self.locale_strings_extras
-                )
-
-
-class PikiCommandTree[C: Bot](app_commands.CommandTree[C]):
-    """Application-command tree that creates PikiBot command classes by default.
-
-    Parameters
-    ----------
-    client: :class:`PikiBot`
-        Bot that owns and dispatches this tree.
-    fallback_to_global: :class:`bool`
-        Whether guild command lookups can fall back to global commands.
-    allowed_contexts: :class:`app_commands.AppCommandContext`
-        Default interaction contexts for commands in this tree.
-    allowed_installs: :class:`app_commands.AppInstallationType`
-        Default installation contexts for commands in this tree.
-
-    Notes
-    -----
-    :meth:`command` and :meth:`context_menu` use :class:`PikiAppCommand` and
-    :class:`PikiContextMenu` unless a different class is supplied.
-    """
-
-    if TYPE_CHECKING:
-
-        def add_command(
-            self,
-            commands: PikiAppCommand[Any, ..., Any] | PikiContextMenu | PikiAppGroup,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            guilds: Sequence[discord.abc.Snowflake] = ...,
-            override: bool = False,
-        ) -> None: ...
-
-        @overload
-        def remove_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.message, discord.AppCommandType.user],
-        ) -> PikiContextMenu | None: ...
-
-        @overload
-        def remove_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.chat_input] = ...,
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | None: ...
-
-        @overload
-        def remove_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: discord.AppCommandType,
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | PikiContextMenu | None: ...
-
-        def remove_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = None,
-            type: discord.AppCommandType = discord.AppCommandType.chat_input,
-        ) -> Any: ...
-
-        @overload
-        def get_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.message, discord.AppCommandType.user],
-        ) -> PikiContextMenu | None: ...
-
-        @overload
-        def get_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.chat_input] = ...,
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | None: ...
-
-        @overload
-        def get_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: discord.AppCommandType,
-        ) -> PikiAppCommand[Any, ..., Any] | PikiAppGroup | PikiContextMenu | None: ...
-
-        def get_command(
-            self,
-            command: str,
-            /,
-            *,
-            guild: discord.abc.Snowflake | None = None,
-            type: discord.AppCommandType = discord.AppCommandType.chat_input,
-        ) -> Any: ...
-
-        @overload
-        def get_commands(  # pyright: ignore[reportOverlappingOverload]
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.message, discord.AppCommandType.user],
-        ) -> list[PikiContextMenu]: ...
-
-        @overload
-        def get_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.chat_input] = ...,
-        ) -> list[PikiAppCommand[Any, ..., Any] | PikiAppGroup]: ...
-
-        @overload
-        def get_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: discord.AppCommandType | None = ...,
-        ) -> list[PikiAppCommand[Any, ..., Any] | PikiAppGroup | PikiContextMenu]: ...
-
-        def get_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = None,
-            type: discord.AppCommandType | None = None,
-        ) -> Any: ...
-
-        @overload
-        def walk_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.message, discord.AppCommandType.user],
-        ) -> Generator[PikiContextMenu]: ...
-
-        @overload
-        def walk_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: Literal[discord.AppCommandType.chat_input] = ...,
-        ) -> Generator[PikiAppCommand[Any, ..., Any] | PikiAppGroup]: ...
-
-        @overload
-        def walk_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = ...,
-            type: discord.AppCommandType,
-        ) -> Generator[
-            PikiAppCommand[Any, ..., Any] | PikiAppGroup | PikiContextMenu
-        ]: ...
-
-        def walk_commands(
-            self,
-            *,
-            guild: discord.abc.Snowflake | None = None,
-            type: discord.AppCommandType = discord.AppCommandType.chat_input,
-        ) -> Any: ...
-
-    def __init__(
-        self,
-        client: C,
-        *,
-        fallback_to_global: bool = True,
-        allowed_contexts: app_commands.AppCommandContext = discord.utils.MISSING,
-        allowed_installs: app_commands.AppInstallationType = discord.utils.MISSING,
-    ) -> None:
-        super().__init__(
-            client,
-            fallback_to_global=fallback_to_global,
-            allowed_contexts=allowed_contexts,
-            allowed_installs=allowed_installs,
-        )
-
-    def command[Cls: PikiAppCommand[Any, ..., Any]](
-        self,
-        *,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        description: str | app_commands.locale_str = discord.utils.MISSING,
-        nsfw: bool = False,
-        guild: discord.abc.Snowflake | None = discord.utils.MISSING,
-        guilds: Sequence[discord.abc.Snowflake] = discord.utils.MISSING,
-        auto_locale_strings: bool = True,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-        cls: type[Cls] = PikiAppCommand,
-    ) -> Callable[[Callable[..., Any]], Cls]:
-        """A decorator that creates an application command from a regular function under this tree.
-
-        Parameters
-        ----------
-        name: :class:`str` | :class:`discord.app_commands.locale_str`
-            The name of the application command. If not given, it defaults to a lower-case version of the callback
-            name. If the bot has localization enabled, then this string is automatically wrapped around a locale_str
-            instance independently of ``auto_locale_strings``.
-        description: :class:`str` | :class:`discord.app_commands.locale_str`
-            The description of the application command. This shows up in the UI to describe the application command.
-            If not given, it defaults to the first line of the docstring of the callback shortened to 100 characters.
-            If the bot has localization enabled, then this string is automatically wrapped around a locale_str
-            instance independently of ``auto_locale_strings``.
-        nsfw: :class:`bool`
-            Whether this command is NSFW and should only work in NSFW channels. Defaults to ``False``.
-
-            Due to a Discord limitation, this does not work on subcommands.
-        guild: :class:`discord.abc.Snowflake` | :data:`None`
-            The guild to add the command to. If not given or ``None`` then it becomes a global command
-            instead.
-
-            .. note::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with contexts (e.g.
-                :func:`discord.app_commands.allowed_contexts`) or installation types (e.g. :func:`discord.app_commands.allowed_installs`).
-
-        guilds: :class:`list`[:class:`discord.abc.Snowflake`]
-            The list of guilds to add the command to. This cannot be mixed with the ``guild`` parameter. If no guilds are
-            given at all then it becomes a global command instead.
-
-            .. note::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with contexts (e.g.
-                :func:`discord.app_commands.allowed_contexts`) or installation types (e.g. :func:`discord.app-commands.allowed_installs`).
-
-        auto_locale_strings: :class:`bool`
-            If this is set to ``True``, then all translatable strings will implicitly be wrapped into :class:`discord.app_commands.locale_str`
-            rather than :class:`str`. This could avoid some repetition and be more ergonomic for certain defaults such as
-            default command names, command descriptions, and parameter names. This will be always treated as ``True`` if the bot
-            has localization enabled.
-        extras: :class:`dict`
-            Extra metadata. The library will not touch any values or keys within this dictionary.
-        locale_strings_extras: :class:`dict`
-            Extra metadata passed to automatically converted locale_strs.
-        cls: type[:class:`PikiAppCommand`]
-            The class type to create the command with.
-        """
-
-        def decorator(func: Callable[..., Any]) -> Cls:
-            if not inspect.iscoroutinefunction(func):
-                raise TypeError("command function must be a coroutine function")
-
-            locale_strs = auto_locale_strings
-
-            if self.client.translator:
-                locale_strs = True
-
-            s_cls: Callable[Concatenate[str, ...], Any] = (
-                functools.partial(
-                    app_commands.locale_str, **(locale_strings_extras or {})
-                )
-                if locale_strs
-                else lambda s, **attrs: s  # pyright: ignore[reportUnknownLambdaType]
-            )
-
-            if description is discord.utils.MISSING:
-                if func.__doc__ is None:
-                    desc = s_cls("...")
-                else:
-                    desc = s_cls(discord.utils._shorten(func.__doc__))
-            else:
-                desc = description
-
-            if name is discord.utils.MISSING:
-                nname = s_cls(func.__name__.lower())
-            else:
-                nname = name
-
-            command = cls(
-                name=nname,
-                description=desc,
-                callback=func,
-                nsfw=nsfw,
-                parent=None,
-                auto_locale_strings=auto_locale_strings,
-                extras=extras,
-                locale_strings_extras=locale_strings_extras,
-            )
-            self.add_command(command, guild=guild, guilds=guilds)
-            return command
-
-        return decorator
-
-    def context_menu[Cls: PikiContextMenu](
-        self,
-        *,
-        name: str | app_commands.locale_str = discord.utils.MISSING,
-        nsfw: bool = False,
-        guild: discord.abc.Snowflake | None = discord.utils.MISSING,
-        guilds: Sequence[discord.abc.Snowflake] = discord.utils.MISSING,
-        auto_locale_strings: bool = True,
-        extras: dict[Any, Any] = discord.utils.MISSING,
-        locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-        cls: type[Cls] = PikiContextMenu,
-    ) -> Callable[[Callable[..., Any]], Cls]:
-        """A decorator that creates an application command context menu from a regular function directly under this tree.
-
-        This function must have a signature of :class:`~discord.Interaction` as its first parameter
-        and taking either a :class:`~discord.Member`, :class:`~discord.User`, or :class:`~discord.Message`,
-        or a :obj:`typing.Union` of ``Member`` and ``User`` as its second parameter.
-
-        Examples
-        --------
-
-        .. code-block:: python3
-
-            @tree.context_menu()
-            async def react(interaction: discord.Interaction, message: discord.Message):
-                await interaction.response.send_message('Very cool message!', ephemeral=True)
-
-            @tree.context_menu()
-            async def ban(interaction: discord.Interaction, user: discord.Member):
-                await interaction.response.send_message(f'Should I actually ban {user}...', ephemeral=True)
-
-        Parameters
-        ----------
-        name: :class:`str` | :class:`discord.app_commands.locale_str`
-            The name of the application command. If not given, it defaults to the callback
-            name. If the bot has localization enabled, then this string is automatically wrapped around a locale_str
-            instance independently of ``auto_locale_strings``.
-        nsfw: :class:`bool`
-            Whether the command is NSFW and should only work in NSFW channels. Defaults to ``False``.
-
-            Due to a Discord limitation, this does not work on subcommands.
-        guild: :class:`discord.abc.Snowflake` | :data:`None`
-            The guild to add the command to. If not given or ``None`` then it
-            becomes a global command instead.
-
-            .. note ::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with
-                contexts (e.g. :func:`discord.app_commands.allowed_contexts`) or installation types
-                (e.g. :func:`discord.app_commands.allowed_installs`).
-
-        guilds: :class:`list`[:class:`discord.abc.Snowflake`]
-            The list of guilds to add the command to. This cannot be mixed
-            with the ``guild`` parameter. If no guilds are given at all
-            then it becomes a global command instead.
-
-            .. note ::
-
-                Due to a Discord limitation, this keyword argument cannot be used in conjunction with
-                contexts (e.g. :func:`discord.app_commands.allowed_contexts`) or installation types
-                (e.g. :func:`discord.app_commands.allowed_installs`).
-
-        auto_locale_strings: :class:`bool`
-            If this is set to ``True``, then all translatable strings will implicitly
-            be wrapped into :class:`locale_str` rather than :class:`str`. This could
-            avoid some repetition and be more ergonomic for certain defaults such
-            as default command names, command descriptions, and parameter names.
-            Defaults to ``True``.
-        extras: :class:`dict`
-            A dictionary that can be used to store extraneous data.
-            The library will not touch any values or keys within this dictionary.
-        locale_strings_extras: :class:`dict`
-            Extra metadata passed to automatically converted locale_strs.
-        cls: type[:class:`PikiContextMenu`]
-            The class type to create the context menu with.
-        """
-
-        def decorator(func: Callable[..., Any]) -> Cls:
-            if not inspect.iscoroutinefunction(func):
-                raise TypeError("context menu function must be a coroutine function")
-
-            localize = auto_locale_strings
-            if self.client.translator:
-                localize = True
-
-            s_cls: Callable[Concatenate[str, ...], Any] = (
-                functools.partial(
-                    app_commands.locale_str, **(locale_strings_extras or {})
-                )
-                if localize
-                else lambda s, **attrs: s  # pyright: ignore[reportUnknownLambdaType]
-            )
-
-            if name is not discord.utils.MISSING:
-                if isinstance(name, app_commands.locale_str):
-                    name.extras.update(locale_strings_extras or {})
-                    actual = name
-                else:
-                    actual = s_cls(name)
-            else:
-                actual = s_cls(func.__name__.title())
-
-            cm = cls(
-                name=actual,
-                nsfw=nsfw,
-                callback=func,
-                auto_locale_strings=auto_locale_strings,
-                extras=extras,
-                locale_strings_extras=locale_strings_extras,
-            )
-            self.add_command(cm, guild=guild, guilds=guilds)
-            return cm
-
-        return decorator
-
-
-def app_group[Cls: PikiAppGroup](
-    name: str | app_commands.locale_str,
-    *,
-    description: str | app_commands.locale_str = discord.utils.MISSING,
-    parent: PikiAppGroup | None = None,
-    guild_ids: list[int] | None = None,
-    guild_only: bool = discord.utils.MISSING,
-    allowed_contexts: app_commands.AppCommandContext | None = discord.utils.MISSING,
-    allowed_installs: app_commands.AppInstallationType | None = discord.utils.MISSING,
-    nsfw: bool = discord.utils.MISSING,
-    auto_locale_strings: bool = True,
-    default_permissions: discord.Permissions | None = discord.utils.MISSING,
-    extras: dict[Any, Any] = discord.utils.MISSING,
-    locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-    cls: type[Cls] = PikiAppGroup,
-) -> Cls:
-    """A function to create an application command group."""
-    return cls(
-        name=name,
-        description=description,
-        parent=parent,
-        guild_ids=guild_ids,
-        guild_only=guild_only,
-        allowed_contexts=allowed_contexts,
-        allowed_installs=allowed_installs,
-        nsfw=nsfw,
-        auto_locale_strings=auto_locale_strings,
-        default_permissions=default_permissions,
-        extras=extras,
-        locale_strings_extras=locale_strings_extras,
-    )
-
-
-def app_command[Cls: PikiAppCommand[Any, ..., Any]](
-    *,
-    name: str | app_commands.locale_str = discord.utils.MISSING,
-    description: str | app_commands.locale_str = discord.utils.MISSING,
-    nsfw: bool = False,
-    auto_locale_strings: bool = True,
-    extras: dict[Any, Any] = discord.utils.MISSING,
-    locale_strings_extras: dict[Any, Any] = discord.utils.MISSING,
-    cls: type[Cls] = PikiAppCommand,
-) -> Callable[[Callable[..., Any]], Cls]:
-    """A decorator to create an application command."""
-
-    def decorator(func: Callable[..., Any]) -> Cls:
-        if not inspect.iscoroutinefunction(func):
-            raise TypeError("command function must be a coroutine function")
-
-        s_cls: Callable[Concatenate[str, ...], Any] = (
-            functools.partial(app_commands.locale_str, **(locale_strings_extras or {}))
-            if auto_locale_strings
-            else lambda s, **attrs: s  # pyright: ignore[reportUnknownLambdaType]
-        )
-
-        if name is not discord.utils.MISSING:
-            if isinstance(name, app_commands.locale_str):
-                name.extras.update(locale_strings_extras or {})
-                actual = name
-            else:
-                actual = s_cls(name)
-        else:
-            actual = s_cls(func.__name__.title())
-
-        if description is not discord.utils.MISSING:
-            if isinstance(description, app_commands.locale_str):
-                description.extras.update(locale_strings_extras or {})
-                actual_desc = description
-            else:
-                actual_desc = s_cls(description)
-        else:
-            if func.__doc__ is None:
-                actual_desc = s_cls("...")
-            else:
-                actual_desc = s_cls(discord.utils._shorten(func.__doc__))
-
-        cmd = cls(
-            name=actual,
-            description=actual_desc,
-            nsfw=nsfw,
-            callback=func,
-            auto_locale_strings=auto_locale_strings,
-            extras=extras,
-            locale_strings_extras=locale_strings_extras,
-        )
-        return cmd
-
-    return decorator
+        context = _lookup_context.get()
+        if found or context is None:
+            return found
+        # Source names go first, so a translation can never hide another command.
+        return [
+            node
+            for node in candidates
+            if isinstance(node, LocalizableMixin)
+            and name in (value.casefold() for value in node._localized_names(context))
+        ]
+
+    def _search_text(
+        self, text: str, guild_id: int | None
+    ) -> tuple[TextCommand | None, str, commands.Group | None]:
+        # The same search as rcrd's, with translated names, group aliases and group callbacks.
+        candidates: list[Any] = [
+            *(
+                node
+                for node in self.prefix_commands
+                if not node.guild_ids or guild_id in node.guild_ids
+            ),
+            *(self._scope(guild_id) if guild_id is not None else ()),
+            *self._scope(None),
+        ]
+        path: list[str] = []
+        current: commands.Group | None = None
+        while True:
+            word, rest = split_word(text)
+            name = word.casefold()
+            found = self._matching(candidates, name) if name else []
+            for node in found:
+                if isinstance(node, (commands.PrefixCommand, commands.Duet)):
+                    return node, rest, current
+            groups = [node for node in found if isinstance(node, commands.Group)]
+            if name:
+                path.append(name)
+            if not groups:
+                callback = getattr(current, "callback_command", None)
+                if callback is not None:
+                    return callback, text, current
+                return None, " ".join(path), current
+            current, text = groups[0], rest
+            candidates = [node for item in groups for node in item.commands.values()]

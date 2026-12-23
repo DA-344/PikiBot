@@ -6,22 +6,29 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
-import copy
+import enum
 import gettext
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, overload
 
-import discord
-from discord import app_commands
+import rcrd
+from rcrd import commands
+from rcrd.commands.options import check_name, shorten
 
 from .command import LocalizableMixin
 
 _log = logging.getLogger(__name__)
 
-__all__ = ("Translator",)
+__all__ = (
+    "CommandTranslator",
+    "TranslationContext",
+    "TranslationContextLocation",
+    "Translator",
+)
 
 
 class Translator:
@@ -148,6 +155,16 @@ class Translator:
         """Alias for :meth:`load_catalog` with ``locale`` as :attr:`default_locale`."""
         return self.load_catalog(self.default_locale, domain)
 
+    def translate_sync(
+        self, message: str, locale: str, *, domain: str | None = None
+    ) -> str:
+        """Synchronous version of :meth:`translate`."""
+        if not message:
+            # gettext returns the metadata of the catalog for an empty string.
+            return message
+        # we do not need to call default_catalog as it is used as a fallback in load_catalog
+        return self.load_catalog(locale, domain or self.default_domain).gettext(message)
+
     async def translate(
         self, message: str, locale: str, *, domain: str | None = None
     ) -> str:
@@ -168,218 +185,82 @@ class Translator:
         :class:`str`
             The translated message, or the original message if no translation is found.
         """
-        domain = domain or self.default_domain
-        catalog = self.load_catalog(locale, domain)
-        # we do not need to call default_catalog as it is used as a fallback in load_catalog
-        return catalog.gettext(message)
+        return self.translate_sync(message, locale, domain=domain)
+
+    async def _translate_keys(
+        self, data: dict[str, Any], keys: Sequence[str], target: str, domain: str | None
+    ) -> None:
+        for key in keys:
+            if data.get(key):
+                data[key] = await self.translate(data[key], target, domain=domain)
 
     async def _translate_item(
-        self, item: discord.ui.Item[Any], target: str, domain: str | None = None
-    ) -> discord.ui.Item[Any]:
-        if isinstance(item, discord.ui.Select):
-            if item.placeholder:
-                item.placeholder = await self.translate_object(
-                    item.placeholder, target, domain=domain
-                )
-
-            for option in item.options:
-                option.label = await self.translate_object(
-                    option.label, target, domain=domain
-                )
-                if option.description:
-                    option.description = await self.translate_object(
-                        option.description, target, domain=domain
-                    )
-        elif isinstance(
-            item,
-            (
-                discord.ui.RoleSelect,
-                discord.ui.ChannelSelect,
-                discord.ui.MentionableSelect,
-                discord.ui.UserSelect,
-            ),
-        ):
-            if item.placeholder:
-                item.placeholder = await self.translate_object(
-                    item.placeholder, target, domain=domain
-                )
-        elif isinstance(item, discord.ui.Button):
-            if item.label:
-                item.label = await self.translate_object(
-                    item.label, target, domain=domain
-                )
-        elif isinstance(item, discord.ui.TextInput):
-            if item.label:
-                item.label = await self.translate_object(
-                    item.label, target, domain=domain
-                )
-            if item.placeholder:
-                item.placeholder = await self.translate_object(
-                    item.placeholder, target, domain=domain
-                )
-        elif isinstance(item, (discord.ui.Container, discord.ui.ActionRow)):
-            for child in item.children:
-                await self._translate_item(child, target, domain)
-        elif isinstance(item, discord.ui.Label):
-            await self._translate_item(item.component, target, domain)
-            if item.description:
-                item.description = await self.translate_object(
-                    item.description, target, domain=domain
-                )
-            item.text = await self.translate_object(item.text, target, domain=domain)
-        elif isinstance(item, discord.ui.Section):
-            for child in item.children:
-                await self._translate_item(child, target, domain)
-            await self._translate_item(item.accessory, target, domain)
-        elif isinstance(item, discord.ui.TextDisplay):
-            item.content = await self.translate_object(
-                item.content, target, domain=domain
-            )
-        elif isinstance(item, discord.ui.Thumbnail):
-            if item.description:
-                item.description = await self.translate_object(
-                    item.description, target, domain=domain
-                )
-        elif isinstance(item, (discord.ui.RadioGroup, discord.ui.CheckboxGroup)):
-            for option in item.options:
-                option.label = await self.translate_object(
-                    option.label, target, domain=domain
-                )
-                if option.description:
-                    option.description = await self.translate_object(
-                        option.description, target, domain=domain
-                    )
-        else:
-            pass
-
-        return item
+        self, item: dict[str, Any], target: str, domain: str | None = None
+    ) -> None:
+        await self._translate_keys(
+            item, ("label", "description", "placeholder", "content"), target, domain
+        )
+        for option in item.get("options", ()):
+            await self._translate_keys(option, ("label", "description"), target, domain)
+        for child in item.get("components", ()):
+            await self._translate_item(child, target, domain)
+        for key in ("component", "accessory"):
+            if item.get(key):
+                await self._translate_item(item[key], target, domain)
 
     async def _translate_embed(
-        self, object: discord.Embed, target: str, domain: str | None = None
-    ) -> discord.Embed:
-        if object.title:
-            object.title = await self.translate_object(
-                object.title, target, domain=domain
-            )
-        if object.description:
-            object.description = await self.translate_object(
-                object.description, target, domain=domain
-            )
-
-        _fields: list[dict[str, Any]] = []
-        for field in object.fields:
-            pd: dict[str, Any] = {
-                "inline": field.inline,
-            }
-
-            if field.name:
-                pd["name"] = await self.translate_object(
-                    field.name, target, domain=domain
-                )
-            if field.value:
-                pd["value"] = await self.translate_object(
-                    field.value, target, domain=domain
-                )
-
-            if not len(pd) >= 3:
-                # field is not valid, as it must have both name and value
-                continue
-
-            _fields.append(pd)
-
-        setattr(object, "_fields", _fields)
-
-        if object.author:
-            # author objects at least have a name attribute
-            assert object.author.name
-            pd: dict[str, Any] = {
-                "icon_url": object.author.icon_url,
-                "url": object.author.url,
-                "name": await self.translate(object.author.name, target, domain=domain),
-            }
-            setattr(
-                object,
-                "_author",
-                pd,
-            )
-
-        if object.footer:
-            pd: dict[str, Any] = {
-                "icon_url": object.footer.icon_url,
-            }
-            if object.footer.text:
-                pd["text"] = await self.translate_object(
-                    object.footer.text, target, domain=domain
-                )
-            setattr(
-                object,
-                "_footer",
-                pd,
-            )
-
-        return object
+        self, embed: dict[str, Any], target: str, domain: str | None = None
+    ) -> None:
+        await self._translate_keys(embed, ("title", "description"), target, domain)
+        for field in embed.get("fields", ()):
+            await self._translate_keys(field, ("name", "value"), target, domain)
+        if embed.get("author"):
+            await self._translate_keys(embed["author"], ("name",), target, domain)
+        if embed.get("footer"):
+            await self._translate_keys(embed["footer"], ("text",), target, domain)
 
     @overload
     async def translate_object(
-        self, object: discord.Embed, locale: str, *, domain: str | None = None
-    ) -> discord.Embed: ...
-
-    @overload
-    async def translate_object(
-        self,
-        object: str | app_commands.locale_str,
-        locale: str,
-        *,
-        domain: str | None = None,
+        self, object: str, locale: str, *, domain: str | None = None
     ) -> str: ...
 
     @overload
     async def translate_object(
-        self, object: discord.ui.Item[Any], locale: str, *, domain: str | None = None
-    ) -> discord.ui.Item[Any]: ...
+        self, object: rcrd.Embed, locale: str, *, domain: str | None = None
+    ) -> rcrd.Embed: ...
 
     @overload
-    async def translate_object(
-        self, object: discord.ui.View, locale: str, *, domain: str | None = None
-    ) -> discord.ui.View: ...
+    async def translate_object[C: rcrd.Component](
+        self, object: C, locale: str, *, domain: str | None = None
+    ) -> C: ...
 
     @overload
-    async def translate_object(
-        self,
-        object: discord.ui.LayoutView,
-        locale: str,
-        *,
-        domain: str | None = None,
-    ) -> discord.ui.LayoutView: ...
+    async def translate_object[C: rcrd.Component](
+        self, object: Sequence[C], locale: str, *, domain: str | None = None
+    ) -> list[C]: ...
 
     async def translate_object(
         self,
         object: Any,
         locale: str,
         *,
-        copy_object: bool = False,
         domain: str | None = None,
     ) -> Any:
         """Translate an object to the specified locale.
 
+        rcrd's embeds and components cannot be modified, so this always returns a new object
+        and the original one is preserved.
+
         .. warning::
-            By default, translations mutates the object in place (except for strings). It is recommended
-            to use ``copy_object`` for static objects which may be used multiple times, or if you do not
-            want to mutate the original object.
+            rcrd does not expose the ``cache_data`` of a component, so the translated component
+            does not have it. Translate the strings before creating components that use it.
 
         Parameters
         ----------
         object: Any
-            The object to translate. This MUST be at its final state, otherwise
-            changes applied AFTER this call will not be translated.
+            The object to translate: a string, an embed, a component, or a sequence of components.
         locale: :class:`str`
             The target locale for the translation.
-        copy_object: :class:`bool`
-            Whether to create a deep copy of the object before translating it. This is useful
-            if you want to preserve the original object and avoid modifying it in place.
-
-            .. warning::
-                Deep copying can be expensive for large objects, so use this option judiciously.
         domain: :class:`str` | :data:`None`
             The catalog domain to use for all text in the object.
 
@@ -388,32 +269,22 @@ class Translator:
         Any
             The translated object.
         """
-        valid_obj_types = (
-            str,
-            discord.Embed,
-            discord.ui.Item,
-            discord.ui.View,
-            discord.ui.LayoutView,
-            app_commands.locale_str,
-        )
-
-        if not isinstance(object, valid_obj_types):
-            raise TypeError(f"Unsupported object type: {type(object).__name__}")
-
-        if copy_object:
-            object = copy.deepcopy(object)
-
-        if isinstance(object, (str, app_commands.locale_str)):
-            value = str(object)
-            return await self.translate(value, locale, domain=domain)
-        elif isinstance(object, discord.Embed):
-            return await self._translate_embed(object, locale, domain)
-        elif isinstance(object, discord.ui.Item):
-            return await self._translate_item(object, locale, domain)
-        elif isinstance(object, (discord.ui.View, discord.ui.LayoutView)):
-            for child in object.children:
-                await self._translate_item(child, locale, domain)
-        return object
+        if isinstance(object, str):
+            return await self.translate(object, locale, domain=domain)
+        if isinstance(object, (list, tuple)):
+            return [
+                await self.translate_object(item, locale, domain=domain)
+                for item in object
+            ]
+        if isinstance(object, rcrd.Embed):
+            data = object.to_dict()
+            await self._translate_embed(data, locale, domain)
+            return rcrd.Embed.from_dict(data)
+        if isinstance(object, rcrd.Component):
+            data = object.to_dict()
+            await self._translate_item(data, locale, domain)
+            return type(object).from_dict(data)
+        raise TypeError(f"Unsupported object type: {type(object).__name__}")
 
     def reload_automatic_available_locales(self) -> None:
         """Reload the list of automatically available locales."""
@@ -463,42 +334,171 @@ class Translator:
         self.reload_automatic_available_domains()
 
 
-class DPYTranslator(app_commands.Translator):
-    """Custom translator that implements :class:`~.Translator`."""
+class TranslationContextLocation(enum.Enum):
+    """Describes which part of a command is being translated."""
+
+    command_name = "command_name"
+    command_description = "command_description"
+    group_name = "group_name"
+    group_description = "group_description"
+    parameter_name = "parameter_name"
+    parameter_description = "parameter_description"
+    choice_name = "choice_name"
+
+
+@dataclass(frozen=True)
+class TranslationContext:
+    """The context given to the ``global_domain_getter`` of :class:`~.PikiBot`."""
+
+    location: TranslationContextLocation
+    """The part of the command that is being translated."""
+    data: commands.CommandNode | commands.CommandParameter | commands.Choice
+    """The command, group, parameter or choice the text belongs to."""
+
+
+class CommandTranslator:
+    """Localizes the commands registered on Discord with a :class:`~.Translator`."""
 
     def __init__(self, translator: Translator) -> None:
         self._underlying: Translator = translator
-        super().__init__()
 
-    async def load(self) -> None:
+    def load(self) -> None:
+        """Load every catalog."""
         # we can call it here, because if it was already called it'd be cached
         self._underlying.load_catalogs()
 
-    async def translate(
+    def translate(
         self,
-        string: app_commands.locale_str,
-        locale: discord.Locale,
-        context: app_commands.TranslationContextTypes,
-    ) -> str | None:
+        string: str,
+        locale: rcrd.Locale,
+        context: TranslationContext,
+        *,
+        domain: str | None = None,
+    ) -> str:
+        """Translate a text of a command to a Discord locale."""
         catalog_name = locale.value
-        catalog_validator = (
-            string.extras.get("catalog_validator")
-            or LocalizableMixin.GLOBAL_CATALOG_VALIDATOR
-        )
-        if catalog_validator:
-            catalog_name = catalog_validator(catalog_name)
-
-        explicit_domain = string.extras.get("domain")
-        domain_getter = string.extras.get("domain_getter")
-        if domain_getter is not None:
-            domain = domain_getter(catalog_name, context)
-        elif explicit_domain is not None:
-            domain = explicit_domain
-        elif LocalizableMixin.GLOBAL_DOMAIN_GETTER is not None:
+        if LocalizableMixin.GLOBAL_CATALOG_VALIDATOR is not None:
+            catalog_name = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR(catalog_name)
+        if domain is None and LocalizableMixin.GLOBAL_DOMAIN_GETTER is not None:
             domain = LocalizableMixin.GLOBAL_DOMAIN_GETTER(catalog_name, context)
-        else:
-            domain = None
+        return self._underlying.translate_sync(string, catalog_name, domain=domain)
 
-        domain = domain or self._underlying.default_domain
-        catalog = self._underlying.load_catalog(locale=catalog_name, domain=domain)
-        return catalog.gettext(string.message)
+    def _translations(
+        self,
+        string: str,
+        location: str,
+        data: Any,
+        domain: str | None,
+        given: Any,
+        convert: Callable[[str], str],
+    ) -> dict[str, str]:
+        context = TranslationContext(TranslationContextLocation[location], data)
+        translations: dict[str, str] = {}
+        for locale in rcrd.Locale:
+            translated = self.translate(string, locale, context, domain=domain)
+            if translated == string:
+                continue
+            try:
+                translations[locale.value] = convert(translated)
+            except ValueError as error:
+                # Discord would reject every command because of a single invalid name.
+                _log.warning(
+                    "Ignoring the %s translation of %r: %s", locale.value, string, error
+                )
+        return {**translations, **(given or {})}
+
+    def localize(self, command: commands.CommandNode) -> None:
+        """Set the localizations of a command, its parameters and its choices.
+
+        The ones that were given when the command was created are not replaced.
+        """
+        if (
+            not isinstance(command, LocalizableMixin)
+            or not isinstance(command, commands.BaseCommand)
+            or not command.localize
+        ):
+            return
+
+        # The original values are kept, so the commands can be localized again.
+        given = vars(command).setdefault(
+            "_given_localizations",
+            (
+                command.name_localizations,
+                command.description_localizations,
+                command.parameters,
+            ),
+        )
+        domain = command.get_localization_domain()
+        kind = "group" if isinstance(command, commands.Group) else "command"
+        is_menu = isinstance(command, commands.ContextMenu)
+        command.name_localizations = self._translations(
+            command.name,
+            f"{kind}_name",
+            command,
+            domain,
+            given[0],
+            _check_menu_name if is_menu else check_name,
+        )
+        if is_menu:
+            return
+        command.description_localizations = self._translations(
+            command.description,
+            f"{kind}_description",
+            command,
+            domain,
+            given[1],
+            shorten,
+        )
+        if isinstance(command, commands.Command):
+            command.parameters = {
+                name: self._localize_parameter(parameter, domain)
+                for name, parameter in given[2].items()
+            }
+
+    def _localize_parameter(
+        self, parameter: commands.CommandParameter, domain: str | None
+    ) -> commands.CommandParameter:
+        settings = parameter.settings
+        choices = tuple(
+            replace(
+                choice,
+                name_localizations=self._translations(
+                    choice.name,
+                    "choice_name",
+                    choice,
+                    domain,
+                    choice.name_localizations,
+                    shorten,
+                ),
+            )
+            for choice in parameter.resolved.choices
+        )
+        return replace(
+            parameter,
+            resolved=replace(parameter.resolved, choices=choices),
+            settings=replace(
+                settings,
+                name_localizations=self._translations(
+                    parameter.name,
+                    "parameter_name",
+                    parameter,
+                    domain,
+                    settings.name_localizations,
+                    check_name,
+                ),
+                description_localizations=self._translations(
+                    parameter.description,
+                    "parameter_description",
+                    parameter,
+                    domain,
+                    settings.description_localizations,
+                    shorten,
+                ),
+            ),
+        )
+
+
+def _check_menu_name(name: str) -> str:
+    if not 1 <= len(name) <= 32:
+        raise ValueError(f"names must have 1 to 32 characters, got {name!r}")
+    return name

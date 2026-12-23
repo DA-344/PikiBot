@@ -18,27 +18,26 @@ limitations under the License.
 # these exports are the only ones under the Apache License as explained in
 # the LICENSE file. No permission over Core or related is granted.
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from functools import partial
-from typing import Any, overload
+from typing import TYPE_CHECKING, Any, overload
 
 from PikiBot.Core.bot import PikiBot
-from PikiBot.Core.cog import PikiCog, PikiCogMeta
+from PikiBot.Core.bundle import PikiBundle
 from PikiBot.Core.command import (
-    PikiAppCommand,
-    PikiAppGroup,
     PikiCommand,
     PikiCommandTree,
     PikiContextMenu,
+    PikiDuet,
     PikiGroup,
-    PikiHybridCommand,
-    PikiHybridGroup,
-    app_command,
-    app_group,
+    PikiPrefixCommand,
     command,
+    context_menu,
+    duet,
     group,
-    hybrid_command,
-    hybrid_group,
+    prefix_command,
 )
 from PikiBot.Core.context import Context
 from PikiBot.Core.database import BaseModel, Database
@@ -54,7 +53,18 @@ from PikiBot.Core.help import (
     PikiHelpCommand,
     PikiMinimalHelpCommand,
 )
-from PikiBot.Core.i18n import Translator
+from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
+
+if TYPE_CHECKING:
+    from ty_extensions import Intersection
+
+    type DBModelInter[C] = Intersection[C, BaseModel]
+    # The callable keeps the decorated class when instantiating: BaseModel's ``__init__`` is the only
+    # one accepting column kwargs, so without it ``Model(...)`` would be inferred as a bare BaseModel.
+    type DBModelType[C] = Intersection[
+        type[DBModelInter[C]], Callable[..., DBModelInter[C]]
+    ]
+
 
 type Bot = PikiBot
 """An alias for :class:`PikiBot`."""
@@ -69,32 +79,31 @@ __all__ = (
     "EntryPointLocation",
     "Extension",
     "ExtensionInfo",
-    "PikiAppCommand",
-    "PikiAppGroup",
     "PikiBot",
-    "PikiCog",
-    "PikiCogMeta",
+    "PikiBundle",
     "PikiCommand",
     "PikiCommandTree",
     "PikiContextMenu",
     "PikiDefaultHelpCommand",
+    "PikiDuet",
     "PikiGroup",
     "PikiHelpCommand",
-    "PikiHybridCommand",
-    "PikiHybridGroup",
     "PikiMinimalHelpCommand",
+    "PikiPrefixCommand",
+    "TranslationContext",
+    "TranslationContextLocation",
     "Translator",
-    "app_command",
-    "app_group",
     "command",
+    "context_menu",
+    "database_model",
+    "duet",
     "group",
-    "hybrid_command",
-    "hybrid_group",
+    "prefix_command",
 )
 
 
 @overload
-def database_model[T](cls: type[T]) -> type[BaseModel | T]: ...
+def database_model[T](cls: type[T]) -> DBModelType[T]: ...
 
 
 @overload
@@ -103,7 +112,7 @@ def database_model[T](
     *,
     table_name: str | None = None,
     abstract: bool = False,
-) -> Callable[[type[T]], type[BaseModel | T]]: ...
+) -> Callable[[type[T]], DBModelType[T]]: ...
 
 
 def database_model[T](
@@ -114,6 +123,9 @@ def database_model[T](
 ) -> Any:
     """A decorator that generates a :class:`BaseModel` subclass automatically and assigns it
     to the decorated class.
+
+    The return type is a ``ty`` type of ``Intersection[T, BaseModel]`` where ``T`` is the decorated
+    class.
 
     This is just a shortcut for doing ::
 
@@ -151,7 +163,7 @@ def _convert_cls[T](cls: type[T], **options: Any) -> type[T]:
     }
     ns["__module__"] = cls.__module__
     ns.update(options)
-    return type(  # type: ignore
+    return type(  # ty: ignore[invalid-explicit-return]
         cls.__name__,
         (BaseModel,),
         ns,

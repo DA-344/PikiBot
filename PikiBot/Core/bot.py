@@ -6,41 +6,71 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+import asyncio
 import io
+import json
 import logging
-from collections.abc import Callable, Coroutine, Generator, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Concatenate, Final, Self
+from typing import Any, Final
+from urllib.request import Request, urlopen
 
-import discord
+import rcrd
 import tqdm
-from discord.ext import commands
+from rcrd.client import Prefix
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from .cog import PikiCog
-from .command import LocalizableMixin, PikiCommand, PikiCommandTree, PikiGroup
+from .bundle import PikiBundle
+from .command import LocalizableMixin, PikiCommandTree, PikiGroup, lookup_context
+from .context import Context
 from .database import Database
 from .extension import Extension, ExtensionInfo
-from .help import PikiDefaultHelpCommand
-from .i18n import DPYTranslator, Translator
-
-if TYPE_CHECKING:
-    from .context import Context
+from .help import PikiDefaultHelpCommand, PikiHelpCommand
+from .i18n import CommandTranslator, TranslationContext, Translator
 
 _log = logging.getLogger(__name__)
 
+MISSING: Any = object()
 
-class PikiBot(commands.Bot):
+
+def _fetch_owner_ids(token: str) -> frozenset[int]:
+    # rcrd does not have a method to fetch the application of the bot.
+    request = Request(
+        "https://discord.com/api/v10/applications/@me",
+        headers={
+            "Authorization": f"Bot {token}",
+            "User-Agent": "DiscordBot (https://github.com/DA-344/PikiBot, 0.0.0)",
+        },
+    )
+    with urlopen(request, timeout=10) as response:
+        application = json.load(response)
+    team = application.get("team")
+    if not team:
+        return frozenset({int(application["owner"]["id"])})
+    return frozenset(
+        {
+            int(team["owner_user_id"]),
+            *(
+                int(member["user"]["id"])
+                for member in team["members"]
+                if member["membership_state"] == 2
+                and member["role"] in ("admin", "developer")
+            ),
+        }
+    )
+
+
+class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     """Discord bot with PikiBot's command, extension, translation, and database support.
 
     Parameters
     ----------
-    command_prefix: :class:`str` | :class:`Callable`
-        Prefix, or prefix callback, used to invoke text commands.
+    prefix: :class:`str` | :class:`Sequence`[:class:`str`] | :class:`Callable` | :data:`None`
+        Prefix, prefixes, or callback that receives the message, used to invoke text commands.
     description: :class:`str` | :data:`None`
         Bot description shown by help commands.
-    intents: :class:`discord.Intents`
+    intents: :class:`rcrd.Intents`
         Gateway events and data the bot requests from Discord.
     auto_load_default_modules: :class:`bool`
         Load built-in modules during :meth:`setup_hook`.
@@ -61,17 +91,23 @@ class PikiBot(commands.Bot):
     global_catalog_validator: :class:`Callable` | :data:`None`
         Normalize Discord locale values to catalog names.
     global_domain_getter: :class:`Callable` | :data:`None`
-        Select a gettext domain from a catalog and Discord translation context.
+        Select a gettext domain from a catalog and a :class:`TranslationContext`.
     tree_cls: :class:`type`
-        Application-command tree class passed to :class:`commands.Bot`.
+        Class of the tree that holds the commands.
     use_db: :class:`bool`
         Connect the supplied database engine during :meth:`setup_hook`.
     create_db_tables: :class:`bool`
         Create tables declared through :class:`BaseModel` during connection.
     engine: :class:`sqlalchemy.ext.asyncio.AsyncEngine` | :data:`None`
         Async engine to connect when ``use_db`` is true.
+    help_command: :class:`PikiHelpCommand` | :data:`None`
+        Help command to install. Pass ``None`` to not have one.
+    owner_id: :class:`int` | :data:`None`
+        ID of the user who owns the bot. If no owners are given, they are fetched from Discord.
+    owner_ids: :class:`Iterable`[:class:`int`]
+        IDs of the users who own the bot.
     **kwargs: :data:`Any`
-        Additional options passed to :class:`commands.Bot`.
+        Additional options passed to :class:`rcrd.Client`.
 
     Attributes
     ----------
@@ -88,7 +124,7 @@ class PikiBot(commands.Bot):
 
     Notes
     -----
-    Unless ``help_command`` is supplied in ``kwargs``, the bot installs a
+    Unless ``help_command`` is supplied, the bot installs a
     :class:`PikiDefaultHelpCommand`. When ``use_db`` is true, ``engine`` must be
     supplied before :meth:`setup_hook` runs.
     """
@@ -96,21 +132,12 @@ class PikiBot(commands.Bot):
     DEFAULT_MODULES_PATH: Final[Path] = Path(__file__).parent.parent / "Modules"
     DEFAULT_PLUGINS_PATH: Final[Path] = Path(__file__).parent.parent / "Plugins"
 
-    if TYPE_CHECKING:
-
-        @property
-        def tree(self) -> PikiCommandTree[Self]: ...
-
-        def walk_commands(
-            self,
-        ) -> Generator[PikiCommand[Any, ..., Any] | PikiGroup[Any, ..., Any]]: ...
-
     def __init__(
         self,
         *,
-        command_prefix: str | Callable[[PikiBot, discord.Message], str],
+        prefix: Prefix = None,
         description: str | None = None,
-        intents: discord.Intents,
+        intents: rcrd.Intents | int,
         auto_load_default_modules: bool = True,
         auto_load_plugins: bool = True,
         default_locale: str | None = None,
@@ -120,14 +147,15 @@ class PikiBot(commands.Bot):
         default_translator_domain: str = "messages",
         auto_load_translator_catalogs: bool = True,
         global_catalog_validator: Callable[[str], str] | None = None,
-        global_domain_getter: Callable[
-            [str, discord.app_commands.TranslationContextTypes], str | None
-        ]
+        global_domain_getter: Callable[[str, TranslationContext], str | None]
         | None = None,
-        tree_cls: type[PikiCommandTree[Self]] = PikiCommandTree,
+        tree_cls: type[PikiCommandTree] = PikiCommandTree,
         use_db: bool = False,
         create_db_tables: bool = True,
         engine: AsyncEngine | None = None,
+        help_command: PikiHelpCommand | None = MISSING,
+        owner_id: int | None = None,
+        owner_ids: Iterable[int] = (),
         **kwargs: Any,
     ) -> None:
         self.auto_load_default_modules: bool = auto_load_default_modules
@@ -155,19 +183,24 @@ class PikiBot(commands.Bot):
                 auto_load_catalogs=auto_load_translator_catalogs,
             )
 
-        if "help_command" not in kwargs:
-            kwargs["help_command"] = PikiDefaultHelpCommand()
+        super().__init__(intents=intents, prefix=prefix, **kwargs)
+        self._commands = tree_cls(self)
+        self.description: str | None = description
 
-        super().__init__(
-            command_prefix,
-            description=description,
-            intents=intents,
-            tree_cls=tree_cls,
-            **kwargs,
+        self._extensions: dict[str, Extension] = {}
+
+        self._owner_ids: frozenset[int] = frozenset(owner_ids)
+        if owner_id is not None:
+            self._owner_ids |= {owner_id}
+        self._owner_lock: asyncio.Lock = asyncio.Lock()
+        self._token: str | None = None
+
+        self._help_command: PikiHelpCommand | None = None
+        self.help_command = (
+            PikiDefaultHelpCommand() if help_command is MISSING else help_command
         )
 
-        # discord.py offers a __extension attr by default, so we need to override it
-        self.__extensions: dict[str, Extension] = {}
+        self.event(self.on_setup)
 
     @property
     def translator(self) -> Translator | None:
@@ -182,19 +215,45 @@ class PikiBot(commands.Bot):
     @property
     def extensions(self) -> list[Extension]:
         """Returns a list of currently loaded extensions."""
-        return list(self.__extensions.values())
+        return list(self._extensions.values())
 
     @property
     def default_modules(self) -> list[Extension]:
         """Returns a list of currently loaded default modules."""
-        return [ext for ext in self.__extensions.values() if ext.is_default()]
+        return [ext for ext in self._extensions.values() if ext.is_default()]
 
     @property
     def plugins(self) -> list[Extension]:
         """Returns a list of currently loaded plugins."""
-        return [ext for ext in self.__extensions.values() if not ext.is_default()]
+        return [ext for ext in self._extensions.values() if not ext.is_default()]
+
+    @property
+    def bundles(self) -> dict[str, rcrd.Bundle]:
+        """Returns the bundles that have commands in the bot, mapped by name."""
+        bundles: dict[str, rcrd.Bundle] = {}
+        for command in self.commands.walk():
+            if (bundle := command.bundle) is not None:
+                bundles[getattr(bundle, "name", type(bundle).__name__)] = bundle
+        return bundles
+
+    @property
+    def help_command(self) -> PikiHelpCommand | None:
+        """The help command of the bot. It can be replaced, or removed with ``None``."""
+        return self._help_command
+
+    @help_command.setter
+    def help_command(self, value: PikiHelpCommand | None) -> None:
+        if self._help_command is not None:
+            self._help_command.remove_from_bot(self)
+        self._help_command = value
+        if value is not None:
+            value.add_to_bot(self)
+
+    async def on_setup(self, _: rcrd.Client) -> None:
+        await self.setup_hook()
 
     async def setup_hook(self) -> None:
+        """Called once after logging in, before connecting to the gateway."""
         if self.auto_load_default_modules:
             await self.load_default_modules()
 
@@ -202,7 +261,8 @@ class PikiBot(commands.Bot):
             await self.load_plugins()
 
         if self.translator is not None:
-            await self.tree.set_translator(DPYTranslator(self.translator))
+            self.commands.translator = CommandTranslator(self.translator)
+            self.commands.translator.load()
 
         if self.use_db:
             if not self._db_engine:
@@ -211,45 +271,49 @@ class PikiBot(commands.Bot):
                 self._db_engine, create_tables=self._create_db_tables
             )
 
-    async def get_context[Ctx: "Context"](
-        self, message: discord.Message, *, cls: type[Ctx] = discord.utils.MISSING
-    ) -> Ctx:
-        if cls is discord.utils.MISSING:
-            from .context import Context
+    async def login(self, token: str) -> None:
+        self._token = token
+        await super().login(token)
 
-            cls = Context  # pyright: ignore[reportAssignmentType]
-        ctx = await super().get_context(message, cls=cls)
-        # discord.py resolves prefix commands by their registered (source) names.
-        # Once it has consumed the actual prefix, try localized root names too.
-        if ctx.command is None and ctx.prefix is not None and ctx.invoked_with:
-            for command in self.commands:
-                if not isinstance(command, LocalizableMixin) or not command.localize:
-                    continue
-                names = await command.get_localized_names(ctx)
-                if any(
-                    name.casefold() == ctx.invoked_with.casefold()
-                    if self.case_insensitive
-                    else name == ctx.invoked_with
-                    for name in names
-                ):
-                    ctx.command = command
-                    break
-        return ctx
+    async def close(self) -> None:
+        for name in reversed(tuple(self._extensions)):
+            await self.unload_extension(name)
+        try:
+            await super().close()
+        finally:
+            if self.use_db:
+                await Database.close()
+
+    async def is_owner(self, user: rcrd.User) -> bool:
+        """Check whether a user owns the bot.
+
+        If no owners were given to the bot, they are fetched from its application the first time.
+        This includes the administrators and developers of its team.
+        """
+        async with self._owner_lock:
+            if not self._owner_ids and self._token is not None:
+                self._owner_ids = await asyncio.to_thread(_fetch_owner_ids, self._token)
+        return user.id in self._owner_ids
+
+    async def _run_text(self, message: rcrd.Message) -> None:
+        # rcrd resolves prefix commands by their registered (source) names.
+        # The tree uses this context to try the localized names too.
+        with lookup_context(self.get_context(message)):
+            await super()._run_text(message)
 
     def clear_commands_translation_cache(self) -> None:
         """Clear all command's translations cache."""
-        for cmd in self.walk_commands():
-            if isinstance(cmd, LocalizableMixin):
-                cmd.get_localized.cache_clear()
-                cmd.translated_names.clear()
-                cmd.translated_aliases.clear()
-                cmd.translated_short_docs.clear()
-                cmd.translated_descriptions.clear()
-                cmd.translated_help.clear()
-                cmd.translated_parameter_descriptions.clear()
-        for cog in self.cogs.values():
-            if isinstance(cog, PikiCog):
-                cog.clear_localization_cache()
+        for cmd in self.commands.walk():
+            nodes = [cmd]
+            if isinstance(cmd, PikiGroup) and cmd.callback_command is not None:
+                nodes.append(cmd.callback_command)
+            for node in nodes:
+                if isinstance(node, LocalizableMixin):
+                    node.get_localized.cache_clear()
+                    node.clear_localization_cache()
+        for bundle in self.bundles.values():
+            if isinstance(bundle, PikiBundle):
+                bundle.clear_localization_cache()
 
     async def load_default_modules(
         self, *, check: Callable[[ExtensionInfo], bool] | None = None
@@ -273,23 +337,9 @@ class PikiBot(commands.Bot):
         if not path.exists():
             raise FileNotFoundError(f"Default Modules path {path!r} does not exist.")
 
-        objs = [obj for obj in path.iterdir() if obj.is_dir()]
-
-        with tqdm.tqdm(
-            total=len(objs),
-            desc="Loading default modules",
-            unit="module",
-        ) as pbar:
-            for obj in objs:
-                pbar.set_postfix_str(f"Loading {obj.name}")
-
-                buffer = io.StringIO()
-                with redirect_stdout(buffer):
-                    await self.load_extension(obj, check=check)
-
-                output = buffer.getvalue()
-                pbar.write(output)
-                pbar.update(1)
+        await self._load_folders(
+            path, desc="Loading default modules", unit="module", check=check
+        )
 
     async def load_plugins(
         self, *, check: Callable[[ExtensionInfo], bool] | None = None
@@ -313,22 +363,52 @@ class PikiBot(commands.Bot):
         if not path.exists():
             raise FileNotFoundError(f"Plugins path {path!r} does not exist.")
 
-        objs = [obj for obj in path.iterdir() if obj.is_dir()]
+        await self._load_folders(
+            path, desc="Loading plugins", unit="plugin", check=check
+        )
 
-        with tqdm.tqdm(
-            total=len(objs),
-            desc="Loading plugins",
-            unit="plugin",
-        ) as pbar:
+    async def _load_folders(
+        self,
+        path: Path,
+        *,
+        desc: str,
+        unit: str,
+        check: Callable[[ExtensionInfo], bool] | None,
+    ) -> None:
+        def should_load(info: ExtensionInfo) -> bool:
+            if check is not None and not check(info):
+                return False
+            # The dependencies of modules are optional, so a module that is not going to be
+            # used does not prevent the bot from starting.
+            missing = [
+                name
+                for name, dependency in info.dependencies.items()
+                if not dependency.is_satisfied()
+            ]
+            if missing:
+                _log.warning(
+                    "Extension %r needs these dependencies to be loaded: %s",
+                    info.name,
+                    ", ".join(missing),
+                )
+            return not missing
+
+        objs = [
+            obj
+            for obj in sorted(path.iterdir())
+            if obj.is_dir() and obj.name != "__pycache__"
+        ]
+
+        with tqdm.tqdm(total=len(objs), desc=desc, unit=unit) as pbar:
             for obj in objs:
                 pbar.set_postfix_str(f"Loading {obj.name}")
 
                 buffer = io.StringIO()
                 with redirect_stdout(buffer):
-                    await self.load_extension(obj, check=check)
+                    await self.load_extension(obj, check=should_load)
 
-                output = buffer.getvalue()
-                pbar.write(output)
+                if output := buffer.getvalue():
+                    pbar.write(output)
                 pbar.update(1)
 
     async def load_extension(
@@ -348,6 +428,8 @@ class PikiBot(commands.Bot):
         ------
         FileNotFoundError
             If the extension folder does not contain an ``extension.yml`` file.
+        ImportError
+            If the extension could not be loaded, such as when its dependencies are missing.
         """
         dist_info = path / "extension.yml"
 
@@ -368,7 +450,7 @@ class PikiBot(commands.Bot):
                 f"Failed to load extension {extension.info.name!r} at {path!r}"
             ) from e
         else:
-            self.__extensions[extension.info.name] = extension
+            self._extensions[extension.info.name] = extension
 
     async def unload_extension(self, name: str) -> None:
         """Unload an extension by its name.
@@ -378,7 +460,7 @@ class PikiBot(commands.Bot):
         name: :class:`str`
             The name of the extension to unload.
         """
-        extension = self.__extensions.pop(name, None)
+        extension = self._extensions.pop(name, None)
         if extension is None:
             return
 
@@ -386,27 +468,3 @@ class PikiBot(commands.Bot):
             await extension.unload()
         except Exception as e:
             _log.error(f"Failed to unload extension {name!r}", exc_info=e)
-
-    def command[C: PikiCommand[Any, Any, Any], ContextT: Context, **FuncParams, RType](
-        self,
-        name: str = discord.utils.MISSING,
-        cls: type[C] = PikiCommand,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Callable[
-        [Callable[Concatenate[ContextT, FuncParams], Coroutine[Any, Any, RType]]],  # pyright: ignore[reportInvalidTypeVarUse]
-        C,
-    ]:
-        return super().command(name=name, cls=cls, *args, **kwargs)
-
-    def group[C: PikiGroup[Any, Any, Any], ContextT: Context, **FuncParams, RType](
-        self,
-        name: str = discord.utils.MISSING,
-        cls: type[C] = PikiGroup,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Callable[
-        [Callable[Concatenate[ContextT, FuncParams], Coroutine[Any, Any, RType]]],  # pyright: ignore[reportInvalidTypeVarUse]
-        C,
-    ]:
-        return super().group(name=name, cls=cls, *args, **kwargs)
