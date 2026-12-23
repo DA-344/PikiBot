@@ -103,11 +103,8 @@ jobs:
           cache: "pip"
           cache-dependency-path: pyproject.toml
 
-      - name: Install project and basedpyright
+      - name: Install project and ty
         run: pip install -U -e . --group lint
 
-      - name: Run basedpyright
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          basedpyright
+      - name: Run ty
+        run: ty check --python "$(which python)" --output-format github
