@@ -25,6 +25,7 @@ from .bundle import PikiBundle
 from .command import LocalizableMixin, PikiCommandTree, PikiGroup, lookup_context
 from .context import Context
 from .database import Database
+from .events import direct_url
 from .extension import Extension, ExtensionInfo
 from .help import PikiDefaultHelpCommand, PikiHelpCommand
 from .i18n import CommandTranslator, TranslationContext, Translator
@@ -101,6 +102,12 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         Create tables declared through :class:`BaseModel` during connection.
     engine: :class:`sqlalchemy.ext.asyncio.AsyncEngine` | :data:`None`
         Async engine to connect when ``use_db`` is true.
+    use_db_events: :class:`bool`
+        Listen to the changes made to the database, when it is PostgreSQL. See
+        :attr:`Database.events`.
+    db_events_url: :class:`str` | :data:`None`
+        URL used to listen to them, which cannot go through a connection pooler. Defaults to the
+        one of the engine.
     help_command: :class:`PikiHelpCommand` | :data:`None`
         Help command to install. Pass ``None`` to not have one.
     owner_id: :class:`int` | :data:`None`
@@ -154,6 +161,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         use_db: bool = False,
         create_db_tables: bool = True,
         engine: AsyncEngine | None = None,
+        use_db_events: bool = True,
+        db_events_url: str | None = None,
         help_command: PikiHelpCommand | None = MISSING,
         owner_id: int | None = None,
         owner_ids: Iterable[int] = (),
@@ -171,6 +180,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         self.use_db: bool = use_db
         self._db_engine: AsyncEngine | None = engine
         self._create_db_tables: bool = create_db_tables
+        self._use_db_events: bool = use_db_events
+        self._db_events_url: str | None = db_events_url
 
         if use_i18n:
             assert default_locale and locales_path, (
@@ -271,6 +282,14 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
             await Database.connect(
                 self._db_engine, create_tables=self._create_db_tables
             )
+            if (
+                self._use_db_events
+                and Database.is_initialized()
+                and self._db_engine.dialect.name == "postgresql"
+            ):
+                Database.events.start(
+                    self._db_events_url or direct_url(self._db_engine.url)
+                )
 
     def run(self, token: str, *, log_level: int | None = logging.INFO) -> None:
         """Run the bot until it is closed or interrupted.

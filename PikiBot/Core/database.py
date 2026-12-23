@@ -18,6 +18,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 
+from .events import DatabaseEvents
+
 _log = logging.getLogger(__name__)
 
 
@@ -83,6 +85,11 @@ class Database:
     once during startup, use :meth:`acquire` for transactional sessions, and call
     :meth:`close` during shutdown.
 
+    Attributes
+    ----------
+    events: :class:`DatabaseEvents`
+        Notifies of the changes made to the database, including the ones made outside of the bot.
+
     Notes
     -----
     This class is not instantiated. Its class methods manage the shared connection state.
@@ -90,6 +97,7 @@ class Database:
 
     __engine__: ClassVar[AsyncEngine | None] = None
     __session__: ClassVar[async_sessionmaker[AsyncSession] | None] = None
+    events: ClassVar[DatabaseEvents] = DatabaseEvents()
 
     @classmethod
     def is_initialized(cls) -> bool:
@@ -234,6 +242,7 @@ class Database:
 
         If no session is currently active, it does nothing.
         """
+        await cls.events.close()
         if cls.__engine__:
             await cls.__engine__.dispose(close=True)
 

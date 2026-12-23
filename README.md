@@ -84,6 +84,26 @@ uv run db-alembic --modules Economy history
 uv run db-alembic --plugins MyPlugin downgrade -1
 ```
 
+## Database events
+
+The bot is told when the data changes, even if something else changed it, such as the dashboard. The migrations add
+triggers that send the topic and the ID of the server through `NOTIFY pikibot_events`, and extensions can subscribe to
+clear their caches:
+
+```py
+def on_change(event: DatabaseEvent) -> None:
+    # The ID is None after reconnecting, as changes may have been missed.
+    ...
+
+unsubscribe = Database.events.subscribe("automations", on_change)
+```
+
+Never send data in a notification, because every role of the database can listen to them.
+
+This uses its own connection, which cannot go through a connection pooler. If `DATABASE_URI` does, set the non-pooled one
+in `DATABASE_DIRECT_URI` and pass it to the bot as `db_events_url`. It can also contain `{password}`. Pass
+`use_db_events=False` to not listen.
+
 ## Versioning
 
 This project tries to follow [Semantic Versioning](https://semver.org/).

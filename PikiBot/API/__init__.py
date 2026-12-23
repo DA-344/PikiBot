@@ -41,6 +41,7 @@ from PikiBot.Core.command import (
 )
 from PikiBot.Core.context import Context
 from PikiBot.Core.database import BaseModel, Database
+from PikiBot.Core.events import DatabaseEvent, DatabaseEvents
 from PikiBot.Core.extension import (
     AuthorInfo,
     Dependency,
@@ -76,6 +77,8 @@ __all__ = (
     "Bot",
     "Context",
     "Database",
+    "DatabaseEvent",
+    "DatabaseEvents",
     "Dependency",
     "EntryPointLocation",
     "Extension",

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 import rcrd
 from async_lru import alru_cache
 
-from PikiBot.API import Database
+from PikiBot.API import Database, DatabaseEvent
 
 from ..skrix.runtime import Event, Rule, Send, SkrixError, compile_rule, run_rule
 from . import store
@@ -29,12 +29,20 @@ class Automations:
         self._closed = False
         self._rules = alru_cache(maxsize=256, ttl=30)(self._load_rules)
         self._send_times: OrderedDict[int, deque[float]] = OrderedDict()
+        self._unsubscribe = Database.events.subscribe("automations", self._on_change)
+
+    def _on_change(self, event: DatabaseEvent) -> None:
+        if event.guild_id is None:
+            self._rules.cache_clear()
+        else:
+            self.invalidate(event.guild_id)
 
     def invalidate(self, guild_id: int) -> None:
         self._rules.cache_invalidate(guild_id)
 
     async def close(self) -> None:
         self._closed = True
+        self._unsubscribe()
         await self._rules.cache_close()
         self._send_times.clear()
 
