@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 from time import time
+from typing import TYPE_CHECKING
 
 import msgspec
 import rcrd
 
+from ..domain import catalog, countries, government
 from ..domain.catalog import GoodData, MilestoneData, RecipeData, SectorData
 from .base import (
     ACCENT_COLOR,
     COMPONENTS_V2,
+    Source,
+    answer,
     component_state,
     economy_card,
     navigation_row,
 )
+
+if TYPE_CHECKING:
+    from ..core.runtime import Economy
 
 
 class SectorGuide:
@@ -180,6 +187,23 @@ class SectorGuide:
             rcrd.ActionRow([select]),
             navigation_row("economy:sectors", data, index, len(keys) - 1),
         ]
+
+
+async def open_sectors(eco: Economy, source: Source) -> None:
+    """Respond with the sector guide of the country."""
+    assert source.author is not None
+    async with eco.session(source) as s:
+        info = await eco.country(s, source)
+        guide = SectorGuide(
+            source.author.id,
+            await catalog.get_sectors(s),
+            await countries.unlocked_sectors(s, info.id),
+            await government.development_points(s, info.id),
+            await catalog.get_goods(s),
+            await catalog.get_recipes(s),
+            await catalog.get_milestones(s),
+        )
+    await answer(source, components=guide.render(), flags=COMPONENTS_V2, ephemeral=True)
 
 
 class SectorControls(rcrd.Bundle):

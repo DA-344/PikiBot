@@ -42,6 +42,7 @@ from .settlement import require_allowed, settle
 
 __all__ = (
     "CompanyInfo",
+    "JobView",
     "assert_can_manage",
     "close_periods",
     "coop_add_member",
@@ -49,8 +50,10 @@ __all__ = (
     "deposit",
     "get_company",
     "list_companies",
+    "list_employment",
     "list_jobs",
     "list_work_cooldowns",
+    "managed_companies",
     "pay_dividends",
     "post_job",
     "process_wages",
@@ -83,6 +86,17 @@ class ShiftRegistration(msgspec.Struct, frozen=True):
     lines: list[str]
     last_worked_at: datetime | None = None
     cooldown: timedelta | None = None
+
+
+class JobView(msgspec.Struct, frozen=True):
+    """A job of a citizen and its progress in a cycle, with the current labor rules applied."""
+
+    id: int
+    company: str
+    wage: int
+    done: int
+    required: int
+    hours: int
 
 
 async def get_company(
@@ -187,6 +201,34 @@ async def list_companies(
             (cid, name, sector, ctype, await Ledger.balance(session, acc) if acc else 0)
         )
     return out
+
+
+async def managed_companies(
+    session: AsyncSession, info: CountryInfo, citizen_id: int | None, user_id: int
+) -> list[CompanyInfo]:
+    """Return the companies a user can manage, including public ones for the representative."""
+    owned = Company.id.in_(
+        select(Share.company_id).where(
+            Share.citizen_id == citizen_id, Share.quantity > 0
+        )
+    )
+    if info.representative_id == user_id:
+        owned |= Company.company_type == CompanyType.PUBLIC.value
+    ids = await session.execute(
+        select(Company.id)
+        .where(Company.country_id == info.id, Company.active.is_(True), owned)
+        .order_by(Company.id)
+        .limit(24)
+    )
+    result = []
+    for company_id in ids.scalars().all():
+        company = await get_company(session, info, company_id)
+        try:
+            assert_can_manage(info, company, citizen_id, user_id)
+        except PermissionDenied:
+            continue
+        result.append(company)
+    return result
 
 
 async def create_company(
@@ -717,6 +759,36 @@ async def take_job(
     return title
 
 
+async def list_employment(
+    session: AsyncSession, rules: Rules, citizen_id: int, cycle: int
+) -> list[JobView]:
+    """Return the active jobs of a citizen with the shifts recorded in ``cycle``."""
+    done = (
+        select(func.count())
+        .select_from(Shift)
+        .where(Shift.employment_id == Employment.id, Shift.cycle == cycle)
+        .scalar_subquery()
+    )
+    rows = await session.execute(
+        select(
+            Employment.id,
+            Company.name,
+            Employment.wage,
+            Employment.shifts_required,
+            Employment.hours_per_shift,
+            done,
+        )
+        .join(Company, Company.id == Employment.company_id)
+        .where(Employment.citizen_id == citizen_id, Employment.active.is_(True))
+        .order_by(Employment.id)
+    )
+    jobs = []
+    for job_id, company, wage, shifts, hours, recorded in rows:
+        required, pay = effective_requirements(shifts, hours, wage, rules)
+        jobs.append(JobView(job_id, company, pay, recorded, required, hours))
+    return jobs
+
+
 async def quit_job(session: AsyncSession, citizen_id: int, employment_id: int) -> None:
     res = await session.execute(
         update(Employment)
@@ -857,10 +929,10 @@ async def register_shift(
                 except IntegrityError:
                     pass
         out.append(
-            f"🛠️ {name}: {done}/{need} shifts ({hps} h c/u){' — ' + note if note else ''}"
+            f"🛠️ **{name}**: {done} of {need} shifts, {hps} h each{' — ' + note if note else ''}"
         )
     out.append(
-        f"Cycle total: {shifts_total}/{max_shifts} shifts, {hours_total}/{max_hours} h"
+        f"Today: {shifts_total} of {max_shifts} shifts and {hours_total} of {max_hours} hours allowed"
     )
     if not recorded_hours:
         return ShiftRegistration(out)

@@ -43,6 +43,47 @@ code than the ones expressly specified in [PikiBot's License](./LICENSE.md).
 
 > **PyPI installation for developers not yet available**
 
+## Logs
+
+`bot.run()` and `bot.start()` show the logs in the terminal with colors. Pass `log_level=logging.DEBUG` to see more, or
+`log_level=None` to configure logging yourself. If logging was already configured, it is not changed.
+
+Colors are not used when the output is not a terminal, such as a file. Set the `NO_COLOR` environment variable to disable
+them, or `FORCE_COLOR` to always use them, for example in Docker.
+
+## Database migrations
+
+The connection is read from `DATABASE_URI` in the `.env` file. If it contains `{password}`, it is replaced
+with `DATABASE_PW`.
+
+Each module and plugin has its own migrations and its own version table in the database. This way they can be migrated
+separately, and removing a plugin does not affect the rest. The migrations are in the folder set by the `migrations` key
+of its `extension.yml`, which is `migrations` by default.
+
+| Command | Description |
+| :-----: | :---------: |
+| `uv run db-upgrade` | Applies the pending migrations |
+| `uv run db-revision "what changed"` | Generates a migration for each module and plugin whose `models.py` files differ from the database. Review them before applying them |
+
+Both include every installed module and plugin by default, modules first. Use `--modules` and `--plugins` with the
+names of their folders, separated by commas, to include only those:
+
+```sh
+uv run db-upgrade --modules Economy,Automations
+uv run db-upgrade --modules Economy --plugins MyPlugin
+uv run db-revision --plugins MyPlugin "add the scores table"
+```
+
+If only one of the options is used, nothing of the other kind is included.
+
+Any other [Alembic](https://alembic.sqlalchemy.org) command is available through `uv run db-alembic`, which always needs
+at least one of the options:
+
+```sh
+uv run db-alembic --modules Economy history
+uv run db-alembic --plugins MyPlugin downgrade -1
+```
+
 ## Versioning
 
 This project tries to follow [Semantic Versioning](https://semver.org/).

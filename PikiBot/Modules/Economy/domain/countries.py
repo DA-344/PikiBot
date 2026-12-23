@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.dbutil import insert_unique
 from ..core.enums import AccountKind, GovernmentType, LedgerEntryKind
-from ..core.errors import InvalidInput, NotFound, PermissionDenied
+from ..core.errors import InvalidInput, NoEconomy, NotCitizen, PermissionDenied
 from ..core.ledger import Ledger, Leg
 from ..core.models import Citizen, Country, Currency, Employment, Sector, SectorUnlock
 from ..core.money import format_money, to_minor
@@ -115,8 +115,8 @@ async def load_country(
     )
     row = (await session.execute(stmt)).first()
     if row is None:
-        raise NotFound(
-            "This server has no active economy (an administrator must found it with `eco found`)."
+        raise NoEconomy(
+            "This server has no economy yet. An administrator can set it up with `eco menu`."
         )
     treasury = await Ledger.find_account(session, AccountKind.TREASURY, row[0], row[6])
     assert treasury is not None
@@ -288,7 +288,7 @@ async def get_citizen(
         )
     ).scalar_one_or_none()
     if cid is None:
-        raise NotFound("You are not an active citizen: use `eco join`.")
+        raise NotCitizen("You have not joined this economy yet.")
     acc = await Ledger.find_account(session, AccountKind.CITIZEN, cid, info.currency_id)
     assert acc is not None
     return cid, acc

@@ -142,6 +142,66 @@ class Database:
         return cls
 
     @classmethod
+    async def create_tables(cls) -> bool:
+        """Create the tables of the current models that are not in the database.
+
+        :meth:`connect` already does this for the models that exist when the bot starts. Changes
+        to the columns of existing tables are not applied.
+
+        Raises
+        ------
+        RuntimeError
+            The database is not connected.
+
+        Returns
+        -------
+        :class:`bool`
+            Whether any table was created.
+        """
+        if cls.__engine__ is None:
+            raise RuntimeError("The database is not connected")
+
+        def create(connection: sqlalchemy.Connection) -> bool:
+            inspector = sqlalchemy.inspect(connection)
+            missing = [
+                table
+                for table in BaseModel.metadata.tables.values()
+                if not inspector.has_table(table.name, schema=table.schema)
+            ]
+            BaseModel.metadata.create_all(connection, tables=missing)
+            return bool(missing)
+
+        async with cls.__engine__.begin() as conn:
+            return await conn.run_sync(create)
+
+    @classmethod
+    def forget_models(cls, package: str) -> None:
+        """Remove the models defined in a package, so that they can be defined again.
+
+        This does not change the database. The removed classes cannot be used anymore.
+
+        Parameters
+        ----------
+        package: :class:`str`
+            The import name of the package. Its submodules are included.
+        """
+        registry, metadata = BaseModel.registry, BaseModel.metadata
+        for mapper in list(registry.mappers):
+            if not f"{mapper.class_.__module__}.".startswith(f"{package}."):
+                continue
+            # SQLAlchemy only has a public method to remove every model at once, and this is
+            # what it does for each one.
+            manager = mapper.class_manager
+            registry._managers.pop(manager, None)
+            registry._dispose_manager_and_mapper(manager)
+            for table in mapper.tables:
+                if (
+                    isinstance(table, sqlalchemy.Table)
+                    and metadata.tables.get(table.key) is table
+                ):
+                    metadata.remove(table)
+
+    @classmethod
     def acquire(cls) -> _ContextManagerProto:
         """Acquire a session from the pool to perform an operation through the database.
 

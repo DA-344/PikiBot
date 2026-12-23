@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 from time import time
+from typing import TYPE_CHECKING
 
 import rcrd
 
 from .base import (
     ACCENT_COLOR,
     COMPONENTS_V2,
+    Source,
+    answer,
     component_state,
     economy_card,
     navigation_row,
 )
+
+if TYPE_CHECKING:
+    from ..core.runtime import Economy
 
 
 class EconomyGuide:
@@ -20,60 +26,40 @@ class EconomyGuide:
 
     PAGES = (
         (
-            "📖 Getting Started",
-            "Every server has its own money and companies. When an admin sets up a new economy, its treasury starts with **{starting_funds}**. "
-            "That money belongs to the country, not to each person, so your own balance will still be zero. "
-            "If this economy was set up earlier, an admin can add starter money with `eco mint AMOUNT`.\n\n"
-            "Start with `eco join`, then check `eco balance`. The next chapter shows how to get your first paycheck. "
-            "Open this guide again with `/eco guide`, or type `/` to see every command.",
+            "📖 Getting started",
+            "Open the menu with `eco menu`. Everything can be done with its buttons, and **What to do next** always suggests a good step.\n\n"
+            "Every server is a country with its own money. You start with nothing: get a job, or start a company.\n\n"
+            "Money and limits are counted by **day**. The menu shows when the day ends.",
         ),
         (
-            "💵 Get Your First Money",
-            "In a brand-new server, the easiest way to earn your first money is to work for a public company. An admin can set a government representative with `gov representative @member`.\n\n"
-            "The representative can create a public company with `company create NAME SECTOR public`, then move starter money from the treasury with `gov sectors fund COMPANY_ID AMOUNT`. "
-            "They can post a job with `company job post`. Find it with `company job list`, take it with `company job take JOB_ID`, and work with `company job work`.\n\n"
-            "Your pay arrives when the cycle ends, as long as you finish the required shifts. Check `gov decrees` for the work limits. Once you have some money, you can start your own company or deposit money into it.",
+            "🛠️ Jobs",
+            "Go to **Jobs**, press **Find a job** and apply. Then press **Work a shift**.\n\n"
+            "A shift takes some time, so wait until it ends to start another one. You are paid when the day ends, but only if you finished every shift.",
         ),
         (
-            "🧑‍🌾 Citizens and Workers",
-            "Find a job with `company job list` and take it with `company job take JOB_ID`. Use `company job work` to record a shift. "
-            "Each shift takes time: wait for it to finish before recording another one. There is also a limit on your total work each day.\n\n"
-            "The listed pay is for the whole cycle. You get it when the cycle ends if you did the required work. "
-            "See `gov decrees` for the limits, or leave a job with `company job quit EMPLOYMENT_ID`.",
+            "🏭 Companies",
+            "Go to **Companies** and press **Start a company**. Choose what it produces and who owns it.\n\n"
+            "• **Produce** makes goods. Some need supplies, which you can buy in the market for the company.\n"
+            "• **Hire** posts a job. Every worker raises how much you can produce.\n"
+            "• **Add money** pays for supplies and wages. Wages are paid automatically when the day ends.",
         ),
         (
-            "🏭 Start and Fund a Company",
-            "Use `company create NAME SECTOR TYPE`. The suggestions show which sectors are open and which company types you can choose. "
-            "Only the government can create a public company.\n\n"
-            "Use `company all` to browse companies and `company info COMPANY_ID` to see its money, goods, and work capacity. "
-            "To add money to your own company, use `company deposit COMPANY_ID AMOUNT`. You need money in the company account to buy supplies and pay workers.\n\n"
-            "Each company can only make goods from its sector. See `company recipes` for what it can make.",
+            "🛒 Market",
+            "Press **Buy** next to an offer, or **Sell goods** to offer yours. Goods that you sell are set aside until somebody buys them. "
+            "Press **Take back** to cancel.\n\n"
+            "**Other countries** has goods from other servers. The leader has to add money with `trade deposit` before the country can be paid for its exports.",
         ),
         (
-            "⚙️ Buy Supplies and Produce Goods",
-            "1. Look at what's for sale with `market` and what goods exist with `market goods`.\n"
-            "2. Buy supplies for your company with `market buy OFFER_ID QUANTITY COMPANY_ID`.\n"
-            "3. Make something with `company produce COMPANY_ID RECIPE RUNS`.\n"
-            "4. Check the result with `company info COMPANY_ID`.\n\n"
-            "Your production limit resets each cycle. Workers and government projects can raise it. The produce command shows how much you have left.",
+            "🏛️ Country",
+            "The leader manages the treasury, the rules and the public companies. Go to **Country** to see them, and to vote.\n\n"
+            "**For the first leader:** the treasury of a new country has **{starting_funds}**. Start a *public* company, open it, choose **Fund from the treasury** in its menu, and hire people. "
+            "That is how money reaches the citizens.\n\n"
+            "Taxes and other policies are created with `gov policies wizard`.",
         ),
         (
-            "🛒 Sell Goods and Earn Revenue",
-            "Put goods up for sale with `market sell GOOD QUANTITY UNIT_PRICE COMPANY_ID`. Those goods stay set aside until they sell or you cancel the offer.\n\n"
-            "Other players can find your offer in `market`. The money from a sale goes to the company. Use `market cancel OFFER_ID COMPANY_ID` to get unsold goods back.\n\n"
-            "See recent prices with `market prices` and your own goods with `market stock`.",
-        ),
-        (
-            "👥 Hire and Pay Workers",
-            "Post a job with `company job post COMPANY_ID TITLE WAGE SHIFTS HOURS SLOTS`. The wage is the total pay for one cycle. Keep the shifts and hours within the limits in `gov decrees`.\n\n"
-            "Workers take the job with `company job take JOB_ID` and record shifts with `company job work`. You do not need to pay them by hand: pay is sent at the end of the cycle.\n\n"
-            "Make sure the company has enough money. A worker only gets paid if they finish the required shifts and the company can cover the cost.",
-        ),
-        (
-            "🏦 Why Can't I Get a Loan?",
-            "Loans are for the government, not for a new citizen or a new company. A new country usually cannot borrow right away: it needs recent tax income, and the bank needs money in its reserves.\n\n"
-            "Check `bank` to see what the country can borrow. The bot owner can add money to bank reserves with `bank capitalize`. Until then, use the starter money in the treasury to fund a public company, create jobs, and get the economy moving.\n\n"
-            "Be careful with loans: the country must make payments from its treasury, and missed payments can block new loans.",
+            "🏦 Loans",
+            "Loans are for the country, not for citizens or companies. `bank` shows how much it can borrow, which depends on its recent tax revenue and on the reserves of the bank.\n\n"
+            "Use `bank loan` to see the terms before accepting. The treasury makes the payments, and missed payments block new loans.",
         ),
     )
 
@@ -101,11 +87,9 @@ class EconomyGuide:
     def render(self) -> list[rcrd.MessageComponent]:
         title, body = self.PAGES[self.page]
         body = body.replace("{starting_funds}", self.starting_funds)
-        if self.page == 2:
+        if self.page == 1:
             cycle = (
-                f" This server's cycles last {self.cycle_hours} hours."
-                if self.cycle_hours
-                else ""
+                f" A day lasts {self.cycle_hours} hours." if self.cycle_hours else ""
             )
             if (
                 self.max_shifts is not None
@@ -113,8 +97,8 @@ class EconomyGuide:
                 and self.max_shift_hours is not None
             ):
                 body += (
-                    f"\n\n**Current limits:** up to {self.max_shifts} shifts and {self.max_hours} hours per cycle; "
-                    f"each shift can last up to {self.max_shift_hours} hours.{cycle}"
+                    f"\n\n**Limits here:** {self.max_shifts} shifts and {self.max_hours} hours per day, "
+                    f"and {self.max_shift_hours} hours per shift.{cycle}"
                 )
             else:
                 body += cycle
@@ -147,18 +131,26 @@ class EconomyGuide:
         ]
 
 
-class GuideControls(rcrd.Bundle):
-    @rcrd.component_listener("economy:open-guide")
-    async def open_economy_guide(self, interaction: rcrd.Interaction) -> None:
-        data = await component_state(
-            interaction, "Use `/eco guide` to open your own guide."
-        )
-        if data is not None:
-            guide = EconomyGuide(data["user_id"])
-            await interaction.respond(
-                components=guide.render(), flags=COMPONENTS_V2, ephemeral=True
-            )
+async def open_guide(eco: Economy, source: Source) -> None:
+    """Respond with the guide, which has the limits of the server."""
+    assert source.author is not None
+    async with eco.session(source) as s:
+        info = await eco.country(s, source)
+        rules = await eco.rules(s, info)
+    guide = EconomyGuide(
+        source.author.id,
+        cycle_hours=info.cycle_seconds // 3600,
+        max_shifts=rules["labor.max_shifts_per_cycle"],
+        max_hours=rules["labor.max_hours_per_cycle"],
+        max_shift_hours=rules["labor.max_hours_per_shift"],
+        starting_funds=info.fmt(
+            eco.settings.starting_treasury_major * 10**info.decimals
+        ),
+    )
+    await answer(source, components=guide.render(), flags=COMPONENTS_V2, ephemeral=True)
 
+
+class GuideControls(rcrd.Bundle):
     @rcrd.component_listener("economy:guide:{action}")
     async def navigate_economy_guide(
         self, interaction: rcrd.Interaction, action: str

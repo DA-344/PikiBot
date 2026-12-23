@@ -6,13 +6,16 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.dbutil import insert_unique
-from ..core.enums import LedgerEntryKind, ProjectStatus
+from ..core.enums import CompanyType, LedgerEntryKind, ProjectStatus
 from ..core.errors import InvalidInput, NotFound, PermissionDenied
+from ..core.ledger import Ledger, Leg
 from ..core.models import (
     Citizen,
     Company,
@@ -30,11 +33,15 @@ from ..core.models import (
 from . import catalog
 from .countries import CountryInfo, burn, unlocked_sectors
 
+if TYPE_CHECKING:
+    from .companies import CompanyInfo
+
 __all__ = (
     "assert_government",
     "check_milestones",
     "complete_projects",
     "development_points",
+    "fund_company",
     "grant_license",
     "has_license",
     "production_bonus",
@@ -73,6 +80,38 @@ async def set_representative(
         update(Country)
         .where(Country.id == info.id)
         .values(representative_citizen_id=citizen_id)
+    )
+
+
+async def fund_company(
+    session: AsyncSession,
+    info: CountryInfo,
+    company: CompanyInfo,
+    amount: int,
+    key: str,
+    actor: int,
+) -> None:
+    """Move money from the treasury to a public company."""
+    assert_government(info, actor)
+    if company.company_type is not CompanyType.PUBLIC:
+        raise InvalidInput("Only public companies can receive government funding.")
+    kind = LedgerEntryKind.TRANSFER
+    await Ledger.post(
+        session,
+        kind,
+        [
+            Leg(
+                amount,
+                kind,
+                info.treasury_id,
+                company.account_id,
+                "company",
+                company.id,
+                "public funding",
+            )
+        ],
+        key=key,
+        actor_id=actor,
     )
 
 

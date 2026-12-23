@@ -121,15 +121,17 @@ class Economy:
         return await load_rules(session, info.id)
 
     @staticmethod
-    def key(ctx: Context, prefix: str) -> str:
+    def key(ctx: Context | rcrd.Interaction, prefix: str) -> str:
         """Idempotency key tied to the interaction or message so retries do not duplicate a payment."""
-        source = ctx.interaction or ctx.message
+        source = (
+            ctx if isinstance(ctx, rcrd.Interaction) else ctx.interaction or ctx.message
+        )
         if source is None:
             raise RuntimeError("The invocation has no interaction or message")
         return f"{prefix}:{source.id}"
 
     @staticmethod
-    async def is_admin(ctx: Context) -> bool:
+    async def is_admin(ctx: Context | rcrd.Interaction) -> bool:
         if ctx.member is None:
             return False
         perms = ctx.member.permissions
@@ -139,9 +141,15 @@ class Economy:
             perms & (rcrd.Permissions.ADMINISTRATOR | rcrd.Permissions.MANAGE_GUILD)
         )
 
-    async def require_admin(self, ctx: Context) -> None:
+    async def can_administer(self, ctx: Context | rcrd.Interaction) -> bool:
+        """Whether the user has the Discord permission to administer the economy, or owns the bot."""
+        if await self.is_admin(ctx):
+            return True
+        return ctx.author is not None and await self.bot.is_owner(ctx.author)
+
+    async def require_admin(self, ctx: Context | rcrd.Interaction) -> None:
         """Discord administration permission; it does not grant policy authority or ownership."""
-        if not await self.is_admin(ctx) and not await self.bot.is_owner(ctx.author):
+        if not await self.can_administer(ctx):
             raise PermissionDenied("You need the Manage Server permission.")
 
     async def require_owner(self, ctx: Context) -> None:

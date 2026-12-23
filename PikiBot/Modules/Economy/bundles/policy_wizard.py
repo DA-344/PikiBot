@@ -21,7 +21,13 @@ from ..core.money import to_minor
 from ..core.policy_engine import EFFECTS_BY_SCOPE, SCOPES, validate_definition
 from ..core.policy_store import create_policy
 from ..domain.government import assert_government
-from .base import COMPONENTS_V2, EcoBundle, component_state, economy_card
+from .base import (
+    COMPONENTS_V2,
+    EcoBundle,
+    component_state,
+    economy_card,
+    respond_error,
+)
 
 __all__ = ("open_wizard",)
 
@@ -176,7 +182,10 @@ class PolicyWizard(EcoBundle):
         ]
         await interaction.update(
             components=[
-                rcrd.TextDisplay(f"Scope `{scope.value}`. Choose an effect:"),
+                *economy_card(
+                    f"Applies to: **{SCOPES[scope].description}**\nChoose what it does.",
+                    title="📑 New policy · step 2 of 3",
+                ),
                 _select("economy:policy:effect", options, "2) What effect?", data),
             ],
             flags=COMPONENTS_V2,
@@ -275,7 +284,7 @@ class PolicyWizard(EcoBundle):
             ]
         )
         await interaction.respond(
-            components=[rcrd.TextDisplay(preview), buttons],
+            components=[*economy_card(preview, title="📑 Check the policy"), buttons],
             flags=COMPONENTS_V2,
             ephemeral=True,
         )
@@ -307,6 +316,11 @@ class PolicyWizard(EcoBundle):
             return
         del self._pending_policies[token]
         text = "Cancelled."
+        try:
+            await interaction.defer()
+        except Exception:
+            self._pending_policies[token] = data
+            raise
         if action == "create":
             try:
                 async with self.eco.session(interaction) as session:
@@ -325,10 +339,13 @@ class PolicyWizard(EcoBundle):
                 text = f"\u2705 Policy `#{policy_id}` \u201c{data['name']}\u201d created and enabled. Change its priority with `gov policies edit`."
             except EconomyError as exc:
                 text = f"❌ {exc}"
-            except Exception:
+            except Exception as exc:
                 self._pending_policies[token] = data
-                raise
-        await interaction.update(components=economy_card(text), flags=COMPONENTS_V2)
+                await respond_error(interaction, exc, deferred=True)
+                return
+        await interaction.edit_original_response(
+            components=economy_card(text), flags=COMPONENTS_V2
+        )
 
 
 async def open_wizard(ctx: Context, decimals: int) -> None:
@@ -344,7 +361,9 @@ async def open_wizard(ctx: Context, decimals: int) -> None:
     ]
     await ctx.respond(
         components=[
-            rcrd.TextDisplay("Choose a policy scope, then choose an effect."),
+            *economy_card(
+                "Choose where the policy applies.", title="📑 New policy · step 1 of 3"
+            ),
             _select("economy:policy:scope", options, "1) Where does it apply?", data),
         ],
         flags=COMPONENTS_V2,

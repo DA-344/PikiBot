@@ -6,13 +6,24 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+import rcrd
+from rcrd.commands import Choice
 from sqlalchemy import select
 
 from PikiBot.API import Context, group
 
+from ..core.enums import LoanStatus
 from ..core.models import Loan
 from ..domain import bank, government
-from .base import EcoBundle, reply
+from .base import (
+    COMPONENTS_V2,
+    EcoBundle,
+    button,
+    economy_card,
+    matching_id_choices,
+    quiet,
+    reply,
+)
 
 
 class BankBundle(EcoBundle, name="InterserverBank"):
@@ -25,14 +36,17 @@ class BankBundle(EcoBundle, name="InterserverBank"):
             info = await self.eco.country(s, ctx)
             a = await bank.assess(s, self.eco.settings, info, info.cycle_now())
             msg = (
-                f"🏦 Credit limit: {info.fmt(a.limit)} · outstanding debt: {info.fmt(a.outstanding)} · "
-                f"currently available: {info.fmt(a.available)} · bank reserves: {info.fmt(a.reserve)}"
+                f"# {info.fmt(a.available)}\n-# Available to borrow with `bank loan`\n"
+                f"**Debt** {info.fmt(a.outstanding)}\n**Credit limit** {info.fmt(a.limit)}\n"
+                f"**Bank reserves** {info.fmt(a.reserve)}"
                 + (f"\n⚠️ {a.blocked}" if a.blocked else "")
             )
-        await reply(ctx, msg)
+        await reply(ctx, msg, title="🏦 Bank", page=("country", "Open country"))
 
-    @bank.duet(name="quote", description="Loan terms before acceptance")
-    async def quote(self, ctx: Context, amount: str, installments: int) -> None:
+    @bank.duet(
+        name="loan", description="See the terms of a loan, and accept them (leader)"
+    )
+    async def loan(self, ctx: Context, amount: str, installments: int) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             q = await bank.quote(
@@ -43,43 +57,26 @@ class BankBundle(EcoBundle, name="InterserverBank"):
                 installments,
                 info.cycle_now(),
             )
-            msg = (
-                f"📄 Loan of {info.fmt(q.amount)} over {q.installments} cycles at {q.rate * 100:.2f}% per cycle on the outstanding balance.\n"
-                f"First payment ≈ {info.fmt(q.first_payment)} · estimated total interest ≈ {info.fmt(q.total_interest_estimate)}.\n"
-                "Missed payments are recorded as defaults. After several defaults, the loan enters *default* status: new credit is blocked, "
-                "and a share of revenue is allocated to the debt (`bank.garnish_rate` decree). The loan can be restructured once."
-            )
-        await reply(ctx, msg)
-
-    @bank.duet(
-        name="loan",
-        description="Apply for a loan (government); set confirm=True after reviewing the quote",
-    )
-    async def loan(
-        self, ctx: Context, amount: str, installments: int, confirm: bool = False
-    ) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            government.assert_government(info, ctx.author.id)
-            value = info.parse(amount)
-            if not confirm:
-                q = await bank.quote(
-                    s, self.eco.settings, info, value, installments, info.cycle_now()
-                )
-                msg = f"Terms: {q.rate * 100:.2f}% per cycle; first payment ≈ {info.fmt(q.first_payment)}. Repeat the command with `confirm: True` to accept."
-            else:
-                q = await bank.request_loan(
-                    s,
-                    self.eco.settings,
-                    info,
-                    value,
-                    installments,
-                    info.cycle_now(),
-                    ctx.author.id,
-                    self.eco.key(ctx, "loan"),
-                )
-                msg = f"✅ Loan of {info.fmt(value)} approved at {q.rate * 100:.2f}% per cycle."
-        await reply(ctx, msg)
+        card = economy_card(
+            f"# {info.fmt(q.amount)}\n"
+            f"**Payments** {q.installments}, one per day\n"
+            f"**First payment** ≈ {info.fmt(q.first_payment)}\n"
+            f"**Interest** {q.rate * 100:.2f}% per day, ≈ {info.fmt(q.total_interest_estimate)} in total\n"
+            "-# After several missed payments, new loans are blocked and part of the revenue pays the debt.",
+            title="🏦 Loan terms",
+        )
+        leader = info.representative_id == ctx.author.id
+        accept = button(
+            "do",
+            ctx.author.id,
+            f"loan.{q.amount}.{q.installments}",
+            "Accept the loan" if leader else "Only the leader can accept",
+            style=rcrd.ButtonStyle.SUCCESS,
+            disabled=not leader,
+        )
+        await ctx.respond(
+            components=[*card, rcrd.ActionRow([accept])], flags=COMPONENTS_V2
+        )
 
     @bank.duet(name="loans", description="Loans for your country")
     async def loans(self, ctx: Context) -> None:
@@ -98,10 +95,13 @@ class BankBundle(EcoBundle, name="InterserverBank"):
                 )
             ).all()
             lines = [
-                f"`#{i}` outstanding {info.fmt(o)} — {st}, instalments {p}/{n}, next cycle {d}"
+                f"**Loan #{i}** · {info.fmt(o)} left · {st}\n{p} of {n} payments made"
+                + (f" · next on day {d + 1}" if st != LoanStatus.REPAID else "")
                 for i, o, st, p, n, d in rows
             ]
-        await reply(ctx, "\n".join(lines) or "No loans.")
+        await reply(
+            ctx, "\n".join(lines) or "The country has no loans.", title="🏦 Loans"
+        )
 
     @bank.duet(name="repay", description="Repay principal early (government)")
     async def repay(self, ctx: Context, loan_id: int, amount: str) -> None:
@@ -133,6 +133,28 @@ class BankBundle(EcoBundle, name="InterserverBank"):
             ctx,
             f"✅ Loan restructured: {installments} new installments at {rate * 100:.2f}% per cycle.",
         )
+
+    @quiet
+    async def _loan_autocomplete(
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        async with self.eco.session(interaction) as s:
+            info = await self.eco.country(s, interaction)
+            rows = await s.execute(
+                select(Loan.id, Loan.outstanding, Loan.status).where(
+                    Loan.country_id == info.id, Loan.status != LoanStatus.REPAID
+                )
+            )
+        return matching_id_choices(
+            current,
+            (
+                (f"Loan #{i} · {info.fmt(outstanding)} left · {status}", i)
+                for i, outstanding, status in rows
+            ),
+        )
+
+    repay.autocomplete("loan_id")(_loan_autocomplete)
+    restructure.autocomplete("loan_id")(_loan_autocomplete)
 
     @bank.duet(
         name="capitalize",

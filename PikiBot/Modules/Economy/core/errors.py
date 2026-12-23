@@ -14,6 +14,8 @@ __all__ = (
     "InsufficientFunds",
     "InsufficientStock",
     "InvalidInput",
+    "NoEconomy",
+    "NotCitizen",
     "NotFound",
     "PermissionDenied",
     "PolicyDenied",
@@ -27,6 +29,14 @@ class EconomyError(Exception):
 
 class NotFound(EconomyError):
     """The requested entity does not exist."""
+
+
+class NoEconomy(NotFound):
+    """The server does not have an economy yet."""
+
+
+class NotCitizen(NotFound):
+    """The user has not joined the economy of the server."""
 
 
 class PermissionDenied(EconomyError):

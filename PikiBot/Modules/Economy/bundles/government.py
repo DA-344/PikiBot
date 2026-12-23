@@ -13,57 +13,36 @@ from sqlalchemy import select
 from PikiBot.API import Context, group
 
 from ..core import policy_store as ps
-from ..core.enums import CompanyType, GovernmentType, LedgerEntryKind, PolicyScope
+from ..core.enums import GovernmentType, PolicyScope, ProposalStatus
 from ..core.errors import InvalidInput
-from ..core.ledger import Ledger, Leg
-from ..core.models import Policy, Project, ProjectType, Proposal, RuleChange, RuleDef
+from ..core.models import Policy, Proposal, RuleChange, RuleDef
 from ..core.policy_engine import SCOPES, PolicyDef, evaluate, validate_context
 from ..core.rules import describe, parse_rule
 from ..core.rules_store import reset_rule, set_rule
-from ..domain import catalog, companies, countries, government, politics
+from ..domain import catalog, companies, government, politics
 from .base import (
-    COMPONENTS_V2,
     matching_choices,
+    matching_id_choices,
     parse_json,
+    private,
+    quiet,
     reply,
 )
+from .panels import open_page
 from .policy_wizard import PolicyWizard, open_wizard
-from .sector_guide import SectorControls, SectorGuide
+from .sector_guide import SectorControls, open_sectors
+
+VOTES = ("votes", "Open votes")
 
 
 class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     """Government commands for decrees, policies, elections, referendums, and domestic development."""
 
     @group("gov", "Country government", fallback="status")
+    @private
     async def gov(self, ctx: Context) -> None:
-        """Government and national development status."""
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            pts = await government.development_points(s, info.id)
-            have = sorted(await countries.unlocked_sectors(s, info.id))
-            projects = (
-                await s.execute(
-                    select(ProjectType.key, Project.status, Project.finish_cycle)
-                    .join(ProjectType, ProjectType.id == Project.project_type_id)
-                    .where(Project.country_id == info.id)
-                )
-            ).all()
-            rep = (
-                f"<@{info.representative_id}>"
-                if info.representative_id
-                else "unassigned"
-            )
-            term = (
-                f" (term ends after cycle {info.term_end_cycle})"
-                if info.term_end_cycle is not None
-                else ""
-            )
-            msg = (
-                f"🏛️ Government **{info.government_type}**{term} · Representative: {rep}\nDevelopment points: **{pts}**\nSectors: {', '.join(have)}\n"
-                f"Projects: {', '.join(f'{k} ({st}, cycle {f})' for k, st, f in projects) or 'none'}\n"
-                f"Treasury: {info.fmt(await Ledger.balance(s, info.treasury_id))}"
-            )
-        await reply(ctx, msg)
+        """The leader, the treasury, the votes and the rules of the country."""
+        await open_page(self.eco, ctx, "country")
 
     @gov.duet(
         name="representative",
@@ -108,16 +87,10 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
 
     # ---- decrees (condiciones of the country: hours, shifts, fees…)
     @gov.group("decrees", fallback="list")
+    @private
     async def decrees(self, ctx: Context) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            rules = await self.eco.rules(s, info)
-            lines = [
-                f"`{k}` = **{describe(spec, rules[k], info.fmt)}**{'' if rules.is_set(k) else ' (default)'} — {spec.description}"
-                for k, spec in rules.specs.items()
-            ]
-        for i in range(0, len(lines), 12):
-            await reply(ctx, "\n".join(lines[i : i + 12]))
+        """The rules of the country. The leader can change them with a menu."""
+        await open_page(self.eco, ctx, "rules")
 
     @decrees.duet(
         name="set", description="Set a country rule, e.g. labor.max_hours_per_cycle 6"
@@ -192,18 +165,17 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             info = await self.eco.country(s, ctx)
             if info.representative_id != ctx.author.id:
                 await self.eco.require_admin(ctx)
-            eid = await politics.start_election(s, info, await self.eco.rules(s, info))
+            await politics.start_election(s, info, await self.eco.rules(s, info))
         await reply(
             ctx,
-            f"🗳️ Election #{eid} is open. Register with `gov candidate` and vote with `gov vote`.",
+            "🗳️ The election is open. Run for leader or vote with the button below.",
+            page=VOTES,
         )
 
     @elections.duet(name="status", description="Current election status")
+    @private
     async def election_status(self, ctx: Context) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            lines = await politics.election_lines(s, info.id)
-        await reply(ctx, "\n".join(lines))
+        await open_page(self.eco, ctx, "votes")
 
     @elections.duet(name="candidate", description="Run as a candidate")
     async def election_candidate(self, ctx: Context) -> None:
@@ -244,8 +216,12 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             ).all()
         await reply(
             ctx,
-            "\n".join(f"`#{i}` {t} — {st}, until cycle {e}" for i, t, st, e in rows)
-            or "There are no proposals.",
+            "\n".join(
+                f"**{t}** (#{i}) · {st}, until day {e + 1}" for i, t, st, e in rows
+            )
+            or "There are no referendums.",
+            title="🗳️ Referendums",
+            page=VOTES,
         )
 
     @proposals.duet(
@@ -255,7 +231,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
-            pid = await politics.create_proposal(
+            await politics.create_proposal(
                 s,
                 info,
                 await self.eco.rules(s, info),
@@ -267,7 +243,8 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             )
         await reply(
             ctx,
-            f"🗳️ Referendum #{pid} is open. Vote with `gov proposals vote {pid} True/False`.",
+            "🗳️ The referendum is open.",
+            page=VOTES,
         )
 
     @proposal_decree.autocomplete("key")
@@ -286,7 +263,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
-            pid = await politics.create_proposal(
+            await politics.create_proposal(
                 s,
                 info,
                 await self.eco.rules(s, info),
@@ -296,7 +273,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 title=f"policy #{policy_id} {'on' if active else 'off'}",
                 proposer=ctx.author.id,
             )
-        await reply(ctx, f"🗳️ Referendum #{pid} open.")
+        await reply(ctx, "🗳️ The referendum is open.", page=VOTES)
 
     @proposals.duet(name="vote", description="Vote on a proposal (True = in favor)")
     async def proposal_vote(
@@ -308,24 +285,26 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             await politics.vote_proposal(s, info.id, proposal_id, cid, approve)
         await reply(ctx, "✅ Your vote has been recorded.")
 
+    @proposal_vote.autocomplete("proposal_id")
+    @quiet
+    async def proposal_id_autocomplete(
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        async with self.eco.session(interaction) as s:
+            info = await self.eco.country(s, interaction)
+            rows = await s.execute(
+                select(Proposal.title, Proposal.id).where(
+                    Proposal.country_id == info.id,
+                    Proposal.status == ProposalStatus.OPEN,
+                )
+            )
+        return matching_id_choices(current, ((title, i) for title, i in rows))
+
     # ---- desarrollo
     @gov.group("sectors", "Sector catalogue and costs", fallback="list")
+    @private
     async def sectors(self, ctx: Context) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            have = await countries.unlocked_sectors(s, info.id)
-            sectors = await catalog.get_sectors(s)
-            points = await government.development_points(s, info.id)
-            goods = await catalog.get_goods(s)
-            recipes = await catalog.get_recipes(s)
-            milestones = await catalog.get_milestones(s)
-        await ctx.respond(
-            components=SectorGuide(
-                ctx.author.id, sectors, have, points, goods, recipes, milestones
-            ).render(),
-            flags=COMPONENTS_V2,
-            ephemeral=True,
-        )
+        await open_sectors(self.eco, ctx)
 
     @sectors.duet(name="unlock", description="Unlock a sector with Development Points")
     async def sectors_unlock(self, ctx: Context, *, sector: str) -> None:
@@ -362,7 +341,11 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         async with self.eco.session(ctx) as s:
             await self.eco.country(s, ctx)
             projects = await catalog.get_projects(s)
-        await reply(ctx, "\n".join(f"`{k}` {p.name}" for k, p in projects.items()))
+        await reply(
+            ctx,
+            "\n".join(f"**{p.name}** · `{k}`" for k, p in projects.items()),
+            title="🏗️ Projects",
+        )
 
     @projects.duet(name="start", description="Start a domestic development project")
     async def project_start(self, ctx: Context, *, key: str) -> None:
@@ -411,27 +394,9 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             company = await companies.get_company(s, info, company_id)
-            if company.company_type is not CompanyType.PUBLIC:
-                raise InvalidInput(
-                    "Only public companies can receive government funding."
-                )
             value = info.parse(amount)
-            await Ledger.post(
-                s,
-                LedgerEntryKind.TRANSFER,
-                [
-                    Leg(
-                        value,
-                        LedgerEntryKind.TRANSFER,
-                        info.treasury_id,
-                        company.account_id,
-                        "company",
-                        company.id,
-                        "public funding",
-                    )
-                ],
-                key=self.eco.key(ctx, "fund"),
-                actor_id=ctx.author.id,
+            await government.fund_company(
+                s, info, company, value, self.eco.key(ctx, "fund"), ctx.author.id
             )
         await reply(
             ctx,
@@ -455,10 +420,11 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         await reply(
             ctx,
             "\n".join(
-                f"`#{i}` {'🟢' if a else '⚪'} {n} — {sc}, priority {p}, v{v}"
+                f"{'🟢' if a else '⚪'} **{n}** (#{i}) · {sc}, priority {p}, version {v}"
                 for i, n, sc, p, v, a in rows
             )
-            or "No policies. Try `gov policies wizard` or `gov policies template`.",
+            or "There are no policies. Create one with `gov policies wizard`.",
+            title="📑 Policies",
         )
 
     @policies.duet(
@@ -616,3 +582,24 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             )
             msg = f"🧪 Simulation of “{p.name}”:\n{ev.explain(info.fmt)}"
         await reply(ctx, msg)
+
+    @quiet
+    async def _policy_autocomplete(
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        async with self.eco.session(interaction) as s:
+            info = await self.eco.country(s, interaction)
+            rows = await ps.list_policies(s, info.id)
+        return matching_id_choices(
+            current, ((f"{row[1]} (#{row[0]})", row[0]) for row in rows)
+        )
+
+    for _command in (
+        proposal_policy,
+        policy_edit,
+        policy_toggle,
+        policy_rollback,
+        policy_simulate,
+    ):
+        _command.autocomplete("policy_id")(_policy_autocomplete)
+    del _command

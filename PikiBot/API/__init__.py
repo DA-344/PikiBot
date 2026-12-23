@@ -54,6 +54,7 @@ from PikiBot.Core.help import (
     PikiMinimalHelpCommand,
 )
 from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
+from PikiBot.Core.logs import setup_logging
 
 if TYPE_CHECKING:
     from ty_extensions import Intersection
@@ -99,6 +100,7 @@ __all__ = (
     "duet",
     "group",
     "prefix_command",
+    "setup_logging",
 )
 
 

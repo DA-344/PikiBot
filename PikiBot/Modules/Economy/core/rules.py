@@ -306,7 +306,7 @@ def describe(spec: RuleSpec, value: Any, fmt: Callable[[int], str]) -> str:
     if spec.kind is RuleKind.MONEY:
         return fmt(int(value))
     if spec.kind is RuleKind.PCT:
-        return f"{Decimal(str(value)) * 100:g}%"
+        return f"{float(Decimal(str(value)) * 100):g}%"
     if spec.kind is RuleKind.BOOL:
         return "yes" if value else "no"
     if spec.kind is RuleKind.IDLIST:

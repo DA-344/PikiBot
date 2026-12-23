@@ -28,6 +28,7 @@ from .database import Database
 from .extension import Extension, ExtensionInfo
 from .help import PikiDefaultHelpCommand, PikiHelpCommand
 from .i18n import CommandTranslator, TranslationContext, Translator
+from .logs import setup_logging
 
 _log = logging.getLogger(__name__)
 
@@ -271,6 +272,31 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
                 self._db_engine, create_tables=self._create_db_tables
             )
 
+    def run(self, token: str, *, log_level: int | None = logging.INFO) -> None:
+        """Run the bot until it is closed or interrupted.
+
+        Parameters
+        ----------
+        token: :class:`str`
+            The bot token.
+        log_level: :class:`int` | :data:`None`
+            The level of the logs shown in the terminal. Pass ``None`` to not set them up. This is
+            ignored if logging was already configured, such as with :func:`setup_logging`.
+        """
+        try:
+            asyncio.run(self.start(token, log_level=log_level))
+        except KeyboardInterrupt:
+            pass
+
+    async def start(self, token: str, *, log_level: int | None = logging.INFO) -> None:
+        """Log in and connect to Discord, inside of a running event loop.
+
+        The parameters are the ones of :meth:`run`.
+        """
+        if log_level is not None and not logging.getLogger().handlers:
+            setup_logging(log_level)
+        await super().start(token)
+
     async def login(self, token: str) -> None:
         self._token = token
         await super().login(token)
@@ -451,6 +477,68 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
             ) from e
         else:
             self._extensions[extension.info.name] = extension
+            try:
+                await self._create_missing_tables(extension)
+            except Exception as e:
+                await self.unload_extension(extension.info.name)
+                raise ImportError(
+                    f"Failed to create the tables of extension {extension.info.name!r}"
+                ) from e
+
+    async def _create_missing_tables(self, extension: Extension) -> None:
+        # The tables of the extensions that load before connecting are created by the connection.
+        if not self._create_db_tables or not Database.is_initialized():
+            return
+        try:
+            created = await Database.create_tables()
+        except Exception:
+            # It cannot work without them.
+            await extension.unload()
+            raise
+        if created:
+            # It may have needed them while it was loading.
+            await extension.reload()
+
+    async def reload_extension(
+        self, name: str, *, force_dependency_check: bool = False
+    ) -> None:
+        """Reload every file of a loaded extension, including its models and its metadata.
+
+        New tables are created in the database, but changes to existing ones are not applied.
+        Commands have to be synced if the ones registered on Discord changed.
+
+        Parameters
+        ----------
+        name: :class:`str`
+            The name of the extension to reload.
+        force_dependency_check: :class:`bool`
+            Whether to check again that its dependencies are installed.
+
+        Raises
+        ------
+        ValueError
+            The extension is not loaded.
+        ImportError
+            The extension could not be loaded again. See :meth:`Extension.reload` for when it
+            stays loaded.
+        """
+        extension = self._extensions.get(name)
+        if extension is None:
+            raise ValueError(f"Extension {name!r} is not loaded")
+
+        try:
+            await extension.reload(force_dependency_check=force_dependency_check)
+            await self._create_missing_tables(extension)
+        except Exception as e:
+            if not extension.is_loaded():
+                self._extensions.pop(name, None)
+            raise ImportError(f"Failed to reload extension {name!r}") from e
+
+        if extension.info.name != name:
+            # The order is kept because extensions are unloaded from last to first.
+            self._extensions = {
+                item.info.name: item for item in self._extensions.values()
+            }
 
     async def unload_extension(self, name: str) -> None:
         """Unload an extension by its name.

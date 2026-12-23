@@ -1,0 +1,18 @@
+name: Advanced Automations
+description: Advanced triggering systems based on events, configurable per each server.
+version: 0.0.0
+entrypoint:
+  module: main
+  setup: setup
+  teardown: teardown
+author:
+  name: DA-344
+  email: contact@dev-anony.dev
+license: PikiBot NonCommercial License 1.1.0
+dependencies:
+  sqlalchemy: ">=2.0.52,<3"
+  asyncpg: ">=0.29"
+  msgspec: ">=0.18"
+  antlr4-python3-runtime: ">=4.13.2,<5"
+extras:
+  status: experimental

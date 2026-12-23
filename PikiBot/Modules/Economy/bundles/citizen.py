@@ -9,17 +9,18 @@ from __future__ import annotations
 import msgspec
 import rcrd
 from rcrd.commands import Choice
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from PikiBot.API import Context, Database, group
 
 from ..core.enums import LedgerEntryKind
 from ..core.errors import InvalidInput
 from ..core.ledger import Ledger, Leg
-from ..core.models import Citizen, Company, Employment, FraudFlag
+from ..core.models import FraudFlag
 from ..domain import countries, stats
-from .base import COMPONENTS_V2, EcoBundle, matching_choices, reply
-from .guide import EconomyGuide, GuideControls
+from .base import EcoBundle, matching_choices, private, reply
+from .guide import GuideControls, open_guide
+from .panels import open_page
 
 
 class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
@@ -39,44 +40,18 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             if cid is not None:
                 await countries.deactivate_citizen(s, cid, member.user.id)
 
-    @group("eco", "Server economy", fallback="info")
+    @group("eco", "Server economy", fallback="menu", aliases=("economy",))
+    @private
     async def eco_group(self, ctx: Context) -> None:
-        """Show an economic summary of the country."""
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            last = await stats.latest_snapshot(s, info.id)
-            citizens = (
-                await s.execute(
-                    select(func.count())
-                    .select_from(Citizen)
-                    .where(Citizen.country_id == info.id, Citizen.active.is_(True))
-                )
-            ).scalar_one()
-            companies = (
-                await s.execute(
-                    select(func.count())
-                    .select_from(Company)
-                    .where(Company.country_id == info.id, Company.active.is_(True))
-                )
-            ).scalar_one()
-            employed = (
-                await s.execute(
-                    select(func.count(func.distinct(Employment.citizen_id)))
-                    .join(Company, Company.id == Employment.company_id)
-                    .where(Company.country_id == info.id, Employment.active.is_(True))
-                )
-            ).scalar_one()
-            msg = (
-                f"🏛️ **{info.name}** — {info.code} ({info.symbol}) · {info.cycle_seconds // 3600} h cycle · current cycle {info.cycle_now()}\n"
-                f"Government: {info.government_type} · Citizens: {citizens} · Companies: {companies} · Employed: {employed}\n"
-                f"Money supply: {info.fmt(await Ledger.supply(s, info.currency_id))} · Treasury: {info.fmt(await Ledger.balance(s, info.treasury_id))}"
-            )
-            if last:
-                msg += (
-                    f"\n📊 Cycle {last.cycle}: GDP {info.fmt(last.gdp)} ({last.gdp_growth_pct:+.2f}%) · inflation {last.inflation_pct:+.2f}% · "
-                    f"unemployment {last.unemployment_pct:.1f}% · purchasing power {last.purchasing_power:.1f}"
-                )
-        await reply(ctx, msg)
+        """Open the economy menu: your money, jobs, companies, the market and the country."""
+        await open_page(self.eco, ctx)
+
+    @eco_group.duet(
+        name="info", description="Your country: treasury, leader and figures"
+    )
+    @private
+    async def info(self, ctx: Context) -> None:
+        await open_page(self.eco, ctx, "country")
 
     @eco_group.duet(name="found", description="Found this server's economy (admin)")
     async def found(
@@ -109,7 +84,7 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             msg = (
                 f"✅ **{info.name}** is ready with {info.code} ({info.symbol}) and a {cycle_hours}-hour cycle.\n"
                 f"The treasury starts with {info.fmt(self.eco.settings.starting_treasury_major * 10**info.decimals)}. "
-                "Next: `eco join`, `gov representative`, then use the treasury to fund a public company and create jobs."
+                "Open the menu to join and to choose a leader."
             )
         await reply(ctx, msg)
 
@@ -122,54 +97,29 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             )
         await reply(
             ctx,
-            "✅ You are now a citizen. Find a job with `company job list` or start a company with `company create`.",
+            f"👋 Welcome to **{info.name}**! Open the menu to find a job or start a company.",
         )
 
     @eco_group.duet(
         name="guide",
         description="Interactive handbook: citizens, jobs, companies, and trade",
     )
+    @private
     async def guide(self, ctx: Context) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            rules = await self.eco.rules(s, info)
-            guide = EconomyGuide(
-                ctx.author.id,
-                cycle_hours=info.cycle_seconds // 3600,
-                max_shifts=rules["labor.max_shifts_per_cycle"],
-                max_hours=rules["labor.max_hours_per_cycle"],
-                max_shift_hours=rules["labor.max_hours_per_shift"],
-                starting_funds=info.fmt(
-                    self.eco.settings.starting_treasury_major * 10**info.decimals
-                ),
-            )
-        await ctx.respond(
-            components=guide.render(), flags=COMPONENTS_V2, ephemeral=True
-        )
+        await open_guide(self.eco, ctx)
 
     @eco_group.duet(name="balance", description="Check your balance")
     async def balance(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             _, acc = await self.actor(s, info, ctx)
-            msg = f"💰 Balance: **{info.fmt(await Ledger.balance(s, acc))}**"
-        await reply(ctx, msg)
+            balance = await Ledger.balance(s, acc)
+        await reply(ctx, f"# {info.fmt(balance)}\n-# Your balance in {info.name}")
 
     @eco_group.duet(name="history", description="View your latest transactions")
-    async def history(self, ctx: Context, limit: int = 10) -> None:
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            _, acc = await self.actor(s, info, ctx)
-            rows = await Ledger.history(s, acc, max(1, min(limit, 20)))
-            lines = [
-                f"`#{r.id}` {r.created_at:%d/%m %H:%M} {r.kind:<10} {info.fmt(r.signed_amount):>14} {r.memo or ''}"
-                for r in rows
-            ]
-        await reply(
-            ctx,
-            "📜 **Transactions**\n"
-            + ("\n".join(lines) if lines else "No transactions yet."),
-        )
+    @private
+    async def history(self, ctx: Context) -> None:
+        await open_page(self.eco, ctx, "history")
 
     @eco_group.duet(name="pay", description="Transfer money to another citizen")
     async def pay(
@@ -180,7 +130,7 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             _, src = await self.actor(s, info, ctx)
-            _, dst = await countries.get_citizen(s, info, member.id)
+            _, dst = await self.other_citizen(s, info, member)
             value = info.parse(amount)
             await Ledger.post(
                 s,
@@ -242,14 +192,13 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
                 )
             f = info.fmt
             msg = (
-                f"📊 **Cycle {d.cycle}** (simulated values)\n"
-                f"GDP {f(d.gdp)} ({d.gdp_growth_pct:+.2f}%) · productivity {f(d.productivity)}/employee · {d.diversity} goods\n"
-                f"Prices: index {d.price_index:.2f} · inflation {d.inflation_pct:+.2f}% · purchasing power {d.purchasing_power:.1f}\n"
-                f"Employment: {d.employed}/{d.population} · unemployment {d.unemployment_pct:.1f}%\n"
-                f"Trade: domestic {f(d.domestic_volume)} · exports {f(d.exports)} · imports {f(d.imports)}\n"
-                f"Finances: treasury {f(d.treasury)} · debt {f(d.debt)} · tax revenue {f(d.tax_revenue)} · money supply {f(d.supply)}"
+                f"**GDP** {f(d.gdp)} ({d.gdp_growth_pct:+.2f}%) · productivity {f(d.productivity)}/employee · {d.diversity} goods\n"
+                f"**Prices** index {d.price_index:.2f} · inflation {d.inflation_pct:+.2f}% · purchasing power {d.purchasing_power:.1f}\n"
+                f"**Employment** {d.employed}/{d.population} · unemployment {d.unemployment_pct:.1f}%\n"
+                f"**Trade** domestic {f(d.domestic_volume)} · exports {f(d.exports)} · imports {f(d.imports)}\n"
+                f"**Finances** treasury {f(d.treasury)} · debt {f(d.debt)} · tax revenue {f(d.tax_revenue)} · money supply {f(d.supply)}"
             )
-        await reply(ctx, msg)
+        await reply(ctx, msg, title=f"📊 Day {d.cycle + 1}")
 
     @eco_group.duet(name="ranking", description="Rank countries by a selected metric")
     async def ranking(self, ctx: Context, criterion: str = "gdp") -> None:
@@ -261,9 +210,8 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
         ]
         await reply(
             ctx,
-            f"🏆 **{title}**\n"
-            + ("\n".join(lines) or "There is no data yet.")
-            + f"\nMetrics: {', '.join(stats.RANKINGS)}",
+            "\n".join(lines) or "There is no data yet.",
+            title=f"🏆 {title}",
         )
 
     @ranking.autocomplete("criterion")

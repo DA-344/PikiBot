@@ -23,6 +23,8 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from .database import Database
+
 if TYPE_CHECKING:
     from .bot import PikiBot as Bot
 
@@ -35,6 +37,21 @@ __all__ = (
 )
 
 _log = logging.getLogger(__name__)
+
+
+def _parse_folder(value: Any) -> str:
+    """Validate a path that has to be a folder inside of the one of the extension."""
+    path = pathlib.PurePosixPath(value) if isinstance(value, str) else None
+    if (
+        path is None
+        or not path.parts
+        or ".." in path.parts
+        or pathlib.PureWindowsPath(path).anchor
+    ):
+        raise ValueError(
+            f"{value!r} is not a valid folder, it must be a relative path inside of the extension."
+        )
+    return str(path)
 
 
 async def _call_hook(hook: Callable[[Bot], Any], bot: Bot) -> None:
@@ -164,6 +181,9 @@ class ExtensionInfo:
         Optional license identifier or text.
     dependencies: :class:`dict`[:class:`str`, :class:`Dependency`]
         Package requirements keyed by package name.
+    migrations: :class:`str`
+        Folder with the database migrations, relative to the folder of the extension.
+        Defaults to ``migrations``.
     extras: :class:`dict`[:class:`str`, :data:`Any`]
         Additional metadata not interpreted by PikiBot.
     """
@@ -175,6 +195,7 @@ class ExtensionInfo:
     author: AuthorInfo
     license: str | None = None
     dependencies: dict[str, Dependency] = field(factory=dict)
+    migrations: str = "migrations"
     extras: dict[str, Any] = field(factory=dict)
 
     @classmethod
@@ -193,6 +214,7 @@ class ExtensionInfo:
                 author=AuthorInfo.from_raw(data["author"]),
                 license=data.get("license"),
                 dependencies=Dependency.from_data(data.get("dependencies")),
+                migrations=_parse_folder(data.get("migrations", "migrations")),
                 extras=data.get("extras", {}),
             )
         except KeyError as e:
@@ -233,11 +255,9 @@ class Extension:
         ext_path: pathlib.Path,
         dist_info: str,
     ) -> None:
-        with (ext_path / dist_info).open(mode="r", encoding="utf-8") as file:
-            data = yaml.safe_load(file)
-
         self._bot: Bot = bot
-        self.info: ExtensionInfo = ExtensionInfo.from_dict(data)
+        self._info_file: pathlib.Path = ext_path / dist_info
+        self.info: ExtensionInfo = self._read_info()
         self._module: ModuleType | None = None
         self._resolved_name: str | None = None
         self._dependencies_satisfied: bool | None = None
@@ -247,6 +267,14 @@ class Extension:
         )
         self._ext_path: str = ext_path.relative_to(root).as_posix().replace("/", ".")
         self._parent: str = "Plugins" if not self._is_default else "Modules"
+
+    def _read_info(self) -> ExtensionInfo:
+        with self._info_file.open(mode="r", encoding="utf-8") as file:
+            return ExtensionInfo.from_dict(yaml.safe_load(file))
+
+    @property
+    def _package(self) -> str:
+        return f"PikiBot.{self._parent}.{self._ext_path}"
 
     def is_default(self) -> bool:
         """Whether the extension is a default module."""
@@ -258,7 +286,7 @@ class Extension:
 
     async def load(self) -> None:
         """Load the module and executes its entrypoint function."""
-        await self._load(f"PikiBot.{self._parent}.{self._ext_path}")
+        await self._load(self._package)
 
     def check_dependencies(self, *, update_state: bool = False) -> bool:
         """Check whether the dependencies requirements are fullfiled.
@@ -303,7 +331,7 @@ class Extension:
             self._dependencies_satisfied = satisfied
         return satisfied
 
-    async def _load(self, path: str, /) -> None:
+    def _require_dependencies(self) -> None:
         if self._dependencies_satisfied is None:
             self.check_dependencies(update_state=True)
 
@@ -312,12 +340,26 @@ class Extension:
                 f"Could not load extension {self.info.name!r} because dependency issues were not resolved."
             )
 
+    def _forget(self) -> None:
+        """Remove every imported file of the extension, so that loading it reads them again."""
+        self._module = None
+        self._resolved_name = None
+        Database.forget_models(self._package)
+        for name in list(sys.modules):
+            if f"{name}.".startswith(f"{self._package}."):
+                del sys.modules[name]
+        # Files that were just created may not be found otherwise.
+        importlib.invalidate_caches()
+
+    async def _load(self, path: str, /) -> None:
+        self._require_dependencies()
+
         self._resolved_name = name = importlib.util.resolve_name(
             f".{self.info.entrypoint.module}", path
         )
         spec = importlib.util.find_spec(name)
         if spec is None:
-            self._resolved_name = None
+            self._forget()
             raise ModuleNotFoundError(f"Extension {name!r} was not found in {path!r}")
 
         self._module = ext = importlib.util.module_from_spec(spec)
@@ -326,17 +368,13 @@ class Extension:
         try:
             spec.loader.exec_module(ext)  # ty: ignore[missing-union-attribute]
         except Exception as e:
-            self._module = None
-            self._resolved_name = None
-            del sys.modules[name]
+            self._forget()
             raise RuntimeError(f"Extension {name!r} could not be loaded") from e
 
         try:
             setup_func = getattr(ext, self.info.entrypoint.setup)
         except AttributeError:
-            self._module = None
-            self._resolved_name = None
-            del sys.modules[name]
+            self._forget()
             raise AttributeError(f"Setup function not found for extension {name!r}")
 
         try:
@@ -368,31 +406,38 @@ class Extension:
                         "Teardown function in module %r failed", self._resolved_name
                     )
 
-        sys.modules.pop(self._resolved_name, None)
-        name = self._module.__name__
-        for module in list(sys.modules.keys()):
-            if module.startswith((name, name + ".")):
-                del sys.modules[module]
-
-        self._module = None
-        self._resolved_name = None
+        self._forget()
 
     async def reload(self, *, force_dependency_check: bool = False) -> None:
-        """Reload the extension.
+        """Reload the extension with the current content of all of its files.
+
+        This includes its submodules, its database models and its metadata. Objects that other
+        extensions imported from it are not replaced, so those have to be reloaded too.
+
+        The extension keeps running if its metadata is not valid or its dependencies are not
+        installed. It stays unloaded if it fails to load.
+
+        Use :meth:`PikiBot.reload_extension` if the bot manages the extension.
 
         Parameters
         ----------
         force_dependency_check: :class:`bool`
             Whether to forcefuly check the dependencies before loading the extension again, updating
-            the inner state.
+            the inner state. This is always done if the dependencies in the metadata changed.
         """
-        await self._reload(
-            f"PikiBot.{self._parent}.{self._ext_path}",
-            check_dependencies=force_dependency_check,
-        )
+        await self._reload(self._package, check_dependencies=force_dependency_check)
 
     async def _reload(self, path: str, /, *, check_dependencies: bool) -> None:
+        previous, self.info = self.info, self._read_info()
+        try:
+            if check_dependencies or self.info.dependencies != previous.dependencies:
+                self.check_dependencies(update_state=True)
+            self._require_dependencies()
+        except Exception:
+            self.info = previous
+            # The next attempt has to check them again.
+            self._dependencies_satisfied = None
+            raise
+
         await self._unload()
-        if check_dependencies:
-            self.check_dependencies(update_state=True)
         await self._load(path)

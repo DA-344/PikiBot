@@ -1,0 +1,15 @@
+name: Tinker
+description: Owner-only tools to run code, manage extensions and debug commands from Discord.
+version: 0.0.0
+entrypoint:
+  module: main
+  setup: setup
+  teardown: teardown
+author:
+  name: DA-344
+  email: contact@dev-anony.dev
+license: PikiBot NonCommercial License 1.1.0
+dependencies:
+  sqlalchemy: ">=2.0.52,<3"
+extras:
+  status: experimental

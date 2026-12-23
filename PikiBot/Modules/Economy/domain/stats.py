@@ -311,7 +311,7 @@ async def detect_fraud(session: AsyncSession, info: CountryInfo, cycle: int) -> 
 
 # metric -> (description, snapshot key, whether higher is better)
 RANKINGS: dict[str, tuple[str, str, bool]] = {
-    "gdp": ("PIB simulado", "gdp", True),
+    "gdp": ("GDP", "gdp", True),
     "growth": ("GDP growth (%)", "gdp_growth_pct", True),
     "productivity": ("Productivity (GDP per employee)", "productivity", True),
     "stability": (
@@ -322,7 +322,7 @@ RANKINGS: dict[str, tuple[str, str, bool]] = {
     "employment": ("Lower unemployment (%)", "unemployment_pct", False),
     "solvency": ("Solvency (treasury − debt)", "solvency", True),
     "trade": ("Cross-border trade volume", "trade", True),
-    "diversity": ("Diversidad productiva", "diversity", True),
+    "diversity": ("Variety of goods produced", "diversity", True),
 }
 
 

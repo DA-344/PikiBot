@@ -95,6 +95,7 @@ async def produce(
             f"Cycle production capacity exhausted: {used}/{cap} runs (hire workers, develop infrastructure, or change the decree)."
         )
     ids = await inventory.good_ids(session)
+    goods = await catalog.get_goods(session)
     cost_in = 0
     for good, qty in recipe.inputs.items():
         cost_in += await inventory.remove(
@@ -116,7 +117,5 @@ async def produce(
         )
     )
     await session.flush()
-    outs = ", ".join(f"{q * runs}× {g}" for g, q in recipe.outputs.items())
-    return (
-        f"{recipe.name} ×{runs}: produced {outs}. Capacity used: {used + runs}/{cap}."
-    )
+    outs = ", ".join(f"{q * runs} × {goods[g].name}" for g, q in recipe.outputs.items())
+    return f"You made {outs}. Batches used today: {used + runs} of {cap}."

@@ -34,6 +34,7 @@ async def setup(bot: Bot) -> None:
     from .bundles.citizen import CitizenBundle
     from .bundles.government import GovernmentBundle
     from .bundles.market import MarketBundle
+    from .bundles.menu import MenuBundle
     from .core.runtime import Economy
 
     _economy = Economy(bot, SETTINGS)
@@ -44,6 +45,7 @@ async def setup(bot: Bot) -> None:
         _business,
         MarketBundle(bot, _economy),
         BankBundle(bot, _economy),
+        MenuBundle(bot, _economy, _business),
     ):
         bot.add(bundle)
         _bundles.append(bundle)

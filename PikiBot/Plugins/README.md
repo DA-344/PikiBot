@@ -23,6 +23,7 @@ This is the table of the keys it must have:
 | author | author object | Author info |
 | license? | ?string | The license the plugin is licensed under |
 | dependencies? | dict of dependencies | The dependencies that must be installed to use the plugin |
+| migrations? | string | The folder with the database migrations, relative to the plugin's folder. Defaults to ``migrations`` |
 | extras | dict | Extra plugin information |
 
 ### Entrypoint object
@@ -48,6 +49,23 @@ This is the table of the keys it must have:
 | name | string | The canonical name of the package the plugin depends on |
 | version | string | The versions the dependency is under, follows pip version specifier (``>=3.0``, ``>3,<4``, etc.) |
 
+
+## Database migrations
+
+A plugin with database models, which must be in files named ``models.py``, can include its migrations. They are
+in the ``migrations`` folder by default. If the plugin uses that name for something else, set another one in its
+``extension.yml``, even if it has no database migrations:
+
+```yaml
+migrations: db-migrations
+```
+
+Generate them with
+``uv run db-revision --plugins <folder> "what changed"`` and distribute them with the plugin, so that
+``uv run db-upgrade`` applies them.
+
+The tables of a plugin can refer to the ones of the modules, as modules are migrated first. Plugins are migrated in
+alphabetical order of their folders.
 
 ## What's the difference between ``Modules`` and ``Plugins``?
 

@@ -16,28 +16,20 @@ from PikiBot.API import Context, group
 from ..core.errors import InvalidInput
 from ..core.rules_store import set_rule
 from ..domain import catalog, government, inventory, market, stats, trade
-from .base import EcoBundle, reply
+from .base import EcoBundle, matching_id_choices, private, quiet, reply, taxes
+from .panels import open_page
 
-_STATE_TEXT = {
-    "done": "✅ Operation completed.",
-    "failed": "❌ Operation cancelled (everything was rolled back): ",
-}
+MARKET = ("market", "Open market")
 
 
 class MarketBundle(EcoBundle, name="Market"):
     """Domestic market and cross-server trade."""
 
     @group("market", "Domestic market", fallback="offers")
+    @private
     async def market(self, ctx: Context, good: str | None = None) -> None:
-        """List open offers, optionally filtered by good."""
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            rows = await market.list_offers(s, info.id, good)
-            lines = [
-                f"`#{o.id}` {o.quantity}× {o.good_name} at {info.fmt(o.unit_price)} ({o.seller_kind} {o.seller_id}){' 🌍' if o.international else ''}"
-                for o in rows
-            ]
-        await reply(ctx, "\n".join(lines) or "There are no offers.")
+        """See what is for sale, and buy or sell with buttons."""
+        await open_page(self.eco, ctx, f"market.{good}" if good else "market")
 
     @market.autocomplete("good")
     async def market_good_autocomplete(
@@ -52,20 +44,14 @@ class MarketBundle(EcoBundle, name="Market"):
         by_sector: dict[str, list[catalog.GoodData]] = {}
         for good in goods.values():
             by_sector.setdefault(good.sector, []).append(good)
-        sections = [
-            "## 🛒 Goods Catalog",
-            "Buy supplies with `market buy OFFER_ID QUANTITY COMPANY_ID`.",
-        ]
+        sections = []
         for sector, items in sorted(by_sector.items()):
             sections.append(f"### {sector.title()}")
             sections.extend(
-                f"• **{good.name}** · `{good.key}` · {good.category} · reference price {good.ref_price}"
+                f"**{good.name}** · usual price {float(good.ref_price):g}"
                 for good in sorted(items, key=lambda item: item.name.casefold())
             )
-        sections.append(
-            "\nList goods for sale with `market sell GOOD QUANTITY UNIT_PRICE COMPANY_ID`."
-        )
-        await reply(ctx, "\n".join(sections))
+        await reply(ctx, "\n".join(sections), title="🛒 Goods", page=MARKET)
 
     @market.duet(
         name="prices",
@@ -75,7 +61,13 @@ class MarketBundle(EcoBundle, name="Market"):
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             table = await stats.price_table(s, info, info.cycle_now())
-        await reply(ctx, "\n".join(f"`{k}` {info.fmt(v)}" for k, v in table.items()))
+            goods = await catalog.get_goods(s)
+        await reply(
+            ctx,
+            "\n".join(f"**{goods[k].name}** · {info.fmt(v)}" for k, v in table.items()),
+            title="🏷️ Prices",
+            page=MARKET,
+        )
 
     @market.duet(name="stock", description="View your personal inventory")
     async def stock(self, ctx: Context) -> None:
@@ -84,12 +76,15 @@ class MarketBundle(EcoBundle, name="Market"):
             cid, _ = await self.actor(s, info, ctx)
             rows = await inventory.listing(s, "citizen", cid)
         await reply(
-            ctx, ", ".join(f"{q}× {n}" for _, n, q in rows) or "Inventory is empty."
+            ctx,
+            "\n".join(f"{q:,} × {n}" for _, n, q in rows) or "You have no goods.",
+            title="📦 Your goods",
+            page=MARKET,
         )
 
     @market.duet(
         name="sell",
-        description="List an offer (company_id=0: personal; export=True: available to other countries)",
+        description="List an offer from your goods or a company",
     )
     async def sell(
         self,
@@ -103,7 +98,7 @@ class MarketBundle(EcoBundle, name="Market"):
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             kind, oid, acc, label = await self.acting_party(s, info, ctx, company_id)
-            offer = await market.create_offer(
+            await market.create_offer(
                 s,
                 info,
                 await self.eco.rules(s, info),
@@ -118,7 +113,8 @@ class MarketBundle(EcoBundle, name="Market"):
             )
         await reply(
             ctx,
-            f"🏷️ Offer `#{offer}` listed ({label}){' and made available to other countries' if export else ''}. The stock is held in escrow.",
+            f"🏷️ {quantity:,} units are for sale by {label}{', also in other countries' if export else ''}. They are set aside until they sell.",
+            page=MARKET,
         )
 
     @sell.autocomplete("good")
@@ -127,9 +123,7 @@ class MarketBundle(EcoBundle, name="Market"):
     ) -> list[Choice]:
         return await self.catalog_choices(interaction, current, "goods")
 
-    @market.duet(
-        name="buy", description="Buy a domestic offer (company_id=0: as an individual)"
-    )
+    @market.duet(name="buy", description="Buy an offer, for you or for a company")
     async def buy(
         self, ctx: Context, offer_id: int, quantity: int, company_id: int = 0
     ) -> None:
@@ -146,8 +140,8 @@ class MarketBundle(EcoBundle, name="Market"):
                 key=self.eco.key(ctx, "buy"),
                 actor_id=ctx.author.id,
             )
-            msg = f"🛒 Bought {r.quantity}× {r.good_name} for {info.fmt(r.amount)}.\n{r.explanation}"
-        await reply(ctx, msg)
+            msg = f"🛒 Bought {r.quantity}× {r.good_name} for {info.fmt(r.amount)}.{taxes(r.explanation)}"
+        await reply(ctx, msg, page=MARKET)
 
     @market.duet(
         name="cancel", description="Cancel one of your offers and recover the stock"
@@ -158,21 +152,15 @@ class MarketBundle(EcoBundle, name="Market"):
             kind, oid, _, _ = await self.acting_party(s, info, ctx, company_id)
             back = await market.cancel_offer(s, offer_id, kind, oid)
         await reply(
-            ctx, f"✅ Offer cancelled; {back} units returned to your inventory."
+            ctx, f"✅ Offer cancelled. You got {back:,} units back.", page=MARKET
         )
 
     # ---- trade interdomestic
     @group("trade", "Cross-server trade", fallback="offers")
+    @private
     async def trade(self, ctx: Context) -> None:
-        """List exportable offers from other countries, with prices converted to your reference currency."""
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            rows = await trade.list_foreign_offers(s, info)
-            lines = [
-                f"`#{i}` {q}× {n} at ≈{info.fmt(p)} — {origin}"
-                for i, _, n, q, p, origin in rows
-            ]
-        await reply(ctx, "\n".join(lines) or "There are no cross-server offers.")
+        """See goods from other countries, with prices in your currency."""
+        await open_page(self.eco, ctx, "imports")
 
     @trade.duet(
         name="buy",
@@ -197,7 +185,7 @@ class MarketBundle(EcoBundle, name="Market"):
                 key=self.eco.key(ctx, "imp"),
                 actor_id=ctx.author.id,
             )
-            msg = f"🚢 Imported {r.quantity}× {r.good_name}; paid {info.fmt(r.amount)} plus duties and logistics.\n{r.explanation}"
+            msg = f"🚢 Imported {r.quantity}× {r.good_name}; paid {info.fmt(r.amount)} plus duties and logistics.{taxes(r.explanation)}"
         await reply(ctx, msg)
 
     async def _company_id_autocomplete(
@@ -208,6 +196,43 @@ class MarketBundle(EcoBundle, name="Market"):
     for _command in (sell, buy, cancel, trade_buy):
         _command.autocomplete("company_id")(_company_id_autocomplete)
     del _command
+
+    @quiet
+    async def _offer_autocomplete(
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        async with self.eco.session(interaction) as s:
+            info = await self.eco.country(s, interaction)
+            offers = await market.list_offers(s, info.id, limit=100)
+        return matching_id_choices(
+            current,
+            (
+                (
+                    f"{offer.good_name} · {offer.quantity:,} at {info.fmt(offer.unit_price)} (#{offer.id})",
+                    offer.id,
+                )
+                for offer in offers
+            ),
+        )
+
+    buy.autocomplete("offer_id")(_offer_autocomplete)
+    cancel.autocomplete("offer_id")(_offer_autocomplete)
+
+    @trade_buy.autocomplete("offer_id")
+    @quiet
+    async def foreign_offer_autocomplete(
+        self, interaction: rcrd.Interaction, current: str
+    ) -> list[Choice]:
+        async with self.eco.session(interaction) as s:
+            info = await self.eco.country(s, interaction)
+            rows = await trade.list_foreign_offers(s, info, 25)
+        return matching_id_choices(
+            current,
+            (
+                (f"{name} · {quantity:,} at ≈{info.fmt(price)} · {origin}", offer_id)
+                for offer_id, _, name, quantity, price, origin in rows
+            ),
+        )
 
     @trade.group("rate", "Reference value of your currency")
     async def rate_group(self, ctx: Context) -> None:
