@@ -52,6 +52,10 @@ lint = [
     "ruff==0.17.7",
     "ty==1.4.0",
 ]
+default-modules-deps = [
+    "msgspec>=0.18.0,<1",
+    "antlr4-python3-runtime>=4.13.2,<5",
+]
 
 [tool.ty.src]
 exclude = ["PikiBot/Modules/Automations/skrix/parser/generated"]

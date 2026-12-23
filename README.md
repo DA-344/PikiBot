@@ -47,6 +47,7 @@ To run the bot from its source code, copy `.env.example` to `.env`, fill it in a
 [`main.py`](main.py):
 
 ```sh
+uv sync --group default-modules-deps  # with the dependencies of the default modules
 uv run db-upgrade
 uv run python main.py
 ```
