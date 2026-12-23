@@ -43,6 +43,14 @@ code than the ones expressly specified in [PikiBot's License](./LICENSE.md).
 
 > **PyPI installation for developers not yet available**
 
+To run the bot from its source code, copy `.env.example` to `.env`, fill it in and use the example entrypoint,
+[`main.py`](main.py):
+
+```sh
+uv run db-upgrade
+uv run python main.py
+```
+
 ## Logs
 
 `bot.run()` and `bot.start()` show the logs in the terminal with colors. Pass `log_level=logging.DEBUG` to see more, or
