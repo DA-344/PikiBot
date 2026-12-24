@@ -25,7 +25,7 @@ MARKET = ("market", "Open market")
 class MarketBundle(EcoBundle, name="Market"):
     """Domestic market and cross-server trade."""
 
-    @group("market", "Domestic market", fallback="offers")
+    @group("market", "Buy and sell in the country", fallback="offers")
     @private
     async def market(self, ctx: Context, good: str | None = None) -> None:
         """See what is for sale, and buy or sell with buttons."""
@@ -155,8 +155,8 @@ class MarketBundle(EcoBundle, name="Market"):
             ctx, f"✅ Offer cancelled. You got {back:,} units back.", page=MARKET
         )
 
-    # ---- trade interdomestic
-    @group("trade", "Cross-server trade", fallback="offers")
+    # ---- trade with other countries
+    @group("trade", "Trade with other countries", fallback="offers")
     @private
     async def trade(self, ctx: Context) -> None:
         """See goods from other countries, with prices in your currency."""
@@ -234,18 +234,9 @@ class MarketBundle(EcoBundle, name="Market"):
             ),
         )
 
-    @trade.group("rate", "Reference value of your currency")
-    async def rate_group(self, ctx: Context) -> None:
-        await reply(
-            ctx,
-            "Use `trade rate show` to view reference rates or `trade rate set` to update yours.",
-        )
-
-    @rate_group.duet(
-        name="show",
-        description="Reference value of your currency against other countries",
-    )
+    @group("rate", "Reference value of the currency", fallback="show")
     async def rate(self, ctx: Context) -> None:
+        """What your currency is worth in the other countries."""
         from sqlalchemy import select
 
         from ..core.models import Country
@@ -270,8 +261,8 @@ class MarketBundle(EcoBundle, name="Market"):
                 )
         await reply(ctx, "\n".join(lines) or "There are no other currencies.")
 
-    @rate_group.duet(
-        name="set", description="Set the reference value of your currency (government)"
+    @rate.duet(
+        name="set", description="Set the reference value of the currency (leader)"
     )
     async def set_rate(self, ctx: Context, value: str) -> None:
         try:
@@ -286,7 +277,7 @@ class MarketBundle(EcoBundle, name="Market"):
 
     @trade.duet(
         name="deposit",
-        description="Add Treasury liquidity to the clearing house (government)",
+        description="Add money from the treasury to pay for exports (leader)",
     )
     async def deposit(self, ctx: Context, amount: str) -> None:
         async with self.eco.session(ctx) as s:
@@ -303,7 +294,7 @@ class MarketBundle(EcoBundle, name="Market"):
 
     @trade.duet(
         name="embargo",
-        description="Embargo another country by server ID; use `0` to clear the list",
+        description="Embargo another country by server ID, or 0 to end them all (leader)",
     )
     async def embargo(self, ctx: Context, guild_id: int) -> None:
         from ..core.rules import parse_rule

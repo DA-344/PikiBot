@@ -29,37 +29,61 @@ class EconomyGuide:
             "📖 Getting started",
             "Open the menu with `eco menu`. Everything can be done with its buttons, and **What to do next** always suggests a good step.\n\n"
             "Every server is a country with its own money. You start with nothing: get a job, or start a company.\n\n"
-            "Money and limits are counted by **day**. The menu shows when the day ends.",
+            "Money and limits are counted by **day**. The menu shows when the day ends.\n\n"
+            "-# `eco menu` · `eco join` · `eco balance` · `eco pay` · `eco history`",
         ),
         (
             "🛠️ Jobs",
             "Go to **Jobs**, press **Find a job** and apply. Then press **Work a shift**.\n\n"
-            "A shift takes some time, so wait until it ends to start another one. You are paid when the day ends, but only if you finished every shift.",
+            "A shift takes some time, so wait until it ends to start another one. You are paid when the day ends, but only if you finished every shift.\n\n"
+            "-# `eco job list` · `eco job take` · `eco job work` · `eco job quit`",
         ),
         (
             "🏭 Companies",
             "Go to **Companies** and press **Start a company**. Choose what it produces and who owns it.\n\n"
             "• **Produce** makes goods. Some need supplies, which you can buy in the market for the company.\n"
             "• **Hire** posts a job. Every worker raises how much you can produce.\n"
-            "• **Add money** pays for supplies and wages. Wages are paid automatically when the day ends.",
+            "• **Add money** pays for supplies and wages. Wages are paid automatically when the day ends.\n\n"
+            "-# `eco company create` · `eco company recipes` · `eco company produce` · `eco company dividend` · `eco shares list`",
         ),
         (
             "🛒 Market",
             "Press **Buy** next to an offer, or **Sell goods** to offer yours. Goods that you sell are set aside until somebody buys them. "
             "Press **Take back** to cancel.\n\n"
-            "**Other countries** has goods from other servers. The leader has to add money with `trade deposit` before the country can be paid for its exports.",
+            "**Other countries** has goods from other servers. The leader has to add money with `eco trade deposit` before the country can be paid for its exports.\n\n"
+            "-# `eco market offers` · `eco market sell` · `eco market stock` · `eco trade offers` · `eco rate show`",
         ),
         (
             "🏛️ Country",
             "The leader manages the treasury, the rules and the public companies. Go to **Country** to see them, and to vote.\n\n"
             "**For the first leader:** the treasury of a new country has **{starting_funds}**. Start a *public* company, open it, choose **Fund from the treasury** in its menu, and hire people. "
             "That is how money reaches the citizens.\n\n"
-            "Taxes and other policies are created with `gov policies wizard`.",
+            "Taxes and other policies are created with `eco policies wizard`.\n\n"
+            "-# `eco info` · `eco decrees list` · `eco elections status` · `eco proposals list` · `eco sectors list` · `eco projects list`",
         ),
         (
             "🏦 Loans",
-            "Loans are for the country, not for citizens or companies. `bank` shows how much it can borrow, which depends on its recent tax revenue and on the reserves of the bank.\n\n"
-            "Use `bank loan` to see the terms before accepting. The treasury makes the payments, and missed payments block new loans.",
+            "Loans are for the country, not for citizens or companies. `eco bank status` shows how much it can borrow, which depends on its recent tax revenue and on the reserves of the bank.\n\n"
+            "Use `eco bank loan` to see the terms before accepting. The treasury makes the payments, and missed payments block new loans.\n\n"
+            "-# `eco bank status` · `eco bank loan` · `eco bank loans` · `eco bank repay`",
+        ),
+        (
+            "⌨️ Commands",
+            "The buttons of the menu do almost everything, but there is a command for everything too. All of them start with `eco`, followed by what they are about:\n\n"
+            "**For you**\n"
+            "• `eco job`: find a job and work.\n"
+            "• `eco company`: your companies, with their money and production.\n"
+            "• `eco shares`: who owns every company.\n"
+            "• `eco market`: buy and sell in the country.\n"
+            "• `eco trade`: goods from other countries.\n\n"
+            "**For the country**\n"
+            "• `eco elections` and `eco proposals`: vote.\n"
+            "• `eco decrees` and `eco policies`: rules and taxes.\n"
+            "• `eco sectors` and `eco projects`: development.\n"
+            "• `eco bank`: loans.\n"
+            "• `eco rate`: the value of the currency.\n\n"
+            "**For administrators**\n"
+            "• `eco admin`: found the country, choose its leader and issue money.",
         ),
     )
 

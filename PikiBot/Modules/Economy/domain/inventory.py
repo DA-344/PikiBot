@@ -34,7 +34,7 @@ async def good_row(session: AsyncSession, key: str) -> tuple[int, str, str, str,
     ).first()
     if row is None:
         raise NotFound(
-            f"The good `{key}` does not exist. Check the catalogue with `market goods`."
+            f"The good `{key}` does not exist. Check the catalogue with `eco market goods`."
         )
     return tuple(row)
 

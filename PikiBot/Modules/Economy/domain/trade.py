@@ -230,7 +230,7 @@ async def buy_foreign(
     if offer is None or OfferStatus(offer[5]) is not OfferStatus.OPEN or not offer[6]:
         raise NotFound("Cross-server offer not found or already closed.")
     if offer[0] == buyer.id:
-        raise InvalidInput("This is a domestic offer; use `market buy`.")
+        raise InvalidInput("This is a domestic offer; use `eco market buy`.")
     seller = await load_country(session, country_id=offer[0])
     seller_rules = await load_rules(session, seller.id)
     check_enabled(buyer_rules, seller.guild_id)

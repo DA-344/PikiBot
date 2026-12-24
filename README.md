@@ -60,6 +60,29 @@ uv run python main.py
 Colors are not used when the output is not a terminal, such as a file. Set the `NO_COLOR` environment variable to disable
 them, or `FORCE_COLOR` to always use them, for example in Docker.
 
+## Commands
+
+Every module has its commands in one group, such as `/eco` or `/giveaway`. After installing the bot, and when they
+change, register them on Discord with the `tinker sync` command.
+
+`/help` shows a collapsible for every module and plugin with the commands inside, and `/help eco job` explains a group or
+a command. It is a `PikiCollapsibleHelpCommand`, which can be configured, or replaced by any other `PikiHelpCommand`:
+
+```py
+bot = PikiBot(help_command=PikiCollapsibleHelpCommand(color=0x5865F2, slash=False), ...)
+```
+
+A big group can be written in several bundles. `PikiGroup.include` moves the commands of the others into it:
+
+```py
+country, business = Country(), Business()
+country.eco.include(business)  # /eco company create
+for bundle in (country, business):
+    bot.add(bundle)
+```
+
+Discord allows 25 commands and groups inside of each group, and two levels of them.
+
 ## Database migrations
 
 The connection is read from `DATABASE_URI` in the `.env` file. If it contains `{password}`, it is replaced

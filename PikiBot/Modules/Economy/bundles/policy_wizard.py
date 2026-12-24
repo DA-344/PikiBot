@@ -170,7 +170,7 @@ class PolicyWizard(EcoBundle):
         self, interaction: rcrd.Interaction, _select_menu: rcrd.StringSelect
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/gov policies wizard`."
+            interaction, "Open your own wizard with `/eco policies wizard`."
         )
         if data is None:
             return
@@ -196,7 +196,7 @@ class PolicyWizard(EcoBundle):
         self, interaction: rcrd.Interaction, _select_menu: rcrd.StringSelect
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/gov policies wizard`."
+            interaction, "Open your own wizard with `/eco policies wizard`."
         )
         if data is None:
             return
@@ -225,7 +225,7 @@ class PolicyWizard(EcoBundle):
         extra: str | None,
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/gov policies wizard`."
+            interaction, "Open your own wizard with `/eco policies wizard`."
         )
         if data is None or interaction.guild_id != data["guild_id"]:
             return
@@ -311,7 +311,7 @@ class PolicyWizard(EcoBundle):
             or interaction.guild_id != data["guild_id"]
         ):
             await interaction.respond(
-                "Open your own wizard with `/gov policies wizard`.", ephemeral=True
+                "Open your own wizard with `/eco policies wizard`.", ephemeral=True
             )
             return
         del self._pending_policies[token]
@@ -336,7 +336,7 @@ class PolicyWizard(EcoBundle):
                         definition=data["definition"],
                         author_id=interaction.author.id,
                     )
-                text = f"\u2705 Policy `#{policy_id}` \u201c{data['name']}\u201d created and enabled. Change its priority with `gov policies edit`."
+                text = f"\u2705 Policy `#{policy_id}` \u201c{data['name']}\u201d created and enabled. Change its priority with `eco policies edit`."
             except EconomyError as exc:
                 text = f"❌ {exc}"
             except Exception as exc:

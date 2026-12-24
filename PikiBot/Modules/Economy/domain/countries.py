@@ -116,7 +116,7 @@ async def load_country(
     row = (await session.execute(stmt)).first()
     if row is None:
         raise NoEconomy(
-            "This server has no economy yet. An administrator can set it up with `eco menu`."
+            "This server has no economy yet. An administrator can set it up with `eco menu` or `eco admin found`."
         )
     treasury = await Ledger.find_account(session, AccountKind.TREASURY, row[0], row[6])
     assert treasury is not None

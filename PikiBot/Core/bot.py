@@ -27,7 +27,7 @@ from .context import Context
 from .database import Database
 from .events import direct_url
 from .extension import Extension, ExtensionInfo
-from .help import PikiDefaultHelpCommand, PikiHelpCommand
+from .help import PikiCollapsibleHelpCommand, PikiHelpCommand
 from .i18n import CommandTranslator, TranslationContext, Translator
 from .logs import setup_logging
 
@@ -133,7 +133,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     Notes
     -----
     Unless ``help_command`` is supplied, the bot installs a
-    :class:`PikiDefaultHelpCommand`. When ``use_db`` is true, ``engine`` must be
+    :class:`PikiCollapsibleHelpCommand`. When ``use_db`` is true, ``engine`` must be
     supplied before :meth:`setup_hook` runs.
     """
 
@@ -209,7 +209,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
 
         self._help_command: PikiHelpCommand | None = None
         self.help_command = (
-            PikiDefaultHelpCommand() if help_command is MISSING else help_command
+            PikiCollapsibleHelpCommand() if help_command is MISSING else help_command
         )
 
         self.event(self.on_setup)

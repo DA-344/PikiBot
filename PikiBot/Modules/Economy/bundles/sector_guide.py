@@ -130,16 +130,16 @@ class SectorGuide:
         ]
 
         if available:
-            unlock_text = "This sector is open. The government can give a company permission to use it with `gov sectors license`."
+            unlock_text = "This sector is open. The government can give a company permission to use it with `eco sectors license`."
         elif any(key not in self.unlocked for key in sector.requires):
             missing = ", ".join(
                 self.sectors[key].name
                 for key in sector.requires
                 if key not in self.unlocked
             )
-            unlock_text = f"First open: **{missing}**. Then unlock this sector with `gov sectors unlock`."
+            unlock_text = f"First open: **{missing}**. Then unlock this sector with `eco sectors unlock`."
         else:
-            unlock_text = f"The government can unlock it with `gov sectors unlock`. The country has **{self.points}** points; this costs **{sector.cost_points}**."
+            unlock_text = f"The government can unlock it with `eco sectors unlock`. The country has **{self.points}** points; this costs **{sector.cost_points}**."
 
         detail = (
             f"## {sector.name}\n**{status}** · {'Starter sector' if sector.starter else f'{sector.cost_points} development points'}\n\n"
@@ -156,7 +156,9 @@ class SectorGuide:
                 rcrd.Separator(),
                 rcrd.TextDisplay(detail[:3500]),
                 rcrd.Separator(),
-                rcrd.TextDisplay(f"Sector {index + 1} of {len(keys)} · `/gov sectors`"),
+                rcrd.TextDisplay(
+                    f"Sector {index + 1} of {len(keys)} · `/eco sectors list`"
+                ),
             ],
             accent_color=ACCENT_COLOR,
         )
@@ -212,13 +214,13 @@ class SectorControls(rcrd.Bundle):
         self, interaction: rcrd.Interaction, action: str
     ) -> None:
         data = await component_state(
-            interaction, "Open your own sector guide with `/gov sectors`."
+            interaction, "Open your own sector guide with `/eco sectors list`."
         )
         if data is None:
             return
         if action == "close":
             components = economy_card(
-                "Sector guide closed. Open it again with `/gov sectors`."
+                "Sector guide closed. Open it again with `/eco sectors list`."
             )
         else:
             guide = SectorGuide.from_state(data)

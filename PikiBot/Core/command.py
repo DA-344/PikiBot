@@ -21,7 +21,7 @@ from rcrd import commands
 from rcrd.commands.prefixed import split_word
 
 if TYPE_CHECKING:
-    from .bot import PikiBot  # noqa: F401
+    from .bot import PikiBot
     from .context import Context
     from .i18n import CommandTranslator, TranslationContext
 
@@ -366,7 +366,8 @@ class PikiGroup(LocalizableMixin, commands.Group, description="..."):
         The other names that can be used with a prefix.
     fallback: :class:`str` | :data:`None`
         Subcommand name used to invoke the callback as a slash command, because Discord does not
-        allow using a group by itself. If omitted, the callback can only be used with a prefix.
+        allow using a group by itself. Its description is the docstring of the callback, or the one
+        of the group. If omitted, the callback can only be used with a prefix.
     **options: :data:`Any`
         The options of :class:`LocalizableMixin` and :class:`rcrd.commands.Group`.
     """
@@ -400,6 +401,8 @@ class PikiGroup(LocalizableMixin, commands.Group, description="..."):
             "localize": self._localize,
         }
         if self.fallback is not None:
+            if inspect.getdoc(callback):
+                options["description"] = None  # the docstring says what it does
             node = self.duet_cls(callback, name=self.fallback, **options)
             self.add(node)
         else:
@@ -471,6 +474,47 @@ class PikiGroup(LocalizableMixin, commands.Group, description="..."):
         self.add(node)
         return node
 
+    def include(self, *bundles: rcrd.Bundle) -> None:
+        """Move the commands and groups of other bundles into this group.
+
+        This makes it possible to write a big group in several bundles::
+
+            class Business(PikiBundle):
+                @group("company", "Companies of the country", fallback="list")
+                async def company(self, ctx: Context) -> None: ...
+
+            country = Country()  # has the eco group
+            business = Business()
+            country.eco.include(business)  # /eco company list
+            bot.add(country)
+            bot.add(business)
+
+        The commands keep using the checks, hooks and error handler of their own bundle. The bundles
+        are still added to the bot because of their listeners and context menus, which are not moved.
+        Discord only reads the permissions and contexts of the outermost group.
+
+        Parameters
+        ----------
+        *bundles: :class:`rcrd.Bundle`
+            The bundles, which have not been added to the bot yet.
+
+        Raises
+        ------
+        ValueError
+            A name is already used, the groups are nested too deeply, or there are more than 25
+            commands, which is the limit of Discord.
+        """
+        for bundle in bundles:
+            kept: list[Any] = []
+            for item in bundle:
+                if isinstance(
+                    item, (commands.Command, commands.Group, commands.PrefixCommand)
+                ):
+                    self.add(item)
+                else:
+                    kept.append(item)
+            bundle._bundle_items = kept
+
 
 PikiGroup.group_cls = PikiGroup
 
@@ -532,6 +576,24 @@ def group(
     return cls(name, description, **options)
 
 
+def _registered_paths(
+    command: rcrd.ApplicationCommand,
+) -> Generator[tuple[str, int]]:
+    """Yield the names that can be mentioned, which are the ones of the subcommands if there are any."""
+    kinds = rcrd.ApplicationCommandOptionType
+    pending = [(command.name, command.options)]
+    while pending:
+        path, options = pending.pop()
+        nested = [
+            (f"{path} {option.name}", option.options)
+            for option in options
+            if option.kind in (kinds.SUB_COMMAND, kinds.SUB_COMMAND_GROUP)
+        ]
+        pending += nested
+        if not nested:
+            yield path, command.id
+
+
 class PikiCommandTree(commands.CommandTree["PikiBot"]):
     """Command tree that creates PikiBot command classes and finds translated text commands."""
 
@@ -544,6 +606,10 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
     translator: CommandTranslator | None = None
     """The translator used to localize the commands registered on Discord."""
 
+    def __init__(self, client: PikiBot | None = None) -> None:
+        super().__init__(client)
+        self._registered: dict[int | None, dict[str, int]] = {}
+
     async def sync(
         self, http: rcrd.Http, *, guild: rcrd.SnowflakeLike | None = None
     ) -> list[rcrd.ApplicationCommand]:
@@ -551,7 +617,42 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
         if self.translator is not None:
             for node in self.walk():
                 self.translator.localize(node)
-        return await super().sync(http, guild=guild)
+        try:
+            return await super().sync(http, guild=guild)
+        finally:
+            self._registered.clear()
+
+    async def fetch_ids(self, guild_id: int | None = None) -> dict[str, int]:
+        """Return the IDs of the slash commands registered on Discord, mapped by their full name.
+
+        They are used to mention the commands, like ``</eco menu:ID>``. They are only fetched the
+        first time after registering the commands.
+
+        Parameters
+        ----------
+        guild_id: :class:`int` | :data:`None`
+            The guild whose own commands are included, if it has any.
+
+        Raises
+        ------
+        HTTPException
+            Fetching the commands failed.
+        """
+        scopes: list[int | None] = [None]
+        if guild_id is not None and self._scope(guild_id):
+            scopes.append(guild_id)
+        ids: dict[str, int] = {}
+        for scope in scopes:
+            if scope not in self._registered:
+                registered = await self.client.http.fetch_commands(guild_id=scope)
+                self._registered[scope] = {
+                    path: command_id
+                    for command in registered
+                    if command.kind == rcrd.ApplicationCommandType.CHAT_INPUT
+                    for path, command_id in _registered_paths(command)
+                }
+            ids |= self._registered[scope]
+        return ids
 
     @staticmethod
     def _matching(candidates: Iterable[Any], name: str) -> list[Any]:

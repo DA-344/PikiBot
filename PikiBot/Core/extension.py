@@ -276,6 +276,10 @@ class Extension:
     def _package(self) -> str:
         return f"PikiBot.{self._parent}.{self._ext_path}"
 
+    def contains(self, module: str, /) -> bool:
+        """Whether a Python module, such as the ``__module__`` of a class, is part of the extension."""
+        return f"{module}.".startswith(f"{self._package}.")
+
     def is_default(self) -> bool:
         """Whether the extension is a default module."""
         return self._is_default
@@ -346,7 +350,7 @@ class Extension:
         self._resolved_name = None
         Database.forget_models(self._package)
         for name in list(sys.modules):
-            if f"{name}.".startswith(f"{self._package}."):
+            if self.contains(name):
                 del sys.modules[name]
         # Files that were just created may not be found otherwise.
         importlib.invalidate_caches()

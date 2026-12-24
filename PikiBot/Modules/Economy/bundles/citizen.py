@@ -6,7 +6,6 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
-import msgspec
 import rcrd
 from rcrd.commands import Choice
 from sqlalchemy import select
@@ -16,7 +15,6 @@ from PikiBot.API import Context, Database, group
 from ..core.enums import LedgerEntryKind
 from ..core.errors import InvalidInput
 from ..core.ledger import Ledger, Leg
-from ..core.models import FraudFlag
 from ..domain import countries, stats
 from .base import EcoBundle, matching_choices, private, reply
 from .guide import GuideControls, open_guide
@@ -53,42 +51,7 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
     async def info(self, ctx: Context) -> None:
         await open_page(self.eco, ctx, "country")
 
-    @eco_group.duet(name="found", description="Found this server's economy (admin)")
-    async def found(
-        self,
-        ctx: Context,
-        name: str,
-        code: str,
-        symbol: str,
-        decimals: int = 2,
-        cycle_hours: int = 24,
-        currency_name: str | None = None,
-    ) -> None:
-        """Found the country: set its name, currency code (e.g. PKB), symbol, decimal places, and immutable cycle length in hours."""
-        await self.eco.require_admin(ctx)
-        if ctx.guild_id is None:
-            raise InvalidInput("This command can only be used in a server.")
-        code = code.upper()
-        async with self.eco.session(ctx) as s:
-            info = await countries.found_country(
-                s,
-                self.eco.settings,
-                guild_id=ctx.guild_id,
-                name=name,
-                code=code,
-                symbol=symbol,
-                decimals=decimals,
-                currency_name=currency_name or code,
-                cycle_hours=cycle_hours,
-            )
-            msg = (
-                f"✅ **{info.name}** is ready with {info.code} ({info.symbol}) and a {cycle_hours}-hour cycle.\n"
-                f"The treasury starts with {info.fmt(self.eco.settings.starting_treasury_major * 10**info.decimals)}. "
-                "Open the menu to join and to choose a leader."
-            )
-        await reply(ctx, msg)
-
-    @eco_group.duet(name="join", description="Register (or rejoin) as a citizen")
+    @eco_group.duet(name="join", description="Become a citizen of this country")
     async def join(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -102,7 +65,7 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
 
     @eco_group.duet(
         name="guide",
-        description="Interactive handbook: citizens, jobs, companies, and trade",
+        description="Learn how to play: jobs, companies, market and country",
     )
     @private
     async def guide(self, ctx: Context) -> None:
@@ -141,43 +104,6 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             )
             msg = f"✅ Sent {info.fmt(value)} to {member.display_name}."
         await reply(ctx, msg)
-
-    @eco_group.duet(
-        name="mint",
-        description="Issue money to the treasury (admin; limited per cycle)",
-    )
-    async def mint(self, ctx: Context, amount: str, reason: str = "issuance") -> None:
-        await self.eco.require_admin(ctx)
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            value = info.parse(amount)
-            await countries.mint(
-                s,
-                self.eco.settings,
-                info,
-                amount=value,
-                actor_id=ctx.author.id,
-                reason=reason,
-                unlimited=await self.bot.is_owner(ctx.author),
-                key=self.eco.key(ctx, "mint"),
-            )
-            msg = f"🏦 Issued {info.fmt(value)} to the treasury. Reason: {reason}"
-        await reply(ctx, msg)
-
-    @eco_group.duet(
-        name="audit", description="Reconcile account balances with the ledger (admin)"
-    )
-    async def audit(self, ctx: Context) -> None:
-        await self.eco.require_admin(ctx)
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            problems = await Ledger.reconcile(s, info.currency_id)
-        await reply(
-            ctx,
-            "✅ Ledger is balanced."
-            if not problems
-            else "⚠️ Discrepancies:\n" + "\n".join(problems[:15]),
-        )
 
     @eco_group.duet(
         name="stats", description="Show indicators for the last closed cycle"
@@ -221,45 +147,4 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
         return matching_choices(
             current,
             ((f"{key}: {value[0]}", key) for key, value in stats.RANKINGS.items()),
-        )
-
-    @eco_group.duet(
-        name="diagnostics",
-        description="Wealth inequality, concentration, and money velocity (admin)",
-    )
-    async def diagnostics(self, ctx: Context) -> None:
-        await self.eco.require_admin(ctx)
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            d = await stats.diagnostics(s, info)
-        await reply(
-            ctx,
-            f"🩺 Citizens: {d['citizens']} · Gini: {d['gini']} · Top 10% own {d['top10_share'] * 100:.1f}% · money velocity: {d['money_velocity']} · supply: {info.fmt(d['supply'])}",
-        )
-
-    @eco_group.duet(
-        name="flags", description="Unreviewed flags for possible abuse (admin)"
-    )
-    async def flags(self, ctx: Context, limit: int = 10) -> None:
-        await self.eco.require_admin(ctx)
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            rows = (
-                await s.execute(
-                    select(
-                        FraudFlag.id, FraudFlag.cycle, FraudFlag.kind, FraudFlag.detail
-                    )
-                    .where(
-                        FraudFlag.country_id == info.id, FraudFlag.reviewed.is_(False)
-                    )
-                    .order_by(FraudFlag.id.desc())
-                    .limit(min(limit, 20))
-                )
-            ).all()
-        await reply(
-            ctx,
-            "\n".join(
-                f"`#{i}` cycle {c} {k}: {msgspec.to_builtins(d)}" for i, c, k, d in rows
-            )
-            or "No unreviewed flags.",
         )

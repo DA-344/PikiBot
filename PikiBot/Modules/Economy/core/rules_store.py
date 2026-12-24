@@ -87,7 +87,7 @@ async def _def_id(session: AsyncSession, key: str) -> int:
         await session.execute(select(RuleDef.id).where(RuleDef.key == key))
     ).scalar_one_or_none()
     if rid is None:
-        raise NotFound("Unknown decree. Use `gov decrees` to see the list.")
+        raise NotFound("Unknown decree. Use `eco decrees list` to see the list.")
     return rid
 
 

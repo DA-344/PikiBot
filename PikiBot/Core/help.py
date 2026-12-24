@@ -7,24 +7,30 @@ PikiBot Noncommercial License 1.1.0
 from __future__ import annotations
 
 import copy
+import difflib
 import itertools
+import re
 import unicodedata
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from inspect import isawaitable
 from typing import TYPE_CHECKING, Any, Self, override
 
 import rcrd
 from rcrd import commands
+from rcrd.commands.options import shorten
 
 from .bundle import PikiBundle
-from .command import LocalizableMixin, PikiPrefixCommand
+from .command import LocalizableMixin, PikiDuet, PikiPrefixCommand, _GroupCallback
 from .context import Context
 
 if TYPE_CHECKING:
     from .bot import PikiBot
+    from .extension import Extension
 
 __all__ = (
     "Paginator",
+    "PikiCollapsibleHelpCommand",
     "PikiDefaultHelpCommand",
     "PikiHelpCommand",
     "PikiMinimalHelpCommand",
@@ -131,9 +137,10 @@ class PikiHelpCommand:
     show_hidden: :class:`bool`
         Whether to show hidden commands.
     verify_checks: :class:`bool`
-        Whether to only show the commands whose checks pass.
+        Whether to only show the commands whose checks pass, and the ones that the default
+        permissions let the user use.
     command_attrs: :class:`Mapping`[:class:`str`, :data:`Any`] | :data:`None`
-        Options of the help :class:`PikiPrefixCommand`, such as ``name`` and ``aliases``.
+        Options of the command itself, such as ``name`` and ``aliases``.
 
     Attributes
     ----------
@@ -151,6 +158,8 @@ class PikiHelpCommand:
 
     context: Context
     prefix: str
+    command_cls: type[PikiPrefixCommand | PikiDuet] = PikiPrefixCommand
+    """Class of the command, which decides if it can be used with a prefix or also as a slash command."""
 
     def __init__(
         self,
@@ -164,9 +173,11 @@ class PikiHelpCommand:
         self.command_attrs: dict[str, Any] = {
             "name": "help",
             "description": "Shows this message",
+            "help": "",
             **(command_attrs or {}),
         }
-        self._command: PikiPrefixCommand | None = None
+        self._command: PikiPrefixCommand | PikiDuet | None = None
+        self._permissions: int | None = None
 
     def copy(self) -> Self:
         """Return the copy used by one invocation."""
@@ -181,9 +192,16 @@ class PikiHelpCommand:
         """Add the command to a bot. This is called when it is set as its help command."""
 
         async def help(ctx: Context, command: str | None = None) -> None:
+            """Show the help.
+
+            Parameters
+            ----------
+            command:
+                The name of what you want to know more about
+            """
             await self.copy().command_callback(ctx, command=command)
 
-        self._command = PikiPrefixCommand(help, **self.command_attrs)
+        self._command = self.command_cls(help, **self.command_attrs)
         bot.add(self._command)
 
     def remove_from_bot(self, bot: PikiBot) -> None:
@@ -225,12 +243,14 @@ class PikiHelpCommand:
 
         await self.prepare_help_command(ctx, command)
 
-        if command is None or not command.strip():
+        # People can write the name as they see it, like "!eco menu" or "/eco menu".
+        command = re.sub(r"^</(.+):\d+>$", r"\1", (command or "").strip())
+        command = command.removeprefix(self.prefix).removeprefix("/").strip()
+        if not command:
             return await self.send_bot_help(self.get_bot_mapping())
 
-        bundle = self.get_bundle(command)
-        if bundle is not None:
-            return await self.send_bundle_help(bundle)
+        if await self.send_category_help(command):
+            return None
 
         keys = command.split()
         cmd = await self.get_localized_command(ctx, keys[0])
@@ -253,6 +273,17 @@ class PikiHelpCommand:
 
     async def prepare_help_command(self, ctx: Context, command: str | None, /) -> None:
         """Called before the help is sent. It does nothing by default."""
+
+    async def send_category_help(self, name: str, /) -> bool:
+        """Send the help of the category with a name, and return whether there is one.
+
+        Categories are searched before commands. They are bundles by default.
+        """
+        bundle = self.get_bundle(name)
+        if bundle is None:
+            return False
+        await self.send_bundle_help(bundle)
+        return True
 
     async def send_bot_help(
         self, mapping: Mapping[rcrd.Bundle | None, list[commands.CommandNode]], /
@@ -293,11 +324,48 @@ class PikiHelpCommand:
     def get_bot_mapping(
         self,
     ) -> dict[rcrd.Bundle | None, list[commands.CommandNode]]:
-        """Return the text commands of the bot, grouped by bundle."""
+        """Return the commands of the bot, grouped by bundle."""
         mapping: dict[rcrd.Bundle | None, list[commands.CommandNode]] = {}
         for command in self.get_commands():
             mapping.setdefault(command.bundle, []).append(command)
         return mapping
+
+    def get_extension_mapping(
+        self,
+    ) -> dict[Extension | None, list[commands.CommandNode]]:
+        """Return the commands of the bot, grouped by the module or plugin they come from.
+
+        The ones that do not come from an extension are the last ones, with ``None`` as the key.
+        """
+        extensions = self.context.client.extensions
+        mapping: dict[Extension | None, list[commands.CommandNode]] = {
+            extension: [] for extension in (*extensions, None)
+        }
+        for command in self.get_commands():
+            mapping[self.get_extension(command)].append(command)
+        return {key: found for key, found in mapping.items() if found}
+
+    def get_extension(self, command: commands.CommandNode, /) -> Extension | None:
+        """Return the module or plugin a command comes from."""
+        pending = [command]
+        while pending:
+            node = pending.pop(0)
+            if node.bundle is not None:
+                module = type(node.bundle).__module__
+            else:
+                callback = getattr(_callable_command(node), "callback", None)
+                module = getattr(callback, "__module__", None)
+            if module is not None:
+                extensions = self.context.client.extensions
+                return next((e for e in extensions if e.contains(module)), None)
+            # A group without a callback comes from the same place as its commands.
+            if isinstance(node, commands.Group):
+                pending += node.commands.values()
+        return None
+
+    def is_listed(self, command: commands.CommandNode, /) -> bool:
+        """Whether a type of command is part of the help. Only text commands are by default."""
+        return _is_text_command(command)
 
     def get_commands(
         self,
@@ -305,7 +373,7 @@ class PikiHelpCommand:
         parent: commands.Group | None = None,
         bundle: rcrd.Bundle | None = None,
     ) -> list[commands.CommandNode]:
-        """Return the commands that can be used with a prefix where the help was requested."""
+        """Return the commands that can be used where the help was requested."""
         tree = self.context.client.commands
         found: Iterable[commands.CommandNode] = (
             (*tree, *tree.prefix_commands)
@@ -315,7 +383,7 @@ class PikiHelpCommand:
         return [
             command
             for command in found
-            if _is_text_command(command)
+            if self.is_listed(command)
             and (bundle is None or command.bundle is bundle)
             and (not command.guild_ids or self.context.guild_id in command.guild_ids)
         ]
@@ -334,7 +402,30 @@ class PikiHelpCommand:
                 return bundle
         return None
 
+    async def _has_permissions(self, command: commands.CommandNode) -> bool:
+        """Whether the default permissions of a command, and of its groups, let the user use it."""
+        if self.context.guild_id is None:
+            return True
+        for node in (command, *command.parents):
+            if node.default_member_permissions is None:
+                continue
+            if self._permissions is None:
+                member = self.context.member
+                granted = None if member is None else member.permissions
+                if member is not None and granted is None:
+                    granted = await member.fetch_permissions()
+                self._permissions = int(granted or 0)
+            if self._permissions & int(rcrd.Permissions.ADMINISTRATOR):
+                return True
+            # No permissions means that only administrators can use the command.
+            needed = int(node.default_member_permissions)
+            if needed == 0 or self._permissions & needed != needed:
+                return False
+        return True
+
     async def _can_run(self, command: commands.CommandNode) -> bool:
+        if not await self._has_permissions(command):
+            return False
         node = _callable_command(command)
         source = self.context.message or self.context.interaction
         assert source is not None
@@ -409,7 +500,7 @@ class PikiHelpCommand:
         text = command.translated_help.get(locale, command.help) or ""
         # The description is the first paragraph of the docstring unless it is given.
         summary = " ".join((command.help or "").split("\n\n", 1)[0].split())
-        if summary == command.description:
+        if summary.rstrip(".") == command.description.rstrip("."):
             return text.partition("\n\n")[2].strip()
         return text
 
@@ -912,3 +1003,513 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
 
         if help_text := self._localized_help(command):
             self._add_text(help_text)
+
+
+_MESSAGE_SIZE = 3950
+"""Characters used in a message. Discord allows 4000 in all of its texts."""
+_BLOCK_SIZE = 1800
+_ITEMS_PER_COLLAPSIBLE = 10
+_BUTTON_ID = "pikihelp:"
+
+type _CommandGroup = tuple[commands.Group | None, list[commands.CommandNode]]
+
+
+@dataclass
+class _Section:
+    """An item of a collapsible."""
+
+    label: str
+    description: str
+    texts: Sequence[str]
+    """The content, from the most detailed version to the shortest one."""
+    more_id: str | None = None
+    """ID of the button that shows everything, which is only added to the shorter versions."""
+    level: int = 0
+
+    @property
+    def size(self) -> int:
+        return sum(map(len, (self.label, self.description, self.texts[self.level])))
+
+    def build(self, *, expanded: bool) -> rcrd.CollapsibleItem:
+        parts: list[Any] = [rcrd.TextDisplay(self.texts[self.level])]
+        if self.level and self.more_id is not None:
+            button = rcrd.Button(
+                style=rcrd.ButtonStyle.SECONDARY,
+                label="See every command",
+                custom_id=self.more_id,
+            )
+            parts.append(rcrd.ActionRow([button]))
+        return rcrd.CollapsibleItem(
+            shorten(self.label),
+            parts,
+            description=shorten(self.description) if self.description else None,
+            expanded=expanded or None,
+        )
+
+
+def _fit(sections: Sequence[_Section], size: int) -> None:
+    """Shorten the longest sections until all of them fit in a message, if that is possible."""
+    while sum(section.size for section in sections) > size:
+        shortable = [s for s in sections if s.level < len(s.texts) - 1]
+        if not shortable:
+            return
+        max(shortable, key=lambda section: section.size).level += 1
+
+
+def _pack[T](items: Iterable[T], size: Callable[[T], int], limit: int) -> list[list[T]]:
+    """Split a list in parts that do not exceed a size."""
+    parts: list[list[T]] = []
+    used = limit
+    for item in items:
+        if used + size(item) > limit or not parts:
+            parts.append([])
+            used = 0
+        parts[-1].append(item)
+        used += size(item)
+    return parts
+
+
+class PikiCollapsibleHelpCommand(PikiHelpCommand):
+    """Help output with a collapsible item for every module and plugin, with its commands inside.
+
+    It includes the commands that can only be used as slash commands, and the ones in the menus of
+    messages and users. The ones registered on Discord are shown as links that write the command
+    when they are pressed. If there are too many commands for a message, the ones of the biggest
+    modules are summarized, with a button to see all of them.
+
+    The help of a module, group or command can be requested by its name.
+
+    Parameters
+    ----------
+    slash: :class:`bool`
+        Whether the help can be used as a slash command too. Only its user sees the response then.
+    color: :class:`int` | :data:`None`
+        Color shown next to the help.
+    no_category: :class:`str`
+        Name of the item with the commands that do not come from a module or a plugin.
+    **options: :data:`Any`
+        Options forwarded to :class:`PikiHelpCommand`.
+    """
+
+    def __init__(
+        self,
+        *,
+        slash: bool = True,
+        color: int | None = None,
+        no_category: str = "Other commands",
+        **options: Any,
+    ) -> None:
+        super().__init__(**options)
+        self.command_attrs = {
+            **self.command_attrs,
+            "description": "See everything that the bot can do",
+            **(options.get("command_attrs") or {}),
+        }
+        self.command_cls = PikiDuet if slash else PikiPrefixCommand
+        self.color: int | None = color
+        self.no_category: str = no_category
+        self._listener: Any = None
+        self._ids: Mapping[str, int] = {}
+
+    @override
+    def add_to_bot(self, bot: PikiBot) -> None:
+        super().add_to_bot(bot)
+        command = self._command
+        assert command is not None
+
+        async def show_extension(interaction: rcrd.Interaction, name: str) -> None:
+            context = bot.get_context(interaction, command)
+            await self.copy().command_callback(context, command=name)
+
+        self._listener = rcrd.component_listener(f"{_BUTTON_ID}{{name}}")(
+            show_extension
+        )
+        bot.add(self._listener)
+
+        if isinstance(command, PikiDuet):
+
+            @command.autocomplete("command")
+            async def suggest(interaction: rcrd.Interaction, current: str) -> list[str]:
+                help_command = self.copy()
+                help_command.context = bot.get_context(interaction, command)
+                return await help_command.get_suggestions(current)
+
+    @override
+    def remove_from_bot(self, bot: PikiBot) -> None:
+        super().remove_from_bot(bot)
+        if self._listener is not None:
+            bot.remove(self._listener)
+            self._listener = None
+
+    @override
+    async def prepare_help_command(self, ctx: Context, command: str | None, /) -> None:
+        if ctx.interaction is not None:
+            await ctx.defer(ephemeral=True)
+        try:
+            self._ids = await ctx.client.commands.fetch_ids(ctx.guild_id)
+        except rcrd.HTTPException:
+            self._ids = {}  # the commands are shown without links
+
+    @override
+    def is_listed(self, command: commands.CommandNode, /) -> bool:
+        return True
+
+    # -- searching
+
+    async def _collect(
+        self, nodes: Iterable[commands.CommandNode]
+    ) -> list[_CommandGroup]:
+        """Return the commands that can be shown, separated by the group they belong to."""
+        found = await self.filter_commands(nodes)
+        menus: list[commands.CommandNode] = [
+            node for node in found if isinstance(node, commands.ContextMenu)
+        ]
+        loose = [
+            node
+            for node in found
+            if not isinstance(node, (commands.Group, commands.ContextMenu))
+        ]
+        result: list[_CommandGroup] = [(None, loose)] if loose else []
+        pending = [node for node in found if isinstance(node, commands.Group)]
+        while pending:
+            group = pending.pop(0)
+            children = await self.filter_commands(self.get_commands(parent=group))
+            own = [node for node in children if not isinstance(node, commands.Group)]
+            callback = getattr(group, "callback_command", None)
+            # It is only a shortcut if the group is used with slash commands.
+            if isinstance(callback, _GroupCallback) and not self._is_slash(group):
+                own.insert(0, callback)
+            if own:
+                result.append((group, own))
+            pending[:0] = [n for n in children if isinstance(n, commands.Group)]
+        if menus:
+            result.append((None, menus))
+        return result
+
+    def find_extension(self, name: str, /) -> Extension | None:
+        """Find a loaded module or plugin by its name."""
+        words = name.casefold().split()
+        return next(
+            (
+                extension
+                for extension in self.context.client.extensions
+                if extension.info.name.casefold().split() == words
+            ),
+            None,
+        )
+
+    async def get_suggestions(self, current: str, /) -> list[str]:
+        """Return the modules, groups and commands whose name contains a text."""
+        names: list[str] = []
+        for extension, nodes in self.get_extension_mapping().items():
+            groups = await self._collect(nodes)
+            if groups and extension is not None:
+                names.append(extension.info.name)
+            for group, found in groups:
+                names += [
+                    node.qualified_name
+                    for node in (group, *found)
+                    if node is not None and not isinstance(node, commands.ContextMenu)
+                ]
+        text = current.strip().lstrip("/").casefold()
+        matching = [name for name in dict.fromkeys(names) if text in name.casefold()]
+        # The shorter names are the ones that lead to the others.
+        matching.sort(key=lambda name: (len(name.split()), names.index(name)))
+        return [name for name in matching if len(name) <= 100][:25]
+
+    # -- formatting
+
+    @staticmethod
+    def _is_slash(command: commands.CommandNode) -> bool:
+        if isinstance(command, commands.Group):
+            return any(isinstance(node, commands.Command) for node in command.walk())
+        return isinstance(command, commands.Command)
+
+    def _get_text_prefix(self) -> str:
+        """The prefix of the commands used in messages, even if the help was not used in one."""
+        if self.context.message is not None:
+            return self.prefix
+        prefix: Any = self.context.client.prefix
+        # A callback needs a message to choose the prefix.
+        if prefix is None or callable(prefix):
+            return ""
+        return prefix if isinstance(prefix, str) else next(iter(prefix), "")
+
+    def _get_prefix(self, command: commands.CommandNode) -> str:
+        is_text = _is_text_command(command)
+        if is_text and (self.context.message or not self._is_slash(command)):
+            return self._get_text_prefix()
+        return "/"
+
+    def get_command_reference(self, command: commands.CommandNode, /) -> str:
+        """Return the name of a command, as a link if it can be used by pressing it."""
+        if isinstance(command, commands.ContextMenu):
+            return f"**{self._localized_name(command)}**"
+        command_id = self._ids.get(command.qualified_name)
+        if command_id is not None and isinstance(command, commands.Command):
+            return f"</{command.qualified_name}:{command_id}>"
+        prefix = self._get_prefix(command)
+        if isinstance(command, _GroupCallback) and command.parent is not None:
+            command = command.parent
+        return f"`{prefix}{self._localized_qualified_name(command)}`"
+
+    def get_command_line(self, command: commands.CommandNode, /) -> str:
+        """Return the text that describes a command in a list."""
+        description = self._localized_description(command)
+        if isinstance(command, commands.ContextMenu) and not description:
+            is_user = command.type == rcrd.ApplicationCommandType.USER
+            target = "user" if is_user else "message"
+            description = f"In the Apps menu of a {target}"
+        reference = self.get_command_reference(command)
+        return f"{reference} \N{MIDDLE DOT} {description}" if description else reference
+
+    def _summarize(self, group: _CommandGroup, *, describe: bool) -> str:
+        node, found = group
+        if node is None:
+            return ", ".join(map(self.get_command_reference, found))
+        name = f"**{self.get_command_reference(node)}**"
+        description = self._localized_description(node) if describe else ""
+        title = f"{name} \N{MIDDLE DOT} {description}" if description else name
+        names = (
+            "alone" if isinstance(item, _GroupCallback) else self._localized_name(item)
+            for item in found
+        )
+        return f"{title}\n-# {', '.join(names)}"
+
+    def _describe(self, group: _CommandGroup) -> str:
+        return "\n".join(map(self.get_command_line, group[1]))
+
+    def _extension_section(
+        self, extension: Extension | None, groups: Sequence[_CommandGroup]
+    ) -> _Section:
+        """Return the item of a module, whose text can have different amounts of detail."""
+        count = sum(len(found) for _, found in groups)
+        texts = (
+            "\n".join(map(self._describe, groups)),
+            "\n".join(
+                self._summarize(group, describe=True)
+                if group[0] is not None and group[0].parent is not None
+                else self._describe(group)
+                for group in groups
+            ),
+            "\n".join(self._summarize(group, describe=False) for group in groups),
+            f"{count} commands",
+        )
+        section = _Section(
+            self.no_category if extension is None else extension.info.name,
+            "" if extension is None else extension.info.description or "",
+            tuple(dict.fromkeys(texts)),
+        )
+        more_id = f"{_BUTTON_ID}{section.label}"
+        if extension is not None and len(more_id) <= 100 and ":" not in section.label:
+            section.more_id = more_id
+        return section
+
+    def _group_sections(self, groups: Iterable[_CommandGroup]) -> list[_Section]:
+        """Return an item for every group, with all of its commands."""
+        sections: list[_Section] = []
+        for group, found in groups:
+            label, description = self.no_category, ""
+            if isinstance(found[0], commands.ContextMenu):
+                label = "Apps menu"
+            elif group is not None:
+                name = self._localized_qualified_name(group)
+                label = f"{self._get_prefix(group)}{name}"
+                description = self._localized_description(group)
+            lines = map(self.get_command_line, found)
+            for part in _pack(lines, lambda line: len(line) + 1, _BLOCK_SIZE):
+                sections.append(_Section(label, description, ["\n".join(part)]))
+        return sections
+
+    def get_opening_note(self) -> str:
+        """Return the text shown before the modules."""
+        return "Open a module to see its commands."
+
+    def get_ending_note(self) -> str:
+        """Return the text shown at the end of the lists."""
+        if self._command is None:
+            return ""
+        reference = self.get_command_reference(self._command)
+        return f"-# Use {reference} with the name of a module or a command to know more about it."
+
+    # -- sending
+
+    async def send_parts(self, parts: Sequence[Any]) -> None:
+        """Send a card, without mentioning anyone."""
+        await self.context.respond(
+            components=[rcrd.Container(parts, accent_color=self.color)],
+            flags=rcrd.MessageFlags.IS_COMPONENTS_V2,
+            allowed_mentions={"parse": []},
+            ephemeral=self.context.interaction is not None,
+        )
+
+    @override
+    async def send(self, content: str) -> None:
+        await self.send_parts([rcrd.TextDisplay(content[:_MESSAGE_SIZE])])
+
+    async def send_sections(
+        self, title: str, sections: Sequence[_Section], *, expand_first: bool = False
+    ) -> None:
+        """Send the items in as few messages as possible."""
+        title, note = title[:_BLOCK_SIZE], self.get_ending_note()
+        _fit(sections, _MESSAGE_SIZE - len(title) - len(note))
+        # The title is in the first message and the note is in the last one.
+        size = _MESSAGE_SIZE - max(len(title), len(note))
+        # A message can have 40 components. The items with a button have three, and the others one.
+        most = 10 if any(section.level for section in sections) else 30
+        pages = [
+            page[index : index + most]
+            for page in _pack(sections, lambda section: section.size, size)
+            for index in range(0, len(page), most)
+        ]
+        used = len(title) + len(note) + sum(section.size for section in sections)
+        if len(pages) == 1 and used > _MESSAGE_SIZE:
+            note = ""
+        for number, page in enumerate(pages):
+            items = [
+                section.build(expanded=expand_first and number == index == 0)
+                for index, section in enumerate(page)
+            ]
+            parts: list[Any] = [rcrd.TextDisplay(title)] if number == 0 else []
+            parts += (
+                rcrd.Collapsible(items[index : index + _ITEMS_PER_COLLAPSIBLE])
+                for index in range(0, len(items), _ITEMS_PER_COLLAPSIBLE)
+            )
+            if note and number == len(pages) - 1:
+                parts.append(rcrd.TextDisplay(note))
+            await self.send_parts(parts)
+
+    async def _send_groups(self, title: str, groups: Sequence[_CommandGroup]) -> None:
+        sections = self._group_sections(groups)
+        text = "\n".join((title, "", *map(self._describe, groups)))
+        count = sum(len(found) for _, found in groups)
+        if len(text) <= _MESSAGE_SIZE and (len(sections) <= 1 or count <= 12):
+            # They are so few that they do not have to be opened.
+            await self.send(text.strip())
+        else:
+            await self.send_sections(title, sections, expand_first=True)
+
+    @override
+    async def send_bot_help(
+        self, mapping: Mapping[rcrd.Bundle | None, list[commands.CommandNode]], /
+    ) -> None:
+        sections: list[_Section] = []
+        for extension, nodes in self.get_extension_mapping().items():
+            groups = await self._collect(n for n in nodes if n is not self._command)
+            if groups:
+                sections.append(self._extension_section(extension, groups))
+        client = self.context.client
+        lines = [f"## {client.user.username if client.user is not None else 'Help'}"]
+        if client.description:
+            lines.append(client.description)
+        if not sections:
+            return await self.send("\n".join([*lines, "There are no commands."]))
+        lines.append(self.get_opening_note())
+        await self.send_sections(
+            "\n".join(line for line in lines if line),
+            sections,
+            expand_first=len(sections) == 1,
+        )
+
+    @override
+    async def send_category_help(self, name: str, /) -> bool:
+        extension = self.find_extension(name)
+        if extension is None:
+            return False
+        # Hidden commands can be shown to whoever knows about them and can use them.
+        self.show_hidden = True
+        nodes = self.get_extension_mapping().get(extension, [])
+        groups = await self._collect(nodes)
+        if not groups:
+            return False
+        await self.send_extension_help(extension, groups)
+        return True
+
+    async def send_extension_help(
+        self, extension: Extension, groups: Sequence[_CommandGroup], /
+    ) -> None:
+        """Called when the help of a module or plugin is requested."""
+        title = f"## {extension.info.name}\n{extension.info.description or ''}"
+        await self._send_groups(title.strip(), groups)
+
+    @override
+    async def send_group_help(self, group: commands.Group, /) -> None:
+        self.show_hidden = True
+        if not await self._can_run(group):
+            return await self.send_error_message(self.command_not_usable(group))
+        title = "\n".join(self._get_details(group))
+        await self._send_groups(title, await self._collect([group]))
+
+    @override
+    async def send_command_help(self, command: commands.CommandNode, /) -> None:
+        if not await self._can_run(command):
+            return await self.send_error_message(self.command_not_usable(command))
+        await self.send("\n".join(self._get_details(command)))
+
+    def _get_details(self, command: commands.CommandNode) -> list[str]:
+        """Return the lines with everything about a command."""
+        lines = [f"## {self.get_command_reference(command)}"]
+        if description := self._localized_description(command):
+            lines.append(description)
+        node = _callable_command(command)
+        # The callback of a group with a fallback is another command of the list.
+        if node is not command and not isinstance(node, _GroupCallback):
+            return lines
+        if help_text := self._localized_help(command):
+            lines += ["", help_text]
+        if options := self._get_options(node):
+            lines += ["", "**Options**", *options]
+        if _is_text_command(node):
+            signature = " ".join((node.qualified_name, _signature(node))).strip()
+            prefix = self._get_text_prefix()
+            lines += ["", f"-# In a message: `{prefix}{signature}`"]
+        if aliases := getattr(command, "aliases", ()):
+            names = ", ".join(f"`{alias}`" for alias in aliases)
+            lines.append(f"-# Other names in messages: {names}")
+        return lines
+
+    def _get_options(self, command: commands.CommandNode) -> list[str]:
+        descriptions: Mapping[str, str] = {}
+        if isinstance(command, LocalizableMixin):
+            descriptions = command.translated_parameter_descriptions.get(
+                command.get_user_locale(self.context), {}
+            )
+        lines: list[str] = []
+        for key, option in command.parameters.items():
+            line = f"`{option.name}`"
+            description = descriptions.get(key, option.description)
+            if description and description != "...":
+                line += f" \N{MIDDLE DOT} {description}"
+            if not option.required:
+                line += " (optional)"
+            lines.append(line)
+        return lines
+
+    @override
+    def command_not_found(self, string: str, /) -> str:
+        names = [
+            node.qualified_name
+            for root in self.get_commands()
+            if not getattr(root, "hidden", False)
+            for node in (
+                root,
+                *(root.walk() if isinstance(root, commands.Group) else ()),
+            )
+            if not isinstance(node, commands.ContextMenu)
+        ]
+        wanted = string.casefold()
+        names = [name for name in names if name != wanted]
+        close = [name for name in names if name.split()[-1] == wanted]
+        close = close or difflib.get_close_matches(wanted, names, 3)
+        text = f"There is nothing called \u201c{string}\u201d."
+        if close:
+            options = " or ".join(f"`{name}`" for name in close[:3])
+            text += f" Did you mean {options}?"
+        return text
+
+    def command_not_usable(self, command: commands.CommandNode, /) -> str:
+        """Return the message sent when the user cannot use a command that exists."""
+        # Hidden commands are not revealed.
+        if any(getattr(node, "hidden", False) for node in (command, *command.parents)):
+            return self.command_not_found(command.qualified_name)
+        return f"You cannot use `{self._get_prefix(command)}{command.qualified_name}` here."

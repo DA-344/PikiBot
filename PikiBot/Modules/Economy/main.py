@@ -29,6 +29,7 @@ _bundles: list[EcoBundle] = []
 
 async def setup(bot: Bot) -> None:
     global _business, _economy
+    from .bundles.admin import AdminBundle
     from .bundles.bank import BankBundle
     from .bundles.business import BusinessBundle
     from .bundles.citizen import CitizenBundle
@@ -39,14 +40,17 @@ async def setup(bot: Bot) -> None:
 
     _economy = Economy(bot, SETTINGS)
     _business = BusinessBundle(bot, _economy)
-    for bundle in (
-        CitizenBundle(bot, _economy),
-        GovernmentBundle(bot, _economy),
+    citizen = CitizenBundle(bot, _economy)
+    others = (
         _business,
         MarketBundle(bot, _economy),
         BankBundle(bot, _economy),
-        MenuBundle(bot, _economy, _business),
-    ):
+        GovernmentBundle(bot, _economy),
+        AdminBundle(bot, _economy),
+    )
+    # Everything is a subcommand of /eco.
+    citizen.eco_group.include(*others)
+    for bundle in (citizen, *others, MenuBundle(bot, _economy, _business)):
         bot.add(bundle)
         _bundles.append(bundle)
     _business.start()

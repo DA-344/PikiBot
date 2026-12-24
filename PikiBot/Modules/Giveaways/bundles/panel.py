@@ -17,10 +17,9 @@ from PikiBot.API import (
     Context,
     Database,
     PikiBundle,
-    command,
+    PikiDuet,
     context_menu,
-    duet,
-    prefix_command,
+    group,
 )
 
 from ..core import store, views
@@ -64,6 +63,20 @@ def _prize(text: str) -> str:
     return prize
 
 
+class _StartCommand(PikiDuet):
+    """Lets people write the prize without quotes in a message, with the number of winners before it."""
+
+    async def invoke_text(
+        self, client: rcrd.Client, message: rcrd.Message, text: str
+    ) -> None:
+        found = re.fullmatch(r'\s*(\S+)\s+(?:(\d{1,3})w?\s+)?([^"\s].*)', text, re.S)
+        if found is not None:
+            duration, winners, prize = found.groups()
+            prize = prize.strip().replace('"', "\N{RIGHT DOUBLE QUOTATION MARK}")
+            text = f'{duration} "{prize}" {winners or 1}'
+        await super().invoke_text(client, message, text)
+
+
 class PanelBundle(
     PikiBundle, name="Giveaways", contexts=[rcrd.InteractionContextType.GUILD]
 ):
@@ -92,7 +105,7 @@ class PanelBundle(
             owner = user is not None and await self.bot.is_owner(user)
             if not owner and not managers & set(member.roles):
                 raise GiveawayError(
-                    "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaways`."
+                    "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaway panel`."
                 )
         return guild_id, member
 
@@ -155,11 +168,10 @@ class PanelBundle(
             return
         raise error
 
-    @duet(
-        name="giveaways",
-        description="Create giveaways and manage the ones of this server",
+    @group(
+        "giveaway", "Giveaways of this server", fallback="panel", aliases=("giveaways",)
     )
-    async def open_hub(self, ctx: Context) -> None:
+    async def giveaway(self, ctx: Context) -> None:
         """Open the panel of the giveaways, where everything can be done."""
         guild_id, _ = await self.require_manager(ctx)
         await ctx.defer(ephemeral=True)
@@ -194,17 +206,19 @@ class PanelBundle(
         )
         return await self._start(giveaway_id, guild_id)
 
-    @command(name="gstart", description="Start a simple giveaway right away")
-    @answered(new=True)
+    @giveaway.duet(name="start", cls=_StartCommand)
     async def quick_start(
         self,
-        interaction: rcrd.Interaction,
+        ctx: Context,
         duration: str,
         prize: str,
         winners: int = 1,
         channel: rcrd.TextChannel | rcrd.AnnouncementChannel | None = None,
     ) -> None:
-        """Start a giveaway.
+        """Start a simple giveaway right away.
+
+        In a message, the number of winners can go before the prize:
+        ``giveaway start 2h 3 Discord Nitro``
 
         Parameters
         ----------
@@ -217,37 +231,32 @@ class PanelBundle(
         channel:
             Where people enter. It is this channel by default
         """
-        info = await self._quick(
-            interaction, duration, prize, winners, channel.id if channel else None
-        )
+        options = duration, prize, winners, channel.id if channel else None
+        if ctx.interaction is not None:
+            await self._quick_panel(ctx.interaction, *options)
+            return
+        # There is nothing to say if it worked, as the giveaway is already in the channel.
+        info = await self._quick(ctx, *options)
+        if info.status == Status.DRAFT:
+            await store.remove(info.id, info.guild_id)
+            raise GiveawayError(info.problem or "It could not start.")
+
+    @answered(new=True)
+    async def _quick_panel(
+        self,
+        interaction: rcrd.Interaction,
+        duration: str,
+        prize: str,
+        winners: int,
+        channel_id: int | None,
+    ) -> None:
+        """Start a giveaway, and show the panel to manage it to whoever started it."""
+        info = await self._quick(interaction, duration, prize, winners, channel_id)
         if info.status == Status.DRAFT:
             parts = views.editor(info)
         else:
             parts = views.manage(info, f"🚀 The giveaway is in <#{info.channel_id}>.")
         await tell(interaction, parts)
-
-    @prefix_command(name="gstart")
-    async def quick_start_text(
-        self, ctx: Context, duration: str, *, prize: str
-    ) -> None:
-        """Start a giveaway here, like ``gstart 2h 3 Discord Nitro``.
-
-        Parameters
-        ----------
-        duration:
-            How long it lasts, like 30m, 2h or 3days
-        prize:
-            How many people win, if there is more than one, and what they get
-        """
-        found = re.match(r"(\d{1,3})w?\s+(?=\S)", prize)
-        winners = int(found[1]) if found else 1
-        info = await self._quick(
-            ctx, duration, prize[found.end() :] if found else prize, winners
-        )
-        # There is nothing to say if it worked, as the giveaway is already in this channel.
-        if info.status == Status.DRAFT:
-            await store.remove(info.id, info.guild_id)
-            raise GiveawayError(info.problem or "It could not start.")
 
     @context_menu("Manage giveaway")
     async def manage_message(

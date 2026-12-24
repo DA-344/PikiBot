@@ -104,7 +104,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             self._work_cooldown_timestamps[key] = saved
         return saved
 
-    @group("company", "Companies and employment", fallback="mine")
+    @group("company", "Companies: money, production and partners", fallback="mine")
     @private
     async def company(self, ctx: Context) -> None:
         """Your companies, with buttons to produce, hire, sell and manage their money."""
@@ -204,6 +204,23 @@ class BusinessBundle(EcoBundle, name="Business"):
         )
 
     @company.duet(
+        name="fund", description="Fund a public company from the treasury (leader)"
+    )
+    async def fund(self, ctx: Context, company_id: int, *, amount: str) -> None:
+        async with self.eco.session(ctx) as s:
+            info = await self.eco.country(s, ctx)
+            government.assert_government(info, ctx.author.id)
+            company = await companies.get_company(s, info, company_id)
+            value = info.parse(amount)
+            await government.fund_company(
+                s, info, company, value, self.eco.key(ctx, "fund"), ctx.author.id
+            )
+        await reply(
+            ctx,
+            f"✅ Transferred {info.fmt(value)} from the treasury to “{company.name}”.",
+        )
+
+    @company.duet(
         name="dividend",
         description="Distribute dividends among shareholders according to their shares",
     )
@@ -219,18 +236,9 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(ctx, f"💸 Distributed {info.fmt(value)} among {n} shareholders.")
 
-    @company.group("shares")
-    async def shares_group(self, ctx: Context) -> None:
-        """View company shareholders, or manage share ownership."""
-        await reply(
-            ctx,
-            "Use `company shares list` to view shareholders, or `company shares transfer` to transfer shares.",
-        )
-
-    @shares_group.duet(
-        name="list", description="View a company’s shareholders and shares"
-    )
-    async def shares_list(self, ctx: Context, company_id: int) -> None:
+    @group("shares", "Who owns every company", fallback="list")
+    async def shares(self, ctx: Context, company_id: int) -> None:
+        """See who owns a company, and how many shares they have."""
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             comp = await companies.get_company(s, info, company_id)
@@ -251,7 +259,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             ),
         )
 
-    @shares_group.duet(
+    @shares.duet(
         name="transfer",
         description="Sell shares in a private company to another citizen",
     )
@@ -285,14 +293,8 @@ class BusinessBundle(EcoBundle, name="Business"):
             f"✅ Transferred {quantity} shares of “{comp.name}” to {member.display_name}.",
         )
 
-    @company.group("coop")
-    async def coop_group(self, ctx: Context) -> None:
-        await reply(ctx, "Use `company coop add` to invite a partner.")
-
-    @coop_group.duet(name="add", description="Invite a partner to your cooperative")
-    async def coop_add(
-        self, ctx: Context, company_id: int, member: rcrd.Member
-    ) -> None:
+    @company.duet(name="partner", description="Add a partner to your cooperative")
+    async def partner(self, ctx: Context, company_id: int, member: rcrd.Member) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             me, _ = await self.actor(s, info, ctx)
@@ -353,12 +355,13 @@ class BusinessBundle(EcoBundle, name="Business"):
     ) -> list[Choice]:
         return await self.catalog_choices(interaction, current, "recipes")
 
-    @company.group("job", "Manage jobs and employment")
+    @group("job", "Find a job and work", fallback="mine")
     @private
-    async def job_group(self, ctx: Context) -> None:
+    async def job(self, ctx: Context) -> None:
+        """Your jobs, with buttons to work and to find another one."""
         await open_page(self.eco, ctx, "jobs")
 
-    @job_group.duet(
+    @job.duet(
         name="post",
         description="List a job opening (wage per cycle, shifts, and hours per shift)",
     )
@@ -402,10 +405,11 @@ class BusinessBundle(EcoBundle, name="Business"):
     for _command in (
         deposit,
         withdraw,
+        fund,
         dividend,
-        shares_list,
+        shares,
         share_transfer,
-        coop_add,
+        partner,
         info_cmd,
         produce,
         job_post,
@@ -413,12 +417,12 @@ class BusinessBundle(EcoBundle, name="Business"):
         _command.autocomplete("company_id")(_company_id_autocomplete)
     del _command
 
-    @job_group.duet(name="list", description="List open job offers")
+    @job.duet(name="list", description="List open job offers")
     @private
     async def jobs(self, ctx: Context) -> None:
         await open_page(self.eco, ctx, "openings")
 
-    @job_group.duet(name="take", description="Accept a job offer")
+    @job.duet(name="take", description="Accept a job offer")
     async def job_take(self, ctx: Context, job_id: int) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -448,7 +452,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             ),
         )
 
-    @job_group.duet(
+    @job.duet(
         name="work",
         description="Record one shift per active job, subject to per-cycle limits",
     )
@@ -474,7 +478,9 @@ class BusinessBundle(EcoBundle, name="Business"):
                 last_work,
             )
         if not result.lines:
-            raise InvalidInput("You do not have a job yet. Find one with `eco menu`.")
+            raise InvalidInput(
+                "You do not have a job yet. Find one with `eco job list`."
+            )
         lines = result.lines
         if result.last_worked_at is not None and result.cooldown is not None:
             self._work_cooldown_timestamps[(info.guild_id, source.author.id)] = (
@@ -487,7 +493,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         return lines
 
-    @job_group.duet(name="quit", description="Quit a job (job ID)")
+    @job.duet(name="quit", description="Quit a job (job ID)")
     async def job_quit(self, ctx: Context, employment_id: int) -> None:
         if employment_id <= 0:
             raise InvalidInput("Invalid ID.")

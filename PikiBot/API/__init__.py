@@ -50,6 +50,7 @@ from PikiBot.Core.extension import (
     ExtensionInfo,
 )
 from PikiBot.Core.help import (
+    PikiCollapsibleHelpCommand,
     PikiDefaultHelpCommand,
     PikiHelpCommand,
     PikiMinimalHelpCommand,
@@ -87,6 +88,7 @@ __all__ = (
     "ExtensionInfo",
     "PikiBot",
     "PikiBundle",
+    "PikiCollapsibleHelpCommand",
     "PikiCommand",
     "PikiCommandTree",
     "PikiContextMenu",

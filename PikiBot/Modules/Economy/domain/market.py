@@ -382,7 +382,7 @@ async def buy(
     seller_kind, seller_id = owner_of(seller_cit, seller_comp)
     if offer_country != info.id:
         raise PermissionDenied(
-            "That offer belongs to another country; use `trade buy`."
+            "That offer belongs to another country; use `eco trade buy`."
         )
     if (seller_kind, seller_id) == (buyer_kind, buyer_id):
         raise InvalidInput("You cannot buy your own offer.")

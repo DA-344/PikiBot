@@ -26,17 +26,17 @@ from .base import (
 )
 
 
-class BankBundle(EcoBundle, name="InterserverBank"):
+class BankBundle(EcoBundle, name="Bank"):
     """Cross-server bank: lends to countries, with reserves and debts stored in each server's database."""
 
-    @group("bank", "Cross-server banking", fallback="status")
+    @group("bank", "Loans for the country", fallback="status")
     async def bank(self, ctx: Context) -> None:
         """Show your country's borrowing capacity."""
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             a = await bank.assess(s, self.eco.settings, info, info.cycle_now())
             msg = (
-                f"# {info.fmt(a.available)}\n-# Available to borrow with `bank loan`\n"
+                f"# {info.fmt(a.available)}\n-# Available to borrow with `eco bank loan`\n"
                 f"**Debt** {info.fmt(a.outstanding)}\n**Credit limit** {info.fmt(a.limit)}\n"
                 f"**Bank reserves** {info.fmt(a.reserve)}"
                 + (f"\n⚠️ {a.blocked}" if a.blocked else "")
@@ -103,7 +103,7 @@ class BankBundle(EcoBundle, name="InterserverBank"):
             ctx, "\n".join(lines) or "The country has no loans.", title="🏦 Loans"
         )
 
-    @bank.duet(name="repay", description="Repay principal early (government)")
+    @bank.duet(name="repay", description="Pay part of a loan early (leader)")
     async def repay(self, ctx: Context, loan_id: int, amount: str) -> None:
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
@@ -120,7 +120,7 @@ class BankBundle(EcoBundle, name="InterserverBank"):
 
     @bank.duet(
         name="restructure",
-        description="Restructure a defaulted loan once with new installments and an increased rate (government)",
+        description="Give a defaulted loan new payments with a higher rate, only once (leader)",
     )
     async def restructure(self, ctx: Context, loan_id: int, installments: int) -> None:
         async with self.eco.session(ctx) as s:
@@ -155,20 +155,3 @@ class BankBundle(EcoBundle, name="InterserverBank"):
 
     repay.autocomplete("loan_id")(_loan_autocomplete)
     restructure.autocomplete("loan_id")(_loan_autocomplete)
-
-    @bank.duet(
-        name="capitalize",
-        description="Capitalize bank reserves in this country's currency (bot owner)",
-    )
-    async def capitalize(self, ctx: Context, amount: str) -> None:
-        await self.eco.require_owner(ctx)
-        async with self.eco.session(ctx) as s:
-            info = await self.eco.country(s, ctx)
-            value = info.parse(amount)
-            await bank.capitalize(
-                s, info, value, ctx.author.id, self.eco.key(ctx, "cap")
-            )
-        await reply(
-            ctx,
-            f"🏦 Bank reserves capitalized by {info.fmt(value)} (issuance recorded in the ledger).",
-        )

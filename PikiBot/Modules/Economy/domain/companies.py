@@ -381,7 +381,7 @@ async def withdraw(
     """Withdrawal by a controller. Companies with multiple shareholders must distribute dividends instead."""
     if company.holders > 1 and company.company_type is not CompanyType.PUBLIC:
         raise InvalidInput(
-            "This company has multiple shareholders. Use `company dividend` to distribute funds according to their shares."
+            "This company has multiple shareholders. Use `eco company dividend` to distribute funds according to their shares."
         )
     await Ledger.post(
         session,

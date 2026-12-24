@@ -238,7 +238,9 @@ class Rules:
 
     def spec(self, key: str) -> RuleSpec:
         if key not in self.specs:
-            raise InvalidInput("Unknown decree. Use `gov decrees` to see the list.")
+            raise InvalidInput(
+                "Unknown decree. Use `eco decrees list` to see the list."
+            )
         return self.specs[key]
 
     def __getitem__(self, key: str) -> Any:
