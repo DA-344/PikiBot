@@ -1,0 +1,17 @@
+name: Giveaways
+description: Giveaways with requirements, extra entries, prize claiming and rerolls, managed without copying IDs.
+version: 0.0.0
+entrypoint:
+  module: main
+  setup: setup
+  teardown: teardown
+author:
+  name: DA-344
+  email: contact@dev-anony.dev
+license: PikiBot NonCommercial License 1.1.0
+dependencies:
+  sqlalchemy: ">=2.0.52,<3"
+  asyncpg: ">=0.29"
+  msgspec: ">=0.18"
+extras:
+  status: experimental

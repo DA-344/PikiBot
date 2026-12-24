@@ -24,3 +24,8 @@ class DashboardGuild:
     icon: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # List of {id, name, type, position, parent_id}, with the IDs as strings.
     channels: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    # List of {id, name, color, position, mentionable, giveable}, without @everyone. The bot can give the
+    # giveable ones: they are below its own role, and they cannot be used to moderate the server.
+    roles: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default="[]", nullable=False
+    )

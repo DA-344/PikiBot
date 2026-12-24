@@ -56,6 +56,7 @@ from PikiBot.Core.help import (
 )
 from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
 from PikiBot.Core.logs import setup_logging
+from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
 
 if TYPE_CHECKING:
     from ty_extensions import Intersection
@@ -72,6 +73,7 @@ type Bot = PikiBot
 """An alias for :class:`PikiBot`."""
 
 __all__ = (
+    "ELEVATED_PERMISSIONS",
     "AuthorInfo",
     "BaseModel",
     "Bot",

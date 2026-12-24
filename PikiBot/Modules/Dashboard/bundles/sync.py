@@ -58,3 +58,22 @@ class DashboardBundle(PikiBundle, name="Dashboard"):
     def _channel(self, channel: rcrd.Channel) -> None:
         if channel.guild_id is not None:
             self.sync.queue(channel.guild_id)
+
+    @rcrd.listen("GUILD_ROLE_CREATE")
+    async def on_role_create(self, event: rcrd.GuildRole) -> None:
+        self.sync.queue(event.guild_id)
+
+    @rcrd.listen("GUILD_ROLE_UPDATE")
+    async def on_role_update(self, event: rcrd.GuildRole) -> None:
+        self.sync.queue(event.guild_id)
+
+    @rcrd.listen("GUILD_ROLE_DELETE")
+    async def on_role_delete(self, event: rcrd.GuildRoleDelete) -> None:
+        self.sync.queue(event.guild_id)
+
+    @rcrd.listen("GUILD_MEMBER_UPDATE")
+    async def on_member_update(self, member: rcrd.Member) -> None:
+        # The roles of the bot decide which other ones it can give.
+        user = self.sync.bot.user
+        if user is not None and member.id == user.id and member.guild_id is not None:
+            self.sync.queue(member.guild_id)

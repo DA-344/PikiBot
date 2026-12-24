@@ -14,7 +14,7 @@ import rcrd
 from sqlalchemy import delete, or_
 from sqlalchemy.dialects.postgresql import insert
 
-from PikiBot.API import Database
+from PikiBot.API import ELEVATED_PERMISSIONS, Database
 
 from .models import DashboardGuild
 
@@ -87,6 +87,7 @@ class GuildSync:
                 for channel in sorted(cache.guild_channels(guild_id), key=_by_id)
                 if channel.kind in _CHANNEL_TYPES
             ],
+            "roles": self._roles(guild),
         }
         statement = insert(DashboardGuild).values(id=guild_id, **values)
         async with Database.acquire() as session:
@@ -105,6 +106,27 @@ class GuildSync:
                     ),
                 )
             )
+
+    def _roles(self, guild: rcrd.Guild) -> list[dict[str, Any]]:
+        cache: Any = self.bot.cache
+        user = self.bot.user
+        me = cache.member(guild.id, user.id) if user is not None else None
+        own = set(me.roles) if me is not None else set()
+        top = max((role.position for role in guild.roles if role.id in own), default=0)
+        return [
+            {
+                "id": str(role.id),
+                "name": role.name,
+                "color": role.color,
+                "position": role.position,
+                "mentionable": role.mentionable,
+                "giveable": not role.managed
+                and role.position < top
+                and not role.permissions & ELEVATED_PERMISSIONS,
+            }
+            for role in sorted(guild.roles, key=_by_id)
+            if role.id != guild.id  # everyone
+        ]
 
     async def remove(self, guild_id: int) -> None:
         self._pending.discard(guild_id)
@@ -125,5 +147,5 @@ class GuildSync:
             )
 
 
-def _by_id(channel: rcrd.Channel) -> int:
-    return channel.id
+def _by_id[T: (rcrd.Channel, rcrd.Role)](item: T) -> int:
+    return item.id
