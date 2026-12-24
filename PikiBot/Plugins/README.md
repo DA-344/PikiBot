@@ -185,6 +185,14 @@ off = await bot.switches.disabled_guilds(__name__)  # for loops that work in eve
 `Database.events.subscribe("modules", callback)` tells when a server changes it. If a listener has to receive the events
 of every server anyway, add `@ignores_switch` below `@rcrd.listen(...)`. Everything is on without the Dashboard module.
 
+## Documentation of the commands
+
+The commands of the plugin have their own page in `/docs` of the dashboard, which is public. It shows their descriptions,
+options, permissions and docstrings, so write them for the people who use the bot. Use `hidden=True` for the commands that
+should not be there or in `/help`.
+
+In your texts, get the prefix with `await bot.prefixes.shown(guild_id)`, because each server can have its own.
+
 ## What's the difference between ``Modules`` and ``Plugins``?
 
 ``Modules`` are included by default with PikiBot and are made by the maintainers, while ``Plugins`` are third-party installable

@@ -75,6 +75,20 @@ a command. It is a `PikiCollapsibleHelpCommand`, which can be configured, or rep
 bot = PikiBot(help_command=PikiCollapsibleHelpCommand(color=0x5865F2, slash=False), ...)
 ```
 
+### Prefix
+
+`PikiBot(prefix="!")` is the default prefix. Each server can choose its own in the dashboard, and it is the one that the text
+commands use there, and that `/help` shows. `await bot.prefixes.shown(guild_id)` returns the one of a server. They are kept in
+memory until the `settings` event says that a server changed its own, so messages do not query the database.
+
+### Documentation
+
+With `dashboard_url`, `/help` has buttons that open the dashboard and the documentation of what it is showing. `main.py` reads
+it from `DASHBOARD_URL`. The Dashboard module sends the commands of the modules and plugins to the website, which shows them in
+`/docs`. Hidden commands and the ones of specific servers are not sent.
+
+### Groups
+
 A big group can be written in several bundles. `PikiGroup.include` moves the commands of the others into it:
 
 ```py

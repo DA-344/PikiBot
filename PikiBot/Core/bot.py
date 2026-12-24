@@ -31,6 +31,7 @@ from .extension import Extension, ExtensionInfo
 from .help import PikiCollapsibleHelpCommand, PikiHelpCommand
 from .i18n import CommandTranslator, TranslationContext, Translator
 from .logs import setup_logging
+from .prefixes import GuildPrefixes
 from .switches import ModuleDisabled, ModuleSwitches, guild_of, owner_of
 
 _log = logging.getLogger(__name__)
@@ -72,6 +73,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     ----------
     prefix: :class:`str` | :class:`Sequence`[:class:`str`] | :class:`Callable` | :data:`None`
         Prefix, prefixes, or callback that receives the message, used to invoke text commands.
+        Each server can choose another one in the dashboard, see :attr:`prefixes`.
     description: :class:`str` | :data:`None`
         Bot description shown by help commands.
     intents: :class:`rcrd.Intents`
@@ -112,6 +114,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         one of the engine.
     help_command: :class:`PikiHelpCommand` | :data:`None`
         Help command to install. Pass ``None`` to not have one.
+    dashboard_url: :class:`str` | :data:`None`
+        URL of the web dashboard, such as ``https://example.com``. The help command links to it.
     owner_id: :class:`int` | :data:`None`
         ID of the user who owns the bot. If no owners are given, they are fetched from Discord.
     owner_ids: :class:`Iterable`[:class:`int`]
@@ -129,6 +133,10 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         The automations registered by modules and plugins.
     switches: :class:`ModuleSwitches`
         The modules and plugins that each server turned off.
+    prefixes: :class:`GuildPrefixes`
+        The prefix that each server chose.
+    dashboard_url: :class:`str` | :data:`None`
+        URL of the web dashboard, without a slash at the end.
     extensions: :class:`list`[:class:`Extension`]
         Loaded default modules and plugins.
     default_modules: :class:`list`[:class:`Extension`]
@@ -170,6 +178,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         use_db_events: bool = True,
         db_events_url: str | None = None,
         help_command: PikiHelpCommand | None = MISSING,
+        dashboard_url: str | None = None,
         owner_id: int | None = None,
         owner_ids: Iterable[int] = (),
         **kwargs: Any,
@@ -201,9 +210,16 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
                 auto_load_catalogs=auto_load_translator_catalogs,
             )
 
-        super().__init__(intents=intents, prefix=prefix, **kwargs)
+        self._prefixes = GuildPrefixes(prefix)
+        super().__init__(
+            intents=intents,
+            # Without one there are no text commands, so servers cannot choose it either.
+            prefix=None if prefix is None else self._prefixes.resolve,
+            **kwargs,
+        )
         self._commands = tree_cls(self)
         self.description: str | None = description
+        self.dashboard_url: str | None = (dashboard_url or "").rstrip("/") or None
 
         self._extensions: dict[str, Extension] = {}
         self._automations = SystemAutomations()
@@ -242,6 +258,11 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     def switches(self) -> ModuleSwitches:
         """Returns which modules and plugins each server turned off."""
         return self._switches
+
+    @property
+    def prefixes(self) -> GuildPrefixes:
+        """Returns the prefix that each server chose."""
+        return self._prefixes
 
     @property
     def extensions(self) -> list[Extension]:

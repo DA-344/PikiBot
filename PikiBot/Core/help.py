@@ -15,6 +15,7 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from inspect import isawaitable
 from typing import TYPE_CHECKING, Any, Self, override
+from urllib.parse import urlencode
 
 import rcrd
 from rcrd import commands
@@ -23,6 +24,7 @@ from rcrd.commands.options import shorten
 from .bundle import PikiBundle
 from .command import LocalizableMixin, PikiDuet, PikiPrefixCommand, _GroupCallback
 from .context import Context
+from .docs import callable_command, docs_path, extension_of, without_summary
 
 if TYPE_CHECKING:
     from .bot import PikiBot
@@ -41,19 +43,14 @@ def _string_width(text: str) -> int:
     return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)
 
 
-def _callable_command(command: commands.CommandNode) -> commands.CommandNode:
-    """Return the callback of a group if it has one, which holds the parameters."""
-    return getattr(command, "callback_command", None) or command
-
-
 def _signature(command: commands.CommandNode) -> str:
-    command = _callable_command(command)
+    command = callable_command(command)
     return command.usage[len(command.qualified_name) :].strip()
 
 
 def _is_text_command(command: commands.CommandNode) -> bool:
     if isinstance(command, commands.Group):
-        return _callable_command(command) is not command or any(
+        return callable_command(command) is not command or any(
             _is_text_command(child) for child in command.commands.values()
         )
     return isinstance(command, (commands.PrefixCommand, commands.Duet))
@@ -148,6 +145,8 @@ class PikiHelpCommand:
         Context of the current help invocation.
     prefix: :class:`str`
         Prefix used in the current help invocation.
+    text_prefix: :class:`str`
+        Prefix of the commands used in messages, even if the help was not used in one.
 
     Notes
     -----
@@ -158,6 +157,7 @@ class PikiHelpCommand:
 
     context: Context
     prefix: str
+    text_prefix: str = ""
     command_cls: type[PikiPrefixCommand | PikiDuet] = PikiPrefixCommand
     """Class of the command, which decides if it can be used with a prefix or also as a slash command."""
 
@@ -182,6 +182,11 @@ class PikiHelpCommand:
     def copy(self) -> Self:
         """Return the copy used by one invocation."""
         return copy.copy(self)
+
+    @property
+    def command(self) -> PikiPrefixCommand | PikiDuet | None:
+        """The command added to the bot."""
+        return self._command
 
     @property
     def command_name(self) -> str:
@@ -232,9 +237,14 @@ class PikiHelpCommand:
         """Find what the user asked for, and call the method that sends its help."""
         self.context = ctx
         self.prefix = await self._find_prefix(ctx)
+        self.text_prefix = (
+            self.prefix
+            if ctx.message is not None
+            else await ctx.client.prefixes.shown(ctx.guild_id)
+        )
 
         for item in ctx.client.commands.walk():
-            for node in {item, _callable_command(item)}:
+            for node in {item, callable_command(item)}:
                 if isinstance(node, LocalizableMixin):
                     await node.cache_localized_help(ctx)
         for bundle in ctx.client.bundles.values():
@@ -245,7 +255,7 @@ class PikiHelpCommand:
 
         # People can write the name as they see it, like "!eco menu" or "/eco menu".
         command = re.sub(r"^</(.+):\d+>$", r"\1", (command or "").strip())
-        command = command.removeprefix(self.prefix).removeprefix("/").strip()
+        command = command.removeprefix(self.text_prefix).removeprefix("/").strip()
         if not command:
             return await self.send_bot_help(self.get_bot_mapping())
 
@@ -347,21 +357,7 @@ class PikiHelpCommand:
 
     def get_extension(self, command: commands.CommandNode, /) -> Extension | None:
         """Return the module or plugin a command comes from."""
-        pending = [command]
-        while pending:
-            node = pending.pop(0)
-            if node.bundle is not None:
-                module = type(node.bundle).__module__
-            else:
-                callback = getattr(_callable_command(node), "callback", None)
-                module = getattr(callback, "__module__", None)
-            if module is not None:
-                extensions = self.context.client.extensions
-                return next((e for e in extensions if e.contains(module)), None)
-            # A group without a callback comes from the same place as its commands.
-            if isinstance(node, commands.Group):
-                pending += node.commands.values()
-        return None
+        return extension_of(self.context.client.extensions, command)
 
     def is_listed(self, command: commands.CommandNode, /) -> bool:
         """Whether a type of command is part of the help. Only text commands are by default."""
@@ -402,6 +398,16 @@ class PikiHelpCommand:
                 return bundle
         return None
 
+    async def _get_permissions(self) -> int:
+        """The permissions of the user, which are only fetched once."""
+        if self._permissions is None:
+            member = self.context.member
+            granted = None if member is None else member.permissions
+            if member is not None and granted is None:
+                granted = await member.fetch_permissions()
+            self._permissions = int(granted or 0)
+        return self._permissions
+
     async def _has_permissions(self, command: commands.CommandNode) -> bool:
         """Whether the default permissions of a command, and of its groups, let the user use it."""
         if self.context.guild_id is None:
@@ -409,24 +415,19 @@ class PikiHelpCommand:
         for node in (command, *command.parents):
             if node.default_member_permissions is None:
                 continue
-            if self._permissions is None:
-                member = self.context.member
-                granted = None if member is None else member.permissions
-                if member is not None and granted is None:
-                    granted = await member.fetch_permissions()
-                self._permissions = int(granted or 0)
-            if self._permissions & int(rcrd.Permissions.ADMINISTRATOR):
+            permissions = await self._get_permissions()
+            if permissions & int(rcrd.Permissions.ADMINISTRATOR):
                 return True
             # No permissions means that only administrators can use the command.
             needed = int(node.default_member_permissions)
-            if needed == 0 or self._permissions & needed != needed:
+            if needed == 0 or permissions & needed != needed:
                 return False
         return True
 
     async def _can_run(self, command: commands.CommandNode) -> bool:
         if not await self._has_permissions(command):
             return False
-        node = _callable_command(command)
+        node = callable_command(command)
         source = self.context.message or self.context.interaction
         assert source is not None
         ctx = self.context.client.get_context(
@@ -499,10 +500,7 @@ class PikiHelpCommand:
         locale = command.get_user_locale(self.context)
         text = command.translated_help.get(locale, command.help) or ""
         # The description is the first paragraph of the docstring unless it is given.
-        summary = " ".join((command.help or "").split("\n\n", 1)[0].split())
-        if summary.rstrip(".") == command.description.rstrip("."):
-            return text.partition("\n\n")[2].strip()
-        return text
+        return without_summary(text, command)
 
     def _localized_bundle_name(self, name: str) -> str:
         """Return a localized category name when it belongs to a PikiBundle."""
@@ -807,7 +805,7 @@ class PikiDefaultHelpCommand(_PaginatedHelpCommand):
 
     def add_command_arguments(self, command: commands.CommandNode, /) -> None:
         """Add the parameters of a command with their descriptions."""
-        command = _callable_command(command)
+        command = callable_command(command)
         arguments = command.parameters
         if not arguments:
             return
@@ -1075,7 +1073,8 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
     It includes the commands that can only be used as slash commands, and the ones in the menus of
     messages and users. The ones registered on Discord are shown as links that write the command
     when they are pressed. If there are too many commands for a message, the ones of the biggest
-    modules are summarized, with a button to see all of them.
+    modules are summarized, with a button to see all of them. If the bot has a dashboard, there are
+    also buttons to open it and its documentation.
 
     The help of a module, group or command can be requested by its name.
 
@@ -1110,6 +1109,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         self.no_category: str = no_category
         self._listener: Any = None
         self._ids: Mapping[str, int] = {}
+        self._subject: Extension | commands.CommandNode | None = None
 
     @override
     def add_to_bot(self, bot: PikiBot) -> None:
@@ -1225,20 +1225,10 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             return any(isinstance(node, commands.Command) for node in command.walk())
         return isinstance(command, commands.Command)
 
-    def _get_text_prefix(self) -> str:
-        """The prefix of the commands used in messages, even if the help was not used in one."""
-        if self.context.message is not None:
-            return self.prefix
-        prefix: Any = self.context.client.prefix
-        # A callback needs a message to choose the prefix.
-        if prefix is None or callable(prefix):
-            return ""
-        return prefix if isinstance(prefix, str) else next(iter(prefix), "")
-
     def _get_prefix(self, command: commands.CommandNode) -> str:
         is_text = _is_text_command(command)
         if is_text and (self.context.message or not self._is_slash(command)):
-            return self._get_text_prefix()
+            return self.text_prefix
         return "/"
 
     def get_command_reference(self, command: commands.CommandNode, /) -> str:
@@ -1334,10 +1324,38 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
 
     # -- sending
 
-    async def send_parts(self, parts: Sequence[Any]) -> None:
-        """Send a card, without mentioning anyone."""
+    async def get_links(self) -> list[rcrd.Button]:
+        """Return the buttons that lead to the dashboard and to its documentation."""
+        client, guild_id = self.context.client, self.context.guild_id
+        url = client.dashboard_url
+        if url is None:
+            return []
+        home = "/"
+        if guild_id is not None:
+            managing = rcrd.Permissions.MANAGE_GUILD | rcrd.Permissions.ADMINISTRATOR
+            if await self._get_permissions() & int(managing):
+                home = f"/servers/{guild_id}"
+        path, hash_, anchor = docs_path(client, self._subject).partition("#")
+        # The documentation is written with the prefix of the server.
+        chosen = await client.prefixes.get(guild_id)
+        query = f"?{urlencode({'prefix': chosen})}" if chosen else ""
+        link = rcrd.ButtonStyle.LINK
+        return [
+            rcrd.Button(style=link, label="Dashboard", url=f"{url}{home}"),
+            rcrd.Button(
+                style=link,
+                label="Documentation",
+                url=f"{url}{path}{query}{hash_}{anchor}",
+            ),
+        ]
+
+    async def send_parts(self, parts: Sequence[Any], *, links: bool = True) -> None:
+        """Send a card, without mentioning anyone. The buttons to the dashboard go below it."""
+        components: list[Any] = [rcrd.Container(parts, accent_color=self.color)]
+        if links and (buttons := await self.get_links()):
+            components.append(rcrd.ActionRow(buttons))
         await self.context.respond(
-            components=[rcrd.Container(parts, accent_color=self.color)],
+            components=components,
             flags=rcrd.MessageFlags.IS_COMPONENTS_V2,
             allowed_mentions={"parse": []},
             ephemeral=self.context.interaction is not None,
@@ -1356,6 +1374,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         # The title is in the first message and the note is in the last one.
         size = _MESSAGE_SIZE - max(len(title), len(note))
         # A message can have 40 components. The items with a button have three, and the others one.
+        # The buttons to the dashboard are three more, with their row.
         most = 10 if any(section.level for section in sections) else 30
         pages = [
             page[index : index + most]
@@ -1377,7 +1396,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             )
             if note and number == len(pages) - 1:
                 parts.append(rcrd.TextDisplay(note))
-            await self.send_parts(parts)
+            await self.send_parts(parts, links=number == len(pages) - 1)
 
     async def _send_groups(self, title: str, groups: Sequence[_CommandGroup]) -> None:
         sections = self._group_sections(groups)
@@ -1429,6 +1448,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         self, extension: Extension, groups: Sequence[_CommandGroup], /
     ) -> None:
         """Called when the help of a module or plugin is requested."""
+        self._subject = extension
         title = f"## {extension.info.name}\n{extension.info.description or ''}"
         await self._send_groups(title.strip(), groups)
 
@@ -1437,6 +1457,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         self.show_hidden = True
         if not await self._can_run(group):
             return await self.send_error_message(self.command_not_usable(group))
+        self._subject = group
         title = "\n".join(self._get_details(group))
         await self._send_groups(title, await self._collect([group]))
 
@@ -1444,6 +1465,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
     async def send_command_help(self, command: commands.CommandNode, /) -> None:
         if not await self._can_run(command):
             return await self.send_error_message(self.command_not_usable(command))
+        self._subject = command
         await self.send("\n".join(self._get_details(command)))
 
     def _get_details(self, command: commands.CommandNode) -> list[str]:
@@ -1451,7 +1473,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         lines = [f"## {self.get_command_reference(command)}"]
         if description := self._localized_description(command):
             lines.append(description)
-        node = _callable_command(command)
+        node = callable_command(command)
         # The callback of a group with a fallback is another command of the list.
         if node is not command and not isinstance(node, _GroupCallback):
             return lines
@@ -1461,8 +1483,7 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             lines += ["", "**Options**", *options]
         if _is_text_command(node):
             signature = " ".join((node.qualified_name, _signature(node))).strip()
-            prefix = self._get_text_prefix()
-            lines += ["", f"-# In a message: `{prefix}{signature}`"]
+            lines += ["", f"-# In a message: `{self.text_prefix}{signature}`"]
         if aliases := getattr(command, "aliases", ()):
             names = ", ".join(f"`{alias}`" for alias in aliases)
             lines.append(f"-# Other names in messages: {names}")

@@ -49,6 +49,7 @@ from PikiBot.Core.command import (
 )
 from PikiBot.Core.context import Context
 from PikiBot.Core.database import BaseModel, Database
+from PikiBot.Core.docs import describe_commands
 from PikiBot.Core.events import DatabaseEvent, DatabaseEvents
 from PikiBot.Core.extension import (
     AuthorInfo,
@@ -66,6 +67,7 @@ from PikiBot.Core.help import (
 from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
 from PikiBot.Core.logs import setup_logging
 from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
+from PikiBot.Core.prefixes import GuildPrefixes
 from PikiBot.Core.switches import ModuleDisabled, ModuleSwitches, ignores_switch
 
 if TYPE_CHECKING:
@@ -99,6 +101,7 @@ __all__ = (
     "EventVariable",
     "Extension",
     "ExtensionInfo",
+    "GuildPrefixes",
     "ModuleDisabled",
     "ModuleSwitches",
     "PikiBot",
@@ -121,6 +124,7 @@ __all__ = (
     "command",
     "context_menu",
     "database_model",
+    "describe_commands",
     "duet",
     "group",
     "ignores_switch",

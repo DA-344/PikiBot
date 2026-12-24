@@ -32,6 +32,7 @@ async def setup(bot: Bot) -> None:
     _sync = GuildSync(bot)
     _modules = ModuleStore(bot)
     bot.switches.attach(_modules)
+    bot.prefixes.attach(_modules)
     bundle = DashboardBundle(_sync, _modules)
     bot.add(bundle)
     _bundle = bundle
@@ -48,6 +49,7 @@ async def teardown(bot: Bot) -> None:
         _sync = None
     if _modules is not None:
         bot.switches.attach(None)
+        bot.prefixes.attach(None)
         await _modules.close()
         _modules = None
 

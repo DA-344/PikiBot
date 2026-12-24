@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import BigInteger, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, SmallInteger, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,3 +49,27 @@ class DisabledModule:
         BigInteger, primary_key=True, autoincrement=False
     )
     extension: Mapped[str] = mapped_column(String(100), primary_key=True, index=True)
+
+
+@database_model(table_name="dashboard_settings")
+class GuildSettings:
+    """What a server chose for the whole bot. Only the dashboard writes here."""
+
+    guild_id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True, autoincrement=False
+    )
+    # An empty one would turn every message into a command.
+    prefix: Mapped[str] = mapped_column(
+        String(5),
+        CheckConstraint("prefix <> ''", name="dashboard_settings_prefix"),
+        nullable=False,
+    )
+
+
+@database_model(table_name="dashboard_docs")
+class Docs:
+    """The commands of the bot, which the dashboard explains. It only has one row."""
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    # What PikiBot.API.describe_commands returns.
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

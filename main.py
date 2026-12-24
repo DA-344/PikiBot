@@ -39,6 +39,7 @@ async def main() -> None:
             connect_args={"prepared_statement_cache_size": 0},
         ),
         db_events_url=database_url("DATABASE_DIRECT_URI"),
+        dashboard_url=os.environ.get("DASHBOARD_URL"),
     )
 
     await bot.start(os.environ["DISCORD_TOKEN"])

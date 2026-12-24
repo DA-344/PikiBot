@@ -14,9 +14,9 @@ from sqlalchemy import Select, delete, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import ProgrammingError
 
-from PikiBot.API import Database
+from PikiBot.API import Database, describe_commands
 
-from .models import DisabledModule, ModuleInfo
+from .models import DisabledModule, Docs, GuildSettings, ModuleInfo
 
 if TYPE_CHECKING:
     from PikiBot.API import Bot
@@ -27,7 +27,10 @@ _UNDEFINED_TABLE = "42P01"
 
 
 class ModuleStore:
-    """Where :attr:`PikiBot.switches` gets what each server turned off in the dashboard."""
+    """Where the bot gets what each server chose in the dashboard: its modules and its prefix.
+
+    It also tells the dashboard which modules and commands the bot has.
+    """
 
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
@@ -45,6 +48,12 @@ class ModuleStore:
             select(DisabledModule.guild_id).where(DisabledModule.extension == module)
         )
 
+    async def prefix(self, guild_id: int) -> str | None:
+        found = await self._read(
+            select(GuildSettings.prefix).where(GuildSettings.guild_id == guild_id)
+        )
+        return next(iter(found), None)
+
     async def _read[T](self, query: Select[tuple[T]]) -> frozenset[T]:
         try:
             async with Database.acquire() as session:
@@ -52,16 +61,16 @@ class ModuleStore:
         except ProgrammingError as error:
             if getattr(error.orig, "sqlstate", None) != _UNDEFINED_TABLE:
                 raise
-            # Nobody could turn anything off yet, and the other modules have to keep working.
+            # Nobody could change anything yet, and the other modules have to keep working.
             if not self._warned:
                 self._warned = True
                 _log.warning(
-                    "Servers cannot turn modules off until the database is updated"
+                    "Servers cannot change their modules or their prefix until the database is updated"
                 )
             return frozenset()
 
     def publish(self) -> None:
-        """Save soon the list of modules for the dashboard. Several changes are saved at once."""
+        """Save soon the modules and the commands for the dashboard. Several changes are saved at once."""
         # While the bot starts there is no database, and this is called again once it is ready.
         if not Database.is_initialized():
             return
@@ -79,10 +88,24 @@ class ModuleStore:
         while self._changed:
             await asyncio.sleep(_DELAY)
             self._changed = False
-            try:
-                await self._save()
-            except Exception:
-                _log.exception("Could not save the list of modules for the dashboard")
+            for save in (self._save, self._save_docs):
+                try:
+                    await save()
+                except Exception:
+                    _log.exception(
+                        "Could not save the modules or the commands for the dashboard"
+                    )
+
+    async def _save_docs(self) -> None:
+        statement = insert(Docs).values(id=1, data=describe_commands(self.bot))
+        async with Database.acquire() as session:
+            await session.execute(
+                statement.on_conflict_do_update(
+                    index_elements=[Docs.id],
+                    set_={"data": statement.excluded.data},
+                    where=Docs.data.is_distinct_from(statement.excluded.data),
+                )
+            )
 
     async def _save(self) -> None:
         rows = [
