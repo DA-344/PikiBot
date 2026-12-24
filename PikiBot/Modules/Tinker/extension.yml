@@ -11,5 +11,6 @@ author:
 license: PikiBot NonCommercial License 1.1.0
 dependencies:
   sqlalchemy: ">=2.0.52,<3"
+always_enabled: true
 extras:
   status: experimental

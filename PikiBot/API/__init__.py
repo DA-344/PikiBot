@@ -66,6 +66,7 @@ from PikiBot.Core.help import (
 from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
 from PikiBot.Core.logs import setup_logging
 from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
+from PikiBot.Core.switches import ModuleDisabled, ModuleSwitches, ignores_switch
 
 if TYPE_CHECKING:
     from ty_extensions import Intersection
@@ -98,6 +99,8 @@ __all__ = (
     "EventVariable",
     "Extension",
     "ExtensionInfo",
+    "ModuleDisabled",
+    "ModuleSwitches",
     "PikiBot",
     "PikiBundle",
     "PikiCollapsibleHelpCommand",
@@ -120,6 +123,7 @@ __all__ = (
     "database_model",
     "duet",
     "group",
+    "ignores_switch",
     "prefix_command",
     "setup_logging",
 )

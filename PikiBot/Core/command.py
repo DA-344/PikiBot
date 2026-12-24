@@ -20,6 +20,8 @@ from async_lru import alru_cache
 from rcrd import commands
 from rcrd.commands.prefixed import split_word
 
+from .switches import ModuleDisabled
+
 if TYPE_CHECKING:
     from .bot import PikiBot
     from .context import Context
@@ -621,6 +623,31 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
             return await super().sync(http, guild=guild)
         finally:
             self._registered.clear()
+
+    async def dispatch(self, interaction: rcrd.Interaction) -> bool:
+        """Call the command of an interaction, or suggest values for its option."""
+        data, path = interaction.data, interaction.command_path
+        if (
+            interaction.kind == rcrd.InteractionType.APPLICATION_COMMAND_AUTOCOMPLETE
+            and data is not None
+            and path
+        ):
+            # Checks are not used for this, and it cannot show errors.
+            node = self._find(path, data.kind, data.guild_id)
+            if node is not None:
+                try:
+                    await self.client._require_module(interaction.guild_id, node)
+                except ModuleDisabled:
+                    await interaction.autocomplete([])
+                    return True
+        return await super().dispatch(interaction)
+
+    async def on_error(self, target: Any, error: Exception) -> None:
+        """Handle the errors of the commands that do not have an error handler."""
+        if isinstance(error, ModuleDisabled) and target is not None:
+            await target.respond(f"❌ {error}", ephemeral=True)
+            return
+        await super().on_error(target, error)
 
     async def fetch_ids(self, guild_id: int | None = None) -> dict[str, int]:
         """Return the IDs of the slash commands registered on Discord, mapped by their full name.

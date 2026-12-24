@@ -98,7 +98,11 @@ class Giveaways:
         self._messages: Counter[tuple[int, int]] = Counter()
         self._last_message: dict[tuple[int, int], float] = {}
         self._flush_lock = asyncio.Lock()
-        self._unsubscribe = Database.events.subscribe("giveaways", self._on_change)
+        self._unsubscribe = [
+            Database.events.subscribe("giveaways", self._on_change),
+            # What was left to do while the module was off is done when it is on again.
+            Database.events.subscribe("modules", self._on_change),
+        ]
 
     # -- lifecycle
 
@@ -106,7 +110,8 @@ class Giveaways:
         self._task = asyncio.create_task(self._run(), name="giveaways")
 
     async def stop(self) -> None:
-        self._unsubscribe()
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
         tasks = [*self._jobs.values()]
         if self._task is not None:
             tasks.append(self._task)
@@ -145,7 +150,8 @@ class Giveaways:
                     self._reload = False
                     self._watched = await store.watched()
                 now = datetime.now(UTC)
-                pending = await store.pending(now)
+                off = await self.bot.switches.disabled_guilds(__name__)
+                pending = await store.pending(now, off)
                 if pending.next_at is not None:
                     delay = (pending.next_at - now).total_seconds()
                 for giveaway_id in {*pending.ids, *self._recounts}:

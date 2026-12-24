@@ -82,8 +82,10 @@ class Economy:
             self._bootstrap_task = None
 
     async def _tick(self) -> None:
+        off = await self.bot.switches.disabled_guilds(__name__)
         async with Database.acquire() as session:
-            country_ids = list((await session.execute(select(Country.id))).scalars())
+            rows = await session.execute(select(Country.id, Country.guild_id))
+            country_ids = [cid for cid, guild_id in rows if guild_id not in off]
         for cid in (
             country_ids
         ):  # Process one country (server) at a time, in its own transaction.

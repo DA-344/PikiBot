@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 import sqlalchemy
-from fake_discord import GUILD, USER, Discord
+from fake_discord import GUILD, USER, Discord, Switches
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from PikiBot.API import (
@@ -403,5 +403,37 @@ def test_events_are_saved_for_the_dashboard(play: Any) -> None:
         discord.automations.unregister_event(event)
         await saved(automations)
         assert len(await sql(query)) == 1
+
+    play(scenario)
+
+
+def test_modules_that_are_off(play: Any) -> None:
+    async def scenario(discord: Discord, automations: Automations) -> None:
+        switches = Switches()
+        discord.switches.attach(switches)
+        callback, received = plugin()
+        discord.automations.register(NOTIFY, callback)
+        await store.save_rule(GUILD, "example", code('send "bye" to "200"'))
+        await store.set_enabled(GUILD, "example", True)
+        sent = []
+
+        async def deliver(send: Any, guild_id: int, *_: Any) -> None:
+            sent.append(send.text)
+
+        automations._deliver = deliver
+        # The ones of the other modules do not depend on Automations.
+        switches.off = {(GUILD, "Modules.Automations")}
+        await leave(automations)
+        assert (len(sent), len(received)) == (0, 1)
+
+        switches.off = {(GUILD, KEY)}
+        discord.switches.attach(switches)  # clears the cache
+        await leave(automations)
+        await leave(automations, OTHER_GUILD)
+        assert (len(sent), [signal.guild_id for signal in received]) == (
+            1,
+            [GUILD, OTHER_GUILD],
+        )
+        discord.switches.attach(None)
 
     play(scenario)

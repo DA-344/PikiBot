@@ -7,7 +7,13 @@ from typing import Any
 import rcrd
 from rcrd.commands import UsageError
 
-from PikiBot.API import AutomationEvent, Database, PikiBundle, PikiGroup
+from PikiBot.API import (
+    AutomationEvent,
+    Database,
+    PikiBundle,
+    PikiGroup,
+    ignores_switch,
+)
 
 from ..core import store
 from ..core.runtime import Automations
@@ -255,11 +261,15 @@ class AutomationBundle(
     async def on_ready(self, _: rcrd.Ready) -> None:
         self.automations.publish()
 
+    # The automations of other modules work even if this one is off, so the runtime checks it.
+
     @rcrd.listen("MESSAGE_CREATE")
+    @ignores_switch
     async def on_message_create(self, message: rcrd.Message) -> None:
         await self._message(Event.MESSAGE_CREATE, message)
 
     @rcrd.listen("MESSAGE_UPDATE")
+    @ignores_switch
     async def on_message_update(self, message: rcrd.Message) -> None:
         await self._message(Event.MESSAGE_UPDATE, message)
 
@@ -288,6 +298,7 @@ class AutomationBundle(
         )
 
     @rcrd.listen("GUILD_MEMBER_ADD")
+    @ignores_switch
     async def on_member_join(self, member: rcrd.Member) -> None:
         if (
             member.guild_id is not None
@@ -301,6 +312,7 @@ class AutomationBundle(
             )
 
     @rcrd.listen("GUILD_MEMBER_REMOVE")
+    @ignores_switch
     async def on_member_leave(self, event: rcrd.GuildUser) -> None:
         if not event.user.bot:
             await self.automations.dispatch(

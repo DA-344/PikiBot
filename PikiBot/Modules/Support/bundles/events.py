@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import rcrd
 
-from PikiBot.API import Database, PikiBundle
+from PikiBot.API import Database, PikiBundle, ignores_switch
 
 from ..core.runtime import SupportDesk
 
@@ -49,7 +49,9 @@ class EventBundle(PikiBundle, name="Support events"):
         if Database.is_initialized():
             await self.desk.channel_deleted(channel.id, channel.guild_id)
 
+    # Every server sends it when the bot starts, and most of them do not use the module.
     @rcrd.listen("GUILD_CREATE")
+    @ignores_switch
     async def on_guild(self, event: rcrd.GuildCreate) -> None:
         if Database.is_initialized():
             await self.desk.guild_available(event.guild.id, event.threads)

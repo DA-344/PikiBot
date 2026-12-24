@@ -186,6 +186,8 @@ class Automations:
                 or (automation.extension, rule.name) in disabled
             ):
                 continue
+            if not await self.bot.switches.is_enabled(guild_id, automation.module):
+                continue
             try:
                 for data in run_system_rule(rule, event, context):
                     await automation.callback(
@@ -271,6 +273,8 @@ class Automations:
         ignored, rules, disabled = await self._rules(guild_id)
         if source is not None and source.channel_id in ignored:
             return
+        if not await self.bot.switches.is_enabled(guild_id, __name__):
+            rules = []  # the ones of the other modules still work
         context = {
             "event": {"name": str(event)},
             "guild": {"id": guild_id},

@@ -139,6 +139,13 @@ This uses its own connection, which cannot go through a connection pooler. If `D
 in `DATABASE_DIRECT_URI` and pass it to the bot as `db_events_url`. It can also contain `{password}`. Pass
 `use_db_events=False` to not listen.
 
+## Turning modules off
+
+Each server can turn off modules and plugins in the dashboard, which are all on by default. The bot checks it before running
+any command, listener, button or form (`bot.switches`). What a server turned off is read from the database the first time
+something happens in it, and then kept in memory until the `modules` event says that it changed. Dashboard and Tinker cannot
+be turned off. See the [guide for plugins](./PikiBot/Plugins/README.md#servers-that-turn-the-plugin-off).
+
 ## Versioning
 
 This project tries to follow [Semantic Versioning](https://semver.org/).

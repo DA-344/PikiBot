@@ -12,17 +12,20 @@ import rcrd
 
 from PikiBot.API import PikiBundle
 
+from ..core.modules import ModuleStore
 from ..core.sync import GuildSync
 
 
 class DashboardBundle(PikiBundle, name="Dashboard"):
     """Keeps the servers shown in the dashboard up to date."""
 
-    def __init__(self, sync: GuildSync) -> None:
+    def __init__(self, sync: GuildSync, modules: ModuleStore) -> None:
         self.sync = sync
+        self.modules = modules
 
     @rcrd.listen("READY")
     async def on_ready(self, ready: rcrd.Ready) -> None:
+        self.modules.publish()
         # It is a list with the ID of the shard and the number of shards, as Discord sends it.
         shard: Any = ready.shard or (0, 1)
         await self.sync.keep_only(

@@ -31,6 +31,7 @@ from .extension import Extension, ExtensionInfo
 from .help import PikiCollapsibleHelpCommand, PikiHelpCommand
 from .i18n import CommandTranslator, TranslationContext, Translator
 from .logs import setup_logging
+from .switches import ModuleDisabled, ModuleSwitches, guild_of, owner_of
 
 _log = logging.getLogger(__name__)
 
@@ -126,6 +127,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         Database facade used by the bot.
     automations: :class:`SystemAutomations`
         The automations registered by modules and plugins.
+    switches: :class:`ModuleSwitches`
+        The modules and plugins that each server turned off.
     extensions: :class:`list`[:class:`Extension`]
         Loaded default modules and plugins.
     default_modules: :class:`list`[:class:`Extension`]
@@ -204,6 +207,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
 
         self._extensions: dict[str, Extension] = {}
         self._automations = SystemAutomations()
+        self._switches = ModuleSwitches(self)
+        self.check(self._check_module)
 
         self._owner_ids: frozenset[int] = frozenset(owner_ids)
         if owner_id is not None:
@@ -232,6 +237,11 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     def automations(self) -> SystemAutomations:
         """Returns where modules and plugins register their automations."""
         return self._automations
+
+    @property
+    def switches(self) -> ModuleSwitches:
+        """Returns which modules and plugins each server turned off."""
+        return self._switches
 
     @property
     def extensions(self) -> list[Extension]:
@@ -331,7 +341,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
 
     async def close(self) -> None:
         for name in reversed(tuple(self._extensions)):
-            await self.unload_extension(name)
+            await self._unload_extension(name)
         try:
             await super().close()
         finally:
@@ -354,6 +364,61 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         # The tree uses this context to try the localized names too.
         with lookup_context(self.get_context(message)):
             await super()._run_text(message)
+
+    # -- modules that are turned off
+
+    async def _check_module(self, ctx: Context) -> bool:
+        # The help command uses the checks too, so it does not show these commands.
+        if ctx.command is not None:
+            await self._require_module(ctx.guild_id, ctx.command)
+        return True
+
+    async def _require_module(
+        self, guild_id: int | None, item: rcrd.commands.CommandNode | Any
+    ) -> None:
+        """Raise :exc:`ModuleDisabled` if a command or a listener cannot be used in a server."""
+        module = owner_of(
+            getattr(item, "callback", None), getattr(item, "bundle", None)
+        )
+        if module is not None and not await self.switches.is_enabled(guild_id, module):
+            raise ModuleDisabled(self.switches.title(module))
+
+    async def _run_handler(
+        self, event: str, handler: Callable[[Any], Any], payload: Any
+    ) -> None:
+        # Every listener goes through here. For commands, buttons and forms, the handler is a
+        # method of rcrd that finds which one it is.
+        module = owner_of(handler)
+        if module is None or await self.switches.is_enabled(guild_of(payload), module):
+            await super()._run_handler(event, handler, payload)
+
+    async def _run_component(self, interaction: rcrd.Interaction) -> None:
+        data, custom_id = interaction.data, interaction.custom_id
+        if data is not None and custom_id is not None:
+            for listener in tuple(self._component_listeners):
+                if listener.match(custom_id, data.component_type) is not None:
+                    if not await self._can_answer(interaction, listener):
+                        return
+                    break
+        await super()._run_component(interaction)
+
+    async def _run_modal(self, interaction: rcrd.Interaction) -> None:
+        if interaction.custom_id is not None:
+            for listener in tuple(self._modal_listeners):
+                if listener.match(interaction.custom_id) is not None:
+                    if not await self._can_answer(interaction, listener):
+                        return
+                    break
+        await super()._run_modal(interaction)
+
+    async def _can_answer(self, interaction: rcrd.Interaction, listener: Any) -> bool:
+        """Whether a button or a form works. If not, whoever used it is told."""
+        try:
+            await self._require_module(interaction.guild_id, listener)
+        except ModuleDisabled as error:
+            await interaction.respond(f"❌ {error}", ephemeral=True)
+            return False
+        return True
 
     def clear_commands_translation_cache(self) -> None:
         """Clear all command's translations cache."""
@@ -512,6 +577,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
                 raise ImportError(
                     f"Failed to create the tables of extension {extension.info.name!r}"
                 ) from e
+            self.switches.extensions_changed()
 
     async def _create_missing_tables(self, extension: Extension) -> None:
         # The tables of the extensions that load before connecting are created by the connection.
@@ -567,6 +633,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
             self._extensions = {
                 item.info.name: item for item in self._extensions.values()
             }
+        self.switches.extensions_changed()
 
     async def unload_extension(self, name: str) -> None:
         """Unload an extension by its name.
@@ -576,6 +643,10 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         name: :class:`str`
             The name of the extension to unload.
         """
+        await self._unload_extension(name)
+        self.switches.extensions_changed()
+
+    async def _unload_extension(self, name: str) -> None:
         extension = self._extensions.pop(name, None)
         if extension is None:
             return

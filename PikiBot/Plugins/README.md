@@ -24,6 +24,7 @@ This is the table of the keys it must have:
 | license? | ?string | The license the plugin is licensed under |
 | dependencies? | dict of dependencies | The dependencies that must be installed to use the plugin |
 | migrations? | string | The folder with the database migrations, relative to the plugin's folder. Defaults to ``migrations`` |
+| always_enabled? | bool | Whether servers cannot turn the extension off in the dashboard. Defaults to ``false`` |
 | extras | dict | Extra plugin information |
 
 ### Entrypoint object
@@ -168,6 +169,21 @@ automation now_playing:
 - It does not wait for the automations, and does nothing if the Automations module is not loaded.
 - **The servers can write the variables in any channel**, so do not include anything private.
 - The event is removed when the plugin is unloaded. The automations that use it stop working until it is back.
+
+## Servers that turn the plugin off
+
+Every server can turn off modules and plugins in the dashboard. The commands, listeners, buttons and forms of the plugin are
+not run there, and you do not have to do anything for it. Check it yourself only for what the plugin does on its own:
+
+```py
+if await bot.switches.is_enabled(guild_id, __name__):  # cached
+    ...
+
+off = await bot.switches.disabled_guilds(__name__)  # for loops that work in every server
+```
+
+`Database.events.subscribe("modules", callback)` tells when a server changes it. If a listener has to receive the events
+of every server anyway, add `@ignores_switch` below `@rcrd.listen(...)`. Everything is on without the Dashboard module.
 
 ## What's the difference between ``Modules`` and ``Plugins``?
 

@@ -184,6 +184,8 @@ class ExtensionInfo:
     migrations: :class:`str`
         Folder with the database migrations, relative to the folder of the extension.
         Defaults to ``migrations``.
+    always_enabled: :class:`bool`
+        Whether servers cannot turn the extension off in the dashboard.
     extras: :class:`dict`[:class:`str`, :data:`Any`]
         Additional metadata not interpreted by PikiBot.
     """
@@ -196,6 +198,7 @@ class ExtensionInfo:
     license: str | None = None
     dependencies: dict[str, Dependency] = field(factory=dict)
     migrations: str = "migrations"
+    always_enabled: bool = False
     extras: dict[str, Any] = field(factory=dict)
 
     @classmethod
@@ -215,6 +218,7 @@ class ExtensionInfo:
                 license=data.get("license"),
                 dependencies=Dependency.from_data(data.get("dependencies")),
                 migrations=_parse_folder(data.get("migrations", "migrations")),
+                always_enabled=data.get("always_enabled", False) is True,
                 extras=data.get("extras", {}),
             )
         except KeyError as e:
@@ -275,6 +279,11 @@ class Extension:
     @property
     def _package(self) -> str:
         return f"PikiBot.{self._parent}.{self._ext_path}"
+
+    @property
+    def key(self) -> str:
+        """The folder of the extension, such as ``Modules.Support``. It identifies it in the database."""
+        return f"{self._parent}.{self._ext_path}"
 
     def contains(self, module: str, /) -> bool:
         """Whether a Python module, such as the ``__module__`` of a class, is part of the extension."""

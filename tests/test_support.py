@@ -29,6 +29,7 @@ from fake_discord import (
     STAFF_CHANNEL,
     USER,
     Discord,
+    Switches,
     Thread,
     error,
 )
@@ -1013,3 +1014,38 @@ def test_options_survive_a_bad_value() -> None:
     assert not Field("a", "choice").is_usable
     assert is_emoji("🎫") and is_emoji("<:a_b:123456789012345678>")
     assert not is_emoji("abc") and not is_emoji("")
+
+
+def test_turning_the_module_off_and_on(play: Any) -> None:
+    async def scenario(world: World) -> None:
+        switches = Switches()
+        world.discord.switches.attach(switches)
+        await world.load()
+        info = await world.open()
+        await world.settle()
+        await world.desk._check_switches()
+        assert not world.desk._behind and not world.desk._to_sync
+
+        switches.off = {(GUILD, "Modules.Support")}
+        await world.desk._check_switches()
+        off = world.desk._off
+        await store.update_ticket(info.id, stale=True)
+        await sql(
+            "UPDATE support_ticket SET status = 'resolved', response_due = now(), "
+            "active_at = now() - interval '90 days'"
+        )
+        assert await store.stale_tickets() and not await store.stale_tickets(off)
+        assert await store.inactive() and not await store.inactive(off)
+        await sql("UPDATE support_ticket SET status = 'open'")
+        assert not await store.overdue(off) and await store.overdue()
+        world.thread(info).says(USER, "Is anybody there?")  # the bot does not copy it
+
+        switches.off = set()
+        await world.desk._check_switches()
+        assert world.desk._to_sync == {GUILD} and world.desk._behind == {info.id}
+        await world.settle()
+        rows = await sql("SELECT content FROM support_message")
+        assert ("Is anybody there?",) in [tuple(row) for row in rows]
+        world.discord.switches.attach(None)
+
+    play(scenario)

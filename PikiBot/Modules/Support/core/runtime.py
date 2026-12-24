@@ -193,9 +193,11 @@ class SupportDesk:
         self._threads: dict[int, int] = {}
         self._behind: set[int] = set()
         self._to_sync: set[int] = set()
+        self._off: frozenset[int] = frozenset()  # servers with the module turned off
         self._unsubscribe = [
             Database.events.subscribe("support_queue", self._on_queue),
             Database.events.subscribe("support_config", self._on_config),
+            Database.events.subscribe("modules", self._on_queue),
         ]
 
     # -- lifecycle
@@ -247,24 +249,25 @@ class SupportDesk:
                     except Exception:
                         self._reload = True
                         raise
+                await self._check_switches()
                 if monotonic() >= tick_at:
                     tick_at = monotonic() + _TICK
                     await self._tick()
                 if monotonic() >= purge_at:
                     purge_at = monotonic() + 3600
                     await store.purge()
-                for panel in await store.stale_panels():
+                for panel in await store.stale_panels(self._off):
                     delay = min(
                         delay, self._launch(("panel", panel.id), self._publish, panel)
                     )
-                for guild_id in [*self._to_sync]:
+                for guild_id in self._to_sync - self._off:
                     delay = min(
                         delay,
                         self._launch(("agents", guild_id), self._sync_agents, guild_id),
                     )
                 tickets = {
-                    *await store.stale_tickets(),
-                    *await store.pending_actions(),
+                    *await store.stale_tickets(self._off),
+                    *await store.pending_actions(self._off),
                     *self._behind,
                 }
                 for ticket_id in tickets:
@@ -319,12 +322,24 @@ class SupportDesk:
         """Do something that nobody has to wait for."""
         self._launch((name, monotonic()), work, *args)
 
+    async def _check_switches(self) -> None:
+        """Find out which servers turned the module off, and catch up with the ones that are back."""
+        off = await self.bot.switches.disabled_guilds(__name__)
+        for guild_id in self._off - off:
+            self._to_sync.add(guild_id)
+            self._behind |= {
+                ticket_id
+                for ticket_id, _ in (await store.last_messages(guild_id)).values()
+            }
+        self._off = off
+
     async def _tick(self) -> None:
-        for info, target, escalated in await store.overdue():
+        # Conversations are still erased on time in the servers where the module is off.
+        for info, target, escalated in await store.overdue(self._off):
             self._later("notify", self._notify, info, Notice.OVERDUE, target)
             if escalated:
                 self._tell(info)
-        for ticket_id, guild_id in await store.inactive():
+        for ticket_id, guild_id in await store.inactive(self._off):
             with suppress(SupportError):
                 self._tell(
                     await store.set_status(ticket_id, guild_id, None, Status.CLOSED)
@@ -982,6 +997,8 @@ class SupportDesk:
     ) -> None:
         """After connecting, find out what was missed."""
         if guild_id not in self._teams and not self._reload:
+            return
+        if not await self.bot.switches.is_enabled(guild_id, __name__):
             return
         self._to_sync.add(guild_id)
         last = {

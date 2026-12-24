@@ -13,7 +13,7 @@ from typing import Any
 
 import rcrd
 
-from PikiBot.API import SystemAutomations
+from PikiBot.API import ModuleSwitches, SystemAutomations
 
 GUILD = 100
 CHANNEL, STAFF_CHANNEL, FORUM = 200, 201, 202
@@ -164,6 +164,8 @@ class Discord:
         self.user = SimpleNamespace(id=ME)
         self.automations = SystemAutomations()
         self.extensions: list[Any] = []
+        bot: Any = self
+        self.switches = ModuleSwitches(bot)
 
     def new_id(self) -> int:
         now = (int(time.time() * 1000) - 1420070400000) << 22
@@ -224,3 +226,18 @@ class Discord:
         gone = Message(Thread(self, channel_id, "gone", CHANNEL), ME, "", {})
         gone.id = message_id
         return place.messages.get(message_id, gone) if place else gone
+
+
+class Switches:
+    """What each server turned off, without the dashboard."""
+
+    def __init__(self) -> None:
+        self.off: set[tuple[int, str]] = set()
+
+    async def disabled_modules(self, guild_id: int) -> frozenset[str]:
+        return frozenset(module for guild, module in self.off if guild == guild_id)
+
+    async def disabled_guilds(self, module: str) -> frozenset[int]:
+        return frozenset(guild for guild, name in self.off if name == module)
+
+    def publish(self) -> None: ...

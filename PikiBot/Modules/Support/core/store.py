@@ -15,8 +15,20 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import and_, case, delete, exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import (
+    BigInteger,
+    all_,
+    and_,
+    case,
+    delete,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from PikiBot.API import Database
@@ -192,6 +204,11 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _is_on(column: Any, off: Collection[int]) -> Any:
+    """Exclude the servers that turned off the module."""
+    return column != all_(literal([*off], ARRAY(BigInteger)))
+
+
 def _department(row: Department) -> DepartmentInfo:
     return DepartmentInfo(
         row.id,
@@ -303,9 +320,11 @@ async def panel(panel_id: int, guild_id: int) -> PanelInfo | None:
         return _panel(row) if row is not None and row.guild_id == guild_id else None
 
 
-async def stale_panels() -> list[PanelInfo]:
+async def stale_panels(off: Collection[int] = ()) -> list[PanelInfo]:
     async with Database.acquire() as session:
-        rows = await session.scalars(select(Panel).where(Panel.stale).limit(20))
+        rows = await session.scalars(
+            select(Panel).where(Panel.stale, _is_on(Panel.guild_id, off)).limit(20)
+        )
         return [_panel(row) for row in rows]
 
 
@@ -1079,11 +1098,15 @@ async def is_copied(message_id: int) -> bool:
 # -- the threads
 
 
-async def stale_tickets(limit: int = 50) -> list[int]:
+async def stale_tickets(off: Collection[int] = (), limit: int = 50) -> list[int]:
     async with Database.acquire() as session:
         rows = await session.scalars(
             select(Ticket.id)
-            .where(Ticket.stale, Ticket.status != Status.CREATING)
+            .where(
+                Ticket.stale,
+                Ticket.status != Status.CREATING,
+                _is_on(Ticket.guild_id, off),
+            )
             .order_by(Ticket.id)
             .limit(limit)
         )
@@ -1138,12 +1161,12 @@ async def recovered(
 # -- what the dashboard asks for
 
 
-async def pending_actions() -> list[int]:
+async def pending_actions(off: Collection[int] = ()) -> list[int]:
     """The tickets with something to do."""
     async with Database.acquire() as session:
         rows = await session.scalars(
             select(Action.ticket_id)
-            .where(Action.status == "pending")
+            .where(Action.status == "pending", _is_on(Action.guild_id, off))
             .distinct()
             .limit(200)
         )
@@ -1191,7 +1214,9 @@ async def finish_action(action_id: int, error: str | None = None) -> None:
 # -- what happens by itself
 
 
-async def overdue() -> list[tuple[TicketInfo, str, bool]]:
+async def overdue(
+    off: Collection[int] = (),
+) -> list[tuple[TicketInfo, str, bool]]:
     """Take the tickets that missed a target, only once for each one, and if that escalated them."""
     found = []
     now = _now()
@@ -1208,7 +1233,11 @@ async def overdue() -> list[tuple[TicketInfo, str, bool]]:
     async with Database.acquire() as session:
         rows = await session.execute(
             select(Ticket, case((response, "response"), else_="resolution"))
-            .where(Ticket.status.in_(ACTIVE), or_(response, resolution))
+            .where(
+                Ticket.status.in_(ACTIVE),
+                or_(response, resolution),
+                _is_on(Ticket.guild_id, off),
+            )
             .order_by(Ticket.id)
             .limit(20)
             .with_for_update(skip_locked=True)
@@ -1242,7 +1271,7 @@ def _days(name: str, default: int) -> Any:
     )
 
 
-async def inactive() -> list[tuple[int, int]]:
+async def inactive(off: Collection[int] = ()) -> list[tuple[int, int]]:
     """The tickets to close because the requester did not answer."""
     async with Database.acquire() as session:
         rows = await session.execute(
@@ -1250,6 +1279,7 @@ async def inactive() -> list[tuple[int, int]]:
             .join(Department, Department.id == Ticket.department_id)
             .where(
                 Ticket.status.in_((Status.WAITING_REQUESTER, Status.RESOLVED)),
+                _is_on(Ticket.guild_id, off),
                 func.coalesce(Department.options["auto_close_days"].astext, "3") != "0",
                 Ticket.active_at
                 < func.now() - _days("auto_close_days", Options().auto_close_days),

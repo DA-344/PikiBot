@@ -8,15 +8,26 @@ PikiBot Noncommercial License 1.1.0
 # the dashboard can do the same by changing the same columns.
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import and_, delete, exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import (
+    BigInteger,
+    all_,
+    and_,
+    delete,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from PikiBot.API import Database
@@ -667,13 +678,15 @@ def _overdue(now: datetime) -> Any:
     return and_(Winner.status == WinnerStatus.PENDING, Winner.claim_by <= now)
 
 
-async def pending(now: datetime) -> Pending:
+async def pending(now: datetime, off: Collection[int] = ()) -> Pending:
+    """What has to be done, except in the servers that turned off the module."""
     to_replace = or_(
         Winner.status == WinnerStatus.REROLL, _overdue(now), Winner.announced.is_(False)
     )
     async with Database.acquire() as session:
         ids = await session.scalars(
             select(Giveaway.id).where(
+                Giveaway.guild_id != all_(literal([*off], ARRAY(BigInteger))),
                 or_(
                     and_(
                         Giveaway.status == Status.SCHEDULED, Giveaway.starts_at <= now
@@ -685,7 +698,7 @@ async def pending(now: datetime) -> Pending:
                         Giveaway.status == Status.ENDED,
                         exists().where(Winner.giveaway_id == Giveaway.id, to_replace),
                     ),
-                )
+                ),
             )
         )
         dates = [

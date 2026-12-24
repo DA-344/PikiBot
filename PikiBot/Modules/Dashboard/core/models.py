@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import BigInteger, String
+from sqlalchemy import BigInteger, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,3 +29,23 @@ class DashboardGuild:
     roles: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default="[]", nullable=False
     )
+
+
+@database_model(table_name="dashboard_module")
+class ModuleInfo:
+    """A module or plugin that servers can turn off. The bot writes them for the dashboard."""
+
+    # Its folder, such as Modules.Support.
+    extension: Mapped[str] = mapped_column(String(100), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+@database_model(table_name="dashboard_module_disabled")
+class DisabledModule:
+    """A module that a server turned off. New ones are on, and only the dashboard writes here."""
+
+    guild_id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True, autoincrement=False
+    )
+    extension: Mapped[str] = mapped_column(String(100), primary_key=True, index=True)
