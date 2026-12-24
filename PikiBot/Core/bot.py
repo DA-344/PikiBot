@@ -21,6 +21,7 @@ import tqdm
 from rcrd.client import Prefix
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from .automations import SystemAutomations
 from .bundle import PikiBundle
 from .command import LocalizableMixin, PikiCommandTree, PikiGroup, lookup_context
 from .context import Context
@@ -123,6 +124,8 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         Configured translator, if ``use_i18n`` is enabled.
     database: :class:`type`[:class:`Database`]
         Database facade used by the bot.
+    automations: :class:`SystemAutomations`
+        The automations registered by modules and plugins.
     extensions: :class:`list`[:class:`Extension`]
         Loaded default modules and plugins.
     default_modules: :class:`list`[:class:`Extension`]
@@ -200,6 +203,7 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         self.description: str | None = description
 
         self._extensions: dict[str, Extension] = {}
+        self._automations = SystemAutomations()
 
         self._owner_ids: frozenset[int] = frozenset(owner_ids)
         if owner_id is not None:
@@ -223,6 +227,11 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
     def database(self) -> type[Database]:
         """Returns the database instance associated with the bot."""
         return Database
+
+    @property
+    def automations(self) -> SystemAutomations:
+        """Returns where modules and plugins register their automations."""
+        return self._automations
 
     @property
     def extensions(self) -> list[Extension]:

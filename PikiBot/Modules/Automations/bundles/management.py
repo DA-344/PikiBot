@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import rcrd
 from rcrd.commands import UsageError
 
-from PikiBot.API import Database, PikiBundle, PikiGroup
+from PikiBot.API import AutomationEvent, Database, PikiBundle, PikiGroup
 
 from ..core import store
 from ..core.runtime import Automations
@@ -75,6 +77,10 @@ class AutomationBundle(
     def __init__(self, automations: Automations) -> None:
         self.automations = automations
 
+    @property
+    def _events(self) -> dict[str, AutomationEvent]:
+        return self.automations.bot.automations.events
+
     @rcrd.error_handler
     async def handle_automation_error(
         self, interaction: rcrd.Interaction, error: Exception
@@ -89,12 +95,23 @@ class AutomationBundle(
     @automation.command("list")
     async def list_automations(self, interaction: rcrd.Interaction) -> None:
         """List the server's automation rules."""
-        rows = await store.list_rules(await _guild(interaction))
+        guild_id = await _guild(interaction)
+        rows = await store.list_rules(guild_id)
         lines = [
             f"`{row.name}` · {'enabled' if row.enabled else 'disabled'}" for row in rows
         ]
+        lines = lines or ["No automations saved."]
+        if system := self.automations.system:
+            disabled = await store.disabled_system(guild_id)
+            lines.append("\n**From modules and plugins** (managed in the dashboard)")
+            for automation, rule in system:
+                off = (automation.extension, rule.name) in disabled
+                lines.append(
+                    f"`{rule.name}` · {self.automations.title(automation)} · "
+                    f"{'disabled' if off else 'enabled'}"
+                )
         await interaction.respond(
-            "\n".join(lines) or "No automations saved.", ephemeral=True
+            "\n".join(lines)[:2000], ephemeral=True, allowed_mentions=_NO_MENTIONS
         )
 
     @automation.command()
@@ -106,7 +123,7 @@ class AutomationBundle(
         await interaction.defer(ephemeral=True)
         try:
             source = await _source(script)
-            rule = compile_rule(source)
+            rule = compile_rule(source, events=self._events)
             await store.save_rule(guild_id, rule.name, source)
         except (UsageError, SkrixError, store.AutomationError) as error:
             content = str(error)[:2000]
@@ -125,7 +142,7 @@ class AutomationBundle(
         await _guild(interaction)
         await interaction.defer(ephemeral=True)
         try:
-            rule = compile_rule(await _source(script))
+            rule = compile_rule(await _source(script), events=self._events)
         except (UsageError, SkrixError) as error:
             content = str(error)[:2000]
         else:
@@ -142,17 +159,21 @@ class AutomationBundle(
         """Preview a saved rule with sample data, without sending messages."""
         guild_id = await _guild(interaction)
         row = await store.get_rule(guild_id, _name(name))
-        try:
-            kind = Event(event.strip().lower().replace("_", " "))
-        except ValueError as error:
-            raise UsageError(f"Use one of: {', '.join(Event)}.") from error
+        kind = " ".join(event.lower().replace("_", " ").split())
+        custom = self._events.get(kind)
+        if custom is None and kind not in Event:
+            raise UsageError(f"Use one of: {', '.join([*Event, *self._events])}.")
+        sample: dict[str, dict[str, Any]] = {}
+        for path, variable in custom.variables.items() if custom is not None else ():
+            group, _, item = path.partition("::")
+            sample.setdefault(group, {})[item] = variable.example
         has_message = kind in {Event.MESSAGE_CREATE, Event.MESSAGE_UPDATE}
         channel_id = interaction.channel_id
         plan = run_rule(
-            compile_rule(row.source),
+            compile_rule(row.source, events=self._events),
             kind,
             {
-                "event": {"name": kind.value},
+                "event": {"name": kind},
                 "guild": {"id": guild_id},
                 "channel": {"id": channel_id} if has_message else None,
                 "message": {"id": 1, "content": "hello", "channel_id": channel_id}
@@ -162,7 +183,10 @@ class AutomationBundle(
                     "id": 2,
                     "name": "sample_member",
                     "display_name": "Sample Member",
-                },
+                }
+                if custom is None or custom.member
+                else None,
+                **sample,
             },
         )
         if not plan:
@@ -226,6 +250,10 @@ class AutomationBundle(
             ephemeral=True,
             allowed_mentions=_NO_MENTIONS,
         )
+
+    @rcrd.listen("READY")
+    async def on_ready(self, _: rcrd.Ready) -> None:
+        self.automations.publish()
 
     @rcrd.listen("MESSAGE_CREATE")
     async def on_message_create(self, message: rcrd.Message) -> None:

@@ -348,6 +348,7 @@ class Extension:
         """Remove every imported file of the extension, so that loading it reads them again."""
         self._module = None
         self._resolved_name = None
+        self._bot.automations.forget(self.contains)
         Database.forget_models(self._package)
         for name in list(sys.modules):
             if self.contains(name):

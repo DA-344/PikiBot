@@ -24,6 +24,14 @@ from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Any, overload
 
+from PikiBot.Core.automations import (
+    AutomationEvent,
+    AutomationMember,
+    AutomationSignal,
+    EventVariable,
+    SystemAutomation,
+    SystemAutomations,
+)
 from PikiBot.Core.bot import PikiBot
 from PikiBot.Core.bundle import PikiBundle
 from PikiBot.Core.command import (
@@ -76,6 +84,9 @@ type Bot = PikiBot
 __all__ = (
     "ELEVATED_PERMISSIONS",
     "AuthorInfo",
+    "AutomationEvent",
+    "AutomationMember",
+    "AutomationSignal",
     "BaseModel",
     "Bot",
     "Context",
@@ -84,6 +95,7 @@ __all__ = (
     "DatabaseEvents",
     "Dependency",
     "EntryPointLocation",
+    "EventVariable",
     "Extension",
     "ExtensionInfo",
     "PikiBot",
@@ -98,6 +110,8 @@ __all__ = (
     "PikiHelpCommand",
     "PikiMinimalHelpCommand",
     "PikiPrefixCommand",
+    "SystemAutomation",
+    "SystemAutomations",
     "TranslationContext",
     "TranslationContextLocation",
     "Translator",

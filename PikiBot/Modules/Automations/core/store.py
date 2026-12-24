@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from PikiBot.API import Database
 
-from .models import GuildAutomationConfig, GuildAutomations
+from .models import (
+    DisabledSystemRule,
+    ExtensionEvent,
+    GuildAutomationConfig,
+    GuildAutomations,
+    SystemRule,
+)
 
 MAX_RULES = 20
 
@@ -112,6 +119,56 @@ async def set_ignored(guild_id: int, channel_id: int, ignored: bool) -> None:
         else:
             channels.discard(channel_id)
         config.ignored_channels = sorted(channels)
+
+
+async def publish(rules: list[dict[str, Any]], events: list[dict[str, Any]]) -> None:
+    """Save what the modules and plugins registered, so that the dashboard can show it."""
+    async with Database.acquire() as session:
+        await _replace(session, SystemRule, rules)
+        await _replace(session, ExtensionEvent, events)
+
+
+async def _replace(
+    session: AsyncSession, model: Any, rows: list[dict[str, Any]]
+) -> None:
+    """Leave only these rows, without writing the ones that are the same."""
+    table = model.__table__
+    key = [column.name for column in table.primary_key]
+    await session.execute(
+        delete(model).where(
+            tuple_(*(table.c[name] for name in key)).not_in(
+                [tuple(row[name] for name in key) for row in rows]
+            )
+        )
+    )
+    if not rows:
+        return
+    statement = insert(model).values(rows)
+    values = {
+        column.name: statement.excluded[column.name]
+        for column in table.columns
+        if column.name not in key
+    }
+    await session.execute(
+        statement.on_conflict_do_update(
+            index_elements=key,
+            set_=values,
+            where=or_(
+                *(table.c[name].is_distinct_from(new) for name, new in values.items())
+            ),
+        )
+    )
+
+
+async def disabled_system(guild_id: int) -> frozenset[tuple[str, str]]:
+    """The extension and the name of the system automations that a server disabled."""
+    async with Database.acquire() as session:
+        rows = await session.execute(
+            select(DisabledSystemRule.extension, DisabledSystemRule.name).where(
+                DisabledSystemRule.guild_id == guild_id
+            )
+        )
+        return frozenset((extension, name) for extension, name in rows)
 
 
 async def load_enabled(guild_id: int) -> tuple[frozenset[int], list[SavedRule]]:

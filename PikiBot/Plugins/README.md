@@ -67,6 +67,108 @@ Generate them with
 The tables of a plugin can refer to the ones of the modules, as modules are migrated first. Plugins are migrated in
 alphabetical order of their folders.
 
+## System automations
+
+A plugin can register automations of its own, called system automations, in ``bot.automations``. They are written in
+Skrix like the ones of the servers, and react to the same events, but **they cannot do anything in Discord**: ``send``
+and ``message`` are not valid in them. All they can do is call ``notify``, which runs a function of the plugin.
+
+```python
+from PikiBot.API import AutomationSignal, Bot
+
+FORGET_SCORES = """
+automation forget_scores:
+    description: "Deletes the scores of whoever leaves the server."
+    trigger:
+        on member leave:
+            notify(user: member::id)
+"""
+
+
+async def forget_scores(signal: AutomationSignal) -> None:
+    await delete_scores(signal.guild_id, signal.data["user"])
+
+
+async def setup(bot: Bot) -> None:
+    bot.automations.register(FORGET_SCORES, forget_scores)
+```
+
+- They work in every server. The dashboard shows them in each one, with their blocks and their code, and whoever manages
+  the server can disable them there, but not edit them. Write a ``description`` that explains what is lost by disabling
+  it, and do not use them for something the plugin needs to work.
+- ``notify`` takes named arguments, which are received in ``signal.data``, and can be called up to 3 times for each
+  event. ``signal.values`` has everything the automation could read.
+- The events are ``message create``, ``message update``, ``member join``, ``member leave`` and the ones that the extensions
+  add (see below). The ones of bots and of the channels that the server ignores are not received.
+- The function has to be defined in the plugin. Its errors are logged, and do not affect the other automations.
+- They are removed when the plugin is unloaded, so ``teardown`` does not have to do it. Use
+  ``bot.automations.unregister`` to remove one before.
+
+They are run by the Automations module. ``bot.automations`` always exists, and ``bot.automations.loaded`` says whether
+that module is loaded. They can be registered without it, and will work if it is loaded later. If the plugin has to work
+without the module, check it when the event happens:
+
+```python
+@rcrd.listen("GUILD_MEMBER_REMOVE")
+async def on_member_remove(self, event: rcrd.GuildUser) -> None:
+    if not self.bot.automations.loaded:
+        await delete_scores(event.guild_id, event.user.id)
+```
+
+The limit is on the automation, and not on the function: that one is normal code of the plugin, which can do the same as
+the rest of it.
+
+## Events for the automations
+
+Any plugin can also add its own events. The automations that people make in their servers can react to them, and those
+can send messages, so this is how to let each server choose what happens. They appear in the editor of the dashboard next
+to the other events, with their variables.
+
+```python
+from PikiBot.API import AutomationEvent, Bot, EventVariable
+
+song_play: AutomationEvent
+
+
+async def setup(bot: Bot) -> None:
+    global song_play
+    song_play = bot.automations.register_event(
+        "song play",
+        "A song starts",
+        {
+            "song::title": EventVariable("The title of the song", "Bohemian Rhapsody"),
+            "song::minutes": EventVariable("How many minutes it lasts", 6),
+        },
+    )
+
+
+def started(bot: Bot, member: rcrd.Member, song: Song) -> None:
+    bot.automations.dispatch(
+        song_play,
+        member.guild_id,
+        member=member,
+        values={"song::title": song.title, "song::minutes": song.minutes},
+    )
+```
+
+A server can then write this, or do the same with blocks:
+
+```
+automation now_playing:
+    trigger:
+        on song play:
+            if song::minutes < 10:
+                send "{member::display_name} is playing {song::title}" to "123456789012345678"
+```
+
+- The name has lowercase words, and is unique in the whole bot, so start it with what the plugin is about. The label is a
+  short sentence for the dashboard, and the example of each variable is used in its preview.
+- ``dispatch`` needs every variable, with the same type as its example, and a member. Use ``AutomationMember`` if there is
+  not one of rcrd, or register the event with ``member=False`` if it is not about anyone.
+- It does not wait for the automations, and does nothing if the Automations module is not loaded.
+- **The servers can write the variables in any channel**, so do not include anything private.
+- The event is removed when the plugin is unloaded. The automations that use it stop working until it is back.
+
 ## What's the difference between ``Modules`` and ``Plugins``?
 
 ``Modules`` are included by default with PikiBot and are made by the maintainers, while ``Plugins`` are third-party installable

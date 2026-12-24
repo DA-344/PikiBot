@@ -39,6 +39,9 @@ Plugins may be developed and distributed by third parties and may use their own 
 as log as they keep the original license to PikiBot and do not show more governance over the source
 code than the ones expressly specified in [PikiBot's License](./LICENSE.md).
 
+Modules and plugins can register their own automations, which tell them what happens in the servers and cannot send
+messages. See the [guide for plugins](./PikiBot/Plugins/README.md#system-automations).
+
 ## Installation
 
 > **PyPI installation for developers not yet available**
@@ -62,7 +65,7 @@ them, or `FORCE_COLOR` to always use them, for example in Docker.
 
 ## Commands
 
-Every module has its commands in one group, such as `/eco` or `/giveaway`. After installing the bot, and when they
+Every module has its commands in one group, such as `/eco`, `/giveaway` or `/ticket`. After installing the bot, and when they
 change, register them on Discord with the `tinker sync` command.
 
 `/help` shows a collapsible for every module and plugin with the commands inside, and `/help eco job` explains a group or

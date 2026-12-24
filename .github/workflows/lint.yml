@@ -104,7 +104,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install project and ty
-        run: pip install -U -e . --group lint
+        run: pip install -U -e . --group lint --group test
 
       - name: Run ty
         run: ty check --python "$(which python)" --output-format github

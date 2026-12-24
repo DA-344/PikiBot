@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import operator
+from collections.abc import Container
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
@@ -18,6 +19,9 @@ from .parser.indentation import SkrixIndentationError
 MAX_SOURCE_BYTES = 12_000
 MAX_NAME = 50
 MAX_SENDS = 3
+MAX_NOTIFICATIONS = 3
+NOTIFY = "notify"
+"""The function that only the automations of modules and plugins have, instead of sending messages."""
 
 
 class SkrixError(ValueError):
@@ -35,7 +39,8 @@ class Event(StrEnum):
 class Rule:
     name: str
     description: str
-    handlers: dict[Event, Any]
+    handlers: dict[str, Any]
+    """By event. The ones of modules and plugins are not in :class:`Event`."""
     interpolations: dict[str, Any]
 
 
@@ -50,7 +55,7 @@ class Send:
                 raise SkrixError("Message triggers can only send to their own channel.")
             return source_channel_id
         if self.channel_id is None:
-            raise SkrixError("Member triggers require a channel ID.")
+            raise SkrixError("This event requires a channel ID.")
         return self.channel_id
 
 
@@ -68,7 +73,13 @@ def _parse(source: str, *, expression: bool = False) -> Any:
     return tree
 
 
-def compile_rule(source: str) -> Rule:
+def compile_rule(
+    source: str, *, system: bool = False, events: Container[str] = ()
+) -> Rule:
+    """Compile a rule. The ones of the system cannot send messages, and have ``notify`` instead.
+
+    ``events`` has the names of the events added by modules and plugins.
+    """
     if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise SkrixError(f"The script must fit in {MAX_SOURCE_BYTES} bytes.")
     declarations = _parse(source).declaration()
@@ -97,16 +108,18 @@ def compile_rule(source: str) -> Rule:
                     .lower()
                     .replace("_", " ")
                 )
-                try:
+                if pattern in Event:
                     event = Event(pattern)
-                except ValueError as error:
-                    raise SkrixError(f"Unknown event {pattern!r}.") from error
+                elif pattern in events:
+                    event = pattern
+                else:
+                    raise SkrixError(f"Unknown event {pattern!r}.")
                 if event in handlers:
-                    raise SkrixError(f"Duplicate handler for {event!r}.")
+                    raise SkrixError(f"Duplicate handler for {pattern!r}.")
                 handlers[event] = handler.block()
     if not handlers:
         raise SkrixError("An automation must have at least one event handler.")
-    validator = _Validator()
+    validator = _Validator(system)
     for block in handlers.values():
         validator.validate(block)
     return Rule(name, description or "", handlers, validator.interpolations)
@@ -191,7 +204,8 @@ def _variable_name(node) -> str:
 
 
 class _Validator:
-    def __init__(self) -> None:
+    def __init__(self, system: bool) -> None:
+        self.system = system
         self.interpolations: dict[str, Any] = {}
 
     def validate(self, tree) -> None:
@@ -208,6 +222,17 @@ class _Validator:
                             expression = _parse(part.source, expression=True)
                             self.interpolations[part.source] = expression
                             pending.append(expression)
+                case (
+                    SkrixParser.SendStatementContext()
+                    | SkrixParser.MessageStatementContext()
+                ) if self.system:
+                    raise SkrixError("System automations cannot send messages.")
+                case SkrixParser.CallContext() if (
+                    self.system and node.valueExpression().getText() == NOTIFY
+                ):
+                    arguments = node.argumentList().arguments()
+                    if arguments is not None and arguments.positionalArgument():
+                        raise SkrixError(f"Name the arguments: {NOTIFY}(name: value).")
                 case SkrixParser.CallContext():
                     target = node.valueExpression()
                     if (
@@ -240,6 +265,7 @@ class _Evaluator(SkrixVisitor):
         self.locals: dict[str, Any] = {}
         self.types: dict[str, str] = {}
         self.sends: list[Send] = []
+        self.notifications: list[dict[str, Any]] = []
         self.remaining = 1_000
 
     def visit(self, tree):
@@ -285,6 +311,11 @@ class _Evaluator(SkrixVisitor):
         if len(self.sends) >= MAX_SENDS:
             raise SkrixError(f"A trigger can send at most {MAX_SENDS} messages.")
         self.sends.append(Send(text, channel_id))
+
+    def _notify(self, **data):
+        if len(self.notifications) >= MAX_NOTIFICATIONS:
+            raise SkrixError(f"A trigger can notify at most {MAX_NOTIFICATIONS} times.")
+        self.notifications.append(data)
 
     def visitMessageStatement(self, ctx):
         self._send(self.visit(ctx.content))
@@ -476,9 +507,10 @@ class _Evaluator(SkrixVisitor):
         return _bounded(func(*args, **kwargs))
 
     def visitCall(self, ctx):
-        return self._call(
-            _FUNCTIONS[ctx.valueExpression().getText()], ctx.argumentList()
-        )
+        name = ctx.valueExpression().getText()
+        # The validator only accepts it in the automations of the system.
+        function = self._notify if name == NOTIFY else _FUNCTIONS[name]
+        return self._call(function, ctx.argumentList())
 
     def visitNewExpr(self, ctx):
         return self._call(_CONSTRUCTORS[ctx.path().getText()], ctx.argumentList())
@@ -506,11 +538,22 @@ def _bounded(value):
     return value
 
 
-def run_rule(rule: Rule, event: Event, values: dict[str, Any]) -> list[Send]:
+def run_rule(rule: Rule, event: str, values: dict[str, Any]) -> list[Send]:
+    return _run(rule, event, values).sends
+
+
+def run_system_rule(
+    rule: Rule, event: str, values: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The arguments of each call to ``notify``."""
+    return _run(rule, event, values).notifications
+
+
+def _run(rule: Rule, event: str, values: dict[str, Any]) -> _Evaluator:
+    evaluator = _Evaluator(rule, values)
     block = rule.handlers.get(event)
     if block is None:
-        return []
-    evaluator = _Evaluator(rule, values)
+        return evaluator
     try:
         evaluator.visit(block)
     except _StopTrigger:
@@ -525,4 +568,4 @@ def run_rule(rule: Rule, event: Event, values: dict[str, Any]) -> list[Send]:
         RecursionError,
     ) as error:
         raise SkrixError(f"Invalid operation: {error}") from error
-    return evaluator.sends
+    return evaluator
