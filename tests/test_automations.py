@@ -252,7 +252,7 @@ def test_the_database_says_when_one_is_disabled(play: Any, database_url: str) ->
         Database.events.start(database_url)
         await leave(automations)
         for _ in range(100):  # until it is listening, as that clears the cache too
-            if automations._rules.cache_info().currsize == 0:
+            if automations._rules.size == 0:
                 break
             await asyncio.sleep(0.05)
         await leave(automations)
@@ -263,7 +263,7 @@ def test_the_database_says_when_one_is_disabled(play: Any, database_url: str) ->
             key=KEY,
         )
         for _ in range(100):
-            if automations._rules.cache_info().currsize == 0:
+            if automations._rules.size == 0:
                 break
             await asyncio.sleep(0.05)
         await leave(automations)
@@ -332,7 +332,7 @@ def test_old_rules_still_load(play: Any) -> None:
         source = code('send "bye" to "200"')
         await store.save_rule(GUILD, "example", source)
         await store.set_enabled(GUILD, "example", True)
-        _, rules, disabled = await automations._rules(GUILD)
+        _, rules, disabled = await automations._rules.get(GUILD)
         assert [rule.name for rule in rules] == ["example"] and not disabled
 
     play(scenario)
@@ -358,7 +358,8 @@ def test_events_of_modules(play: Any, monkeypatch: pytest.MonkeyPatch) -> None:
         )
         await store.save_rule(GUILD, "example", source)
         await store.set_enabled(GUILD, "example", True)
-        assert (await automations._rules(GUILD))[1] == []  # nobody has that event yet
+        _, rules, _ = await automations._rules.get(GUILD)
+        assert rules == []  # nobody has that event yet
 
         event = add_event(registry)
         callback, received = plugin("Other")
@@ -374,7 +375,7 @@ def test_events_of_modules(play: Any, monkeypatch: pytest.MonkeyPatch) -> None:
         registry.unregister_event(event)
         registry.dispatch(event, GUILD, member=ALEX, values=values)
         await finish(automations)
-        assert len(sent) == 1 and (await automations._rules(GUILD))[1] == []
+        assert len(sent) == 1 and (await automations._rules.get(GUILD))[1] == []
 
     play(scenario)
 

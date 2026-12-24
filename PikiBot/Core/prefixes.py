@@ -7,23 +7,19 @@ PikiBot Noncommercial License 1.1.0
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from inspect import isawaitable
 from time import monotonic
 from typing import Any, Protocol
 
 import rcrd
-from async_lru import alru_cache
 from rcrd.client import Prefix
 
+from .cache import GuildCache
 from .database import Database
-from .events import DatabaseEvent
 
 __all__ = ("GuildPrefixes",)
 
 _log = logging.getLogger(__name__)
-# The events of the database keep the cache up to date. This is for when they are not used.
-_TTL = 600
 _RETRY = 15
 
 
@@ -41,14 +37,9 @@ class GuildPrefixes:
     def __init__(self, default: Prefix) -> None:
         self.default: Prefix = default
         """The prefix given to the bot."""
-        self._source: _Source | None = None
-        self._unsubscribe: Callable[[], None] | None = None
-        self._retry_at = 0.0
         # A server is only read when something is written in it.
-        self._chosen = alru_cache(maxsize=None, ttl=_TTL)(self._load)
-
-    async def _load(self, guild_id: int) -> str | None:
-        return None if self._source is None else await self._source.prefix(guild_id)
+        self._chosen: GuildCache[str | None] | None = None
+        self._retry_at = 0.0
 
     async def get(self, guild_id: int | None) -> str | None:
         """The prefix that a server chose, or ``None`` if it uses the default one.
@@ -57,14 +48,14 @@ class GuildPrefixes:
         """
         if (
             guild_id is None
-            or self._source is None
+            or self._chosen is None
             or not Database.is_initialized()
             or monotonic() < self._retry_at
         ):
             return None
         try:
             # An empty one would turn every message into a command.
-            return await self._chosen(guild_id) or None
+            return await self._chosen.get(guild_id) or None
         except Exception:
             _log.exception("Could not read the prefix of guild %s", guild_id)
             self._retry_at = monotonic() + _RETRY
@@ -96,16 +87,8 @@ class GuildPrefixes:
 
     def attach(self, source: _Source | None) -> None:
         """Set what stores them. Only for the Dashboard module."""
-        if self._unsubscribe is not None:
-            self._unsubscribe()
-            self._unsubscribe = None
-        self._source = source
-        self._chosen.cache_clear()
+        if self._chosen is not None:
+            self._chosen.detach()
+            self._chosen = None
         if source is not None:
-            self._unsubscribe = Database.events.subscribe("settings", self._on_change)
-
-    def _on_change(self, event: DatabaseEvent) -> None:
-        if event.guild_id is None:
-            self._chosen.cache_clear()
-        else:
-            self._chosen.cache_invalidate(event.guild_id)
+            self._chosen = GuildCache("settings", source.prefix, maxsize=None)

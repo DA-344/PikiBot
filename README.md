@@ -137,15 +137,18 @@ uv run db-alembic --plugins MyPlugin downgrade -1
 
 The bot is told when the data changes, even if something else changed it, such as the dashboard. The migrations add
 triggers that send the topic and the ID of the server through `NOTIFY pikibot_events`, and extensions can subscribe to
-clear their caches:
+do something about it:
 
 ```py
 def on_change(event: DatabaseEvent) -> None:
     # The ID is None after reconnecting, as changes may have been missed.
     ...
 
-unsubscribe = Database.events.subscribe("automations", on_change)
+unsubscribe = Database.events.subscribe("giveaways", on_change)
 ```
+
+To only keep in memory something of each server, use `GuildCache`, which clears it when it changes. `notify_changes` adds the
+triggers in a migration. See the [guide for plugins](./PikiBot/Plugins/README.md#data-that-changes-in-the-dashboard).
 
 Never send data in a notification, because every role of the database can listen to them.
 

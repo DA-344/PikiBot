@@ -34,6 +34,7 @@ from PikiBot.Core.automations import (
 )
 from PikiBot.Core.bot import PikiBot
 from PikiBot.Core.bundle import PikiBundle
+from PikiBot.Core.cache import GuildCache
 from PikiBot.Core.command import (
     PikiCommand,
     PikiCommandTree,
@@ -69,6 +70,7 @@ from PikiBot.Core.logs import setup_logging
 from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
 from PikiBot.Core.prefixes import GuildPrefixes
 from PikiBot.Core.switches import ModuleDisabled, ModuleSwitches, ignores_switch
+from PikiBot.Migrations.events import notify_changes, stop_notifying_changes
 
 if TYPE_CHECKING:
     from ty_extensions import Intersection
@@ -101,6 +103,7 @@ __all__ = (
     "EventVariable",
     "Extension",
     "ExtensionInfo",
+    "GuildCache",
     "GuildPrefixes",
     "ModuleDisabled",
     "ModuleSwitches",
@@ -128,8 +131,10 @@ __all__ = (
     "duet",
     "group",
     "ignores_switch",
+    "notify_changes",
     "prefix_command",
     "setup_logging",
+    "stop_notifying_changes",
 )
 
 

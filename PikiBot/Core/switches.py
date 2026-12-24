@@ -13,11 +13,10 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any, Protocol
 
 import rcrd
-from async_lru import alru_cache
 from rcrd import commands
 
+from .cache import GuildCache
 from .database import Database
-from .events import DatabaseEvent
 
 if TYPE_CHECKING:
     from .bot import PikiBot
@@ -26,8 +25,6 @@ __all__ = ("ModuleDisabled", "ModuleSwitches", "ignores_switch")
 
 _log = logging.getLogger(__name__)
 _EXTENSION = re.compile(r"PikiBot\.((?:Modules|Plugins)\.[^.]+)(?:\.|$)")
-# The events of the database keep the cache up to date. This is for when they are not used.
-_TTL = 600
 _RETRY = 15
 
 
@@ -101,15 +98,9 @@ class ModuleSwitches:
     def __init__(self, bot: PikiBot) -> None:
         self._bot = bot
         self._source: _Source | None = None
-        self._unsubscribe: Callable[[], None] | None = None
-        self._retry_at = 0.0
         # A server is only read when something happens in it.
-        self._disabled = alru_cache(maxsize=None, ttl=_TTL)(self._load)
-
-    async def _load(self, guild_id: int) -> frozenset[str]:
-        if self._source is None:
-            return frozenset()
-        return await self._source.disabled_modules(guild_id)
+        self._disabled: GuildCache[frozenset[str]] | None = None
+        self._retry_at = 0.0
 
     async def is_enabled(self, guild_id: int | None, module: str) -> bool:
         """Whether a module or plugin is on in a server.
@@ -127,13 +118,13 @@ class ModuleSwitches:
         if (
             guild_id is None
             or key is None
-            or self._source is None
+            or self._disabled is None
             or not Database.is_initialized()
             or monotonic() < self._retry_at
         ):
             return True
         try:
-            disabled = await self._disabled(guild_id)
+            disabled = await self._disabled.get(guild_id)
         except Exception:
             # If the database does not work, modules will find out by themselves.
             _log.exception(
@@ -169,19 +160,14 @@ class ModuleSwitches:
 
     def attach(self, source: _Source | None) -> None:
         """Set what stores them. Only for the Dashboard module."""
-        if self._unsubscribe is not None:
-            self._unsubscribe()
-            self._unsubscribe = None
+        if self._disabled is not None:
+            self._disabled.detach()
+            self._disabled = None
         self._source = source
-        self._disabled.cache_clear()
         if source is not None:
-            self._unsubscribe = Database.events.subscribe("modules", self._on_change)
-
-    def _on_change(self, event: DatabaseEvent) -> None:
-        if event.guild_id is None:
-            self._disabled.cache_clear()
-        else:
-            self._disabled.cache_invalidate(event.guild_id)
+            self._disabled = GuildCache(
+                "modules", source.disabled_modules, maxsize=None
+            )
 
     def extensions_changed(self) -> None:
         """Tell the dashboard that an extension was loaded or unloaded."""

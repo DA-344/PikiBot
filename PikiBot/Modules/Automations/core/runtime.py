@@ -10,13 +10,12 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 import rcrd
-from async_lru import alru_cache
 
 from PikiBot.API import (
     AutomationEvent,
     AutomationSignal,
     Database,
-    DatabaseEvent,
+    GuildCache,
     SystemAutomation,
 )
 
@@ -43,9 +42,8 @@ class Automations:
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
         self._closed = False
-        self._rules = alru_cache(maxsize=256, ttl=30)(self._load_rules)
+        self._rules = GuildCache("automations", self._load_rules, ttl=30)
         self._send_times: OrderedDict[int, deque[float]] = OrderedDict()
-        self._unsubscribe = Database.events.subscribe("automations", self._on_change)
         # Compiled once for all the servers.
         self._system: dict[SystemAutomation, Rule] = {}
         self._publishing: asyncio.Task[None] | None = None
@@ -99,7 +97,7 @@ class Automations:
 
     def _events_changed(self) -> None:
         # The automations of the servers could need it, or not have it anymore.
-        self._rules.cache_clear()
+        self._rules.clear()
         self.publish()
 
     def dispatch_event(
@@ -206,14 +204,8 @@ class Automations:
 
     # -- the automations of the servers
 
-    def _on_change(self, event: DatabaseEvent) -> None:
-        if event.guild_id is None:
-            self._rules.cache_clear()
-        else:
-            self.invalidate(event.guild_id)
-
     def invalidate(self, guild_id: int) -> None:
-        self._rules.cache_invalidate(guild_id)
+        self._rules.invalidate(guild_id)
 
     async def close(self) -> None:
         self._closed = True
@@ -224,8 +216,7 @@ class Automations:
         for task in tuple(self._running):
             task.cancel()
         await asyncio.gather(*self._running, return_exceptions=True)
-        self._unsubscribe()
-        await self._rules.cache_close()
+        await self._rules.close()
         self._send_times.clear()
 
     async def _load_rules(
@@ -270,7 +261,7 @@ class Automations:
     ) -> None:
         if self._closed or not Database.is_initialized():
             return
-        ignored, rules, disabled = await self._rules(guild_id)
+        ignored, rules, disabled = await self._rules.get(guild_id)
         if source is not None and source.channel_id in ignored:
             return
         if not await self.bot.switches.is_enabled(guild_id, __name__):

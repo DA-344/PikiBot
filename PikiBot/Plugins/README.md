@@ -68,6 +68,47 @@ Generate them with
 The tables of a plugin can refer to the ones of the modules, as modules are migrated first. Plugins are migrated in
 alphabetical order of their folders.
 
+## Data that changes in the dashboard
+
+The bot and the dashboard only share the database, so the bot has to know when something changes there. In a migration,
+``notify_changes`` adds the triggers that announce the changes of a table:
+
+```python
+from PikiBot.API import notify_changes, stop_notifying_changes
+
+
+def upgrade() -> None:
+    op.create_table("my_plugin_settings", ...)
+    notify_changes("my_plugin_settings", "my_plugin")
+
+
+def downgrade() -> None:
+    stop_notifying_changes("my_plugin_settings", "my_plugin")
+    op.drop_table("my_plugin_settings")
+```
+
+The second argument is the topic, which should start with the name of the plugin. Set ``guild_column`` if the ID of the
+server is not in ``guild_id``, and ``columns`` if only the updates of some of them matter. Only the topic and the ID of
+the server are sent, never data. A table without the ID of the server needs a trigger of its own.
+
+``GuildCache`` keeps something of each server in memory, and reads it again after its topic is announced:
+
+```python
+from PikiBot.API import GuildCache
+
+settings = GuildCache("my_plugin", store.load_settings)  # async (guild_id) -> Settings
+
+await settings.get(guild_id)  # only reads the database the first time and after a change
+settings.invalidate(guild_id)  # optional, after saving, to not wait for the event
+await settings.close()  # in the teardown
+```
+
+- Use it for small things that are needed often, such as the settings that every message checks. Read the rest from the
+  database when someone asks for it, so that it does not use memory.
+- It keeps 256 servers for up to 10 minutes. Change it with ``maxsize`` and ``ttl``.
+- Everyone gets the same object, so do not change it. Errors are raised by ``get``, and are not kept.
+- To do something when the data changes, use ``Database.events.subscribe(topic, callback)`` instead.
+
 ## System automations
 
 A plugin can register automations of its own, called system automations, in ``bot.automations``. They are written in
