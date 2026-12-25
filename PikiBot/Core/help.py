@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 
 import rcrd
 from rcrd import commands
+from rcrd.commands.hooks import passes_checks
 from rcrd.commands.options import shorten
 
 from .bundle import PikiBundle
@@ -434,25 +435,7 @@ class PikiHelpCommand:
             source,
             node,  # ty: ignore[invalid-argument-type]
         )
-        holders = (
-            self.context.client.commands,
-            command.bundle,
-            *command.parents,
-            command,
-        )
-        try:
-            for holder in holders:
-                for hook in getattr(holder, "_hooks", ()):
-                    if hook.kind != "check":
-                        continue
-                    result = hook.callback(ctx)
-                    if isawaitable(result):
-                        result = await result
-                    if not result:
-                        return False
-        except commands.CommandError:
-            return False
-        return True
+        return await passes_checks(ctx, self.context.client.commands)
 
     async def filter_commands(
         self,

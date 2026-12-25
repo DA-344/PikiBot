@@ -69,7 +69,7 @@ class GuildSync:
                     )
 
     async def _save(self, guild_id: int) -> None:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         guild = cache.guild(guild_id)
         if guild is None or not Database.is_initialized():
             return
@@ -108,7 +108,7 @@ class GuildSync:
             )
 
     def _roles(self, guild: rcrd.Guild) -> list[dict[str, Any]]:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         user = self.bot.user
         me = cache.member(guild.id, user.id) if user is not None else None
         own = set(me.roles) if me is not None else set()

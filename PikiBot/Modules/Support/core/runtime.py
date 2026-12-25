@@ -403,7 +403,7 @@ class SupportDesk:
         """Work out all the agents of a server again, after a restart or a change."""
         self._to_sync.discard(guild_id)
         try:
-            cache: Any = self.bot.cache
+            cache = self.bot.cache
             guild = cache.guild(guild_id)
             if guild is None:
                 return  # its GUILD_CREATE asks for it again
@@ -501,25 +501,21 @@ class SupportDesk:
     async def _member(self, guild_id: int, user_id: int) -> rcrd.Member:
         try:
             return await self.bot.http.fetch_member(guild_id, user_id)
-        except rcrd.HTTPException as error:
-            if error.status == 404:
-                raise SupportError("That person is not in the server.") from error
-            raise
+        except rcrd.NotFound as error:
+            raise SupportError("That person is not in the server.") from error
 
     # -- panels
 
     async def _text_channel(self, guild_id: int, channel_id: int) -> Any:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         channel = cache.channel(channel_id)
         try:
             if channel is None:
                 channel = await self.bot.http.fetch_channel(channel_id)
-        except rcrd.HTTPException as error:
-            if error.status in (403, 404):
-                raise SupportError(
-                    "I cannot see the channel, or it does not exist anymore."
-                ) from error
-            raise
+        except (rcrd.Forbidden, rcrd.NotFound) as error:
+            raise SupportError(
+                "I cannot see the channel, or it does not exist anymore."
+            ) from error
         # The dashboard chooses the channels, so it is not enough to have an ID.
         if channel.guild_id != guild_id or not isinstance(channel, rcrd.TextChannel):
             raise SupportError("It has to be a normal text channel of this server.")
@@ -537,11 +533,8 @@ class SupportDesk:
         old = panel.message_channel_id, panel.message_id
         try:
             if old[0] and old[1] and (not visible or old[0] != panel.channel_id):
-                try:
+                with suppress(rcrd.Forbidden, rcrd.NotFound):
                     await _message(http, old[0], old[1]).delete()
-                except rcrd.HTTPException as error:
-                    if error.status not in (403, 404):
-                        raise
                 old = None, None
             if panel.removed:
                 await store.remove_panel(panel.id)
@@ -562,15 +555,12 @@ class SupportDesk:
             channel = await self._text_channel(panel.guild_id, panel.channel_id)
             parts = views.panel_message(panel, departments)
             if old[0] and old[1]:
-                try:
+                with suppress(rcrd.NotFound):
                     await _message(http, old[0], old[1]).edit(
                         components=parts, allowed_mentions=views.NO_PINGS
                     )
                     await store.published(panel.id, (old[0], old[1]))
                     return
-                except rcrd.HTTPException as error:
-                    if error.status != 404:
-                        raise
             message = await channel.send(
                 components=parts,
                 flags=views.COMPONENTS_V2,
@@ -620,7 +610,7 @@ class SupportDesk:
             )
             me = self.bot.user
             assert me is not None
-            missing = _missing(await channel.permissions_for(me.id))
+            missing = _missing(await channel.fetch_permissions_for(me.id))
             if missing:
                 raise SupportError(
                     f"I need these permissions in <#{channel.id}>: {', '.join(missing)}."
@@ -632,7 +622,7 @@ class SupportDesk:
             ) from error
         if department.problem:
             await store.set_department_problem(department.id, None)
-        permissions = await channel.permissions_for(user_id)
+        permissions = await channel.fetch_permissions_for(user_id)
         if not permissions & _P.ADMINISTRATOR and (
             not permissions & _P.VIEW_CHANNEL
             or not permissions & _P.SEND_MESSAGES_IN_THREADS
@@ -718,12 +708,11 @@ class SupportDesk:
                     self.bot.http, info.guild_id, info.channel_id, thread_id
                 )
                 await channel.delete(reason="The ticket could not be opened")
+        except (rcrd.Forbidden, rcrd.NotFound):
+            pass
         except rcrd.HTTPException as error:
-            if error.status not in (403, 404):
-                _log.warning(
-                    "Could not delete the thread of a failed ticket: %s", error
-                )
-                return  # it is tried again in the next check
+            _log.warning("Could not delete the thread of a failed ticket: %s", error)
+            return  # it is tried again in the next check
         except Exception:
             _log.exception("Could not undo ticket %s", info.id)
             return
@@ -734,7 +723,7 @@ class SupportDesk:
 
     async def _find_thread(self, info: TicketInfo) -> int | None:
         """Find a thread that was created right before the bot stopped."""
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         guild, me = cache.guild(info.guild_id), self.bot.user
         if guild is None or me is None:
             return None
@@ -1141,7 +1130,7 @@ class SupportDesk:
         if member.bot:
             raise SupportError("Bots cannot be added.")
         channel = await self._text_channel(info.guild_id, info.channel_id)
-        permissions = await channel.permissions_for(user_id)
+        permissions = await channel.fetch_permissions_for(user_id)
         if not permissions & (_P.VIEW_CHANNEL | _P.ADMINISTRATOR):
             raise SupportError(f"That person cannot see <#{info.channel_id}>.")
         info = await store.add_participant(
@@ -1156,11 +1145,8 @@ class SupportDesk:
         return info
 
     async def _remove_person(self, info: TicketInfo, user_id: int) -> None:
-        try:
+        with suppress(rcrd.NotFound):
             await _thread(self.bot.http, info).remove_thread_member(user_id)
-        except rcrd.HTTPException as error:
-            if error.status != 404:
-                raise
 
     async def _join(self, info: TicketInfo, actor: Actor) -> None:
         if info.status == Status.CLOSED:
@@ -1224,12 +1210,9 @@ class SupportDesk:
         if author != actor.id and not actor.manager:
             raise SupportError("Only whoever wrote it can do this.")
         if info.thread_id is not None:
-            try:
+            with suppress(rcrd.NotFound):
                 message = _message(self.bot.http, info.thread_id, message_id)
                 await message.delete()
-            except rcrd.HTTPException as error:
-                if error.status != 404:
-                    raise
         await store.delete_messages([message_id])
 
     async def _act(self, action: ActionInfo) -> None:

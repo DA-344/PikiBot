@@ -46,9 +46,6 @@ class CommandNotFound(rcrd.commands.UsageError):
 def copy_message(message: rcrd.Message, bot: Bot, **changes: Any) -> rcrd.Message:
     """Copy a message with other values, which use the format of Discord's API."""
     data = {**message.to_dict(), **changes}
-    if data["member"] is not None:
-        # The data of a member does not say its server, which is needed to get its permissions.
-        data["member"] = {**data["member"], "guild_id": message.guild_id}
     return rcrd.Message.from_dict(data, bot.http)
 
 

@@ -65,7 +65,7 @@ them, or `FORCE_COLOR` to always use them, for example in Docker.
 
 ## Commands
 
-Every module has its commands in one group, such as `/eco`, `/giveaway` or `/ticket`. After installing the bot, and when they
+Every module has its commands in one group, such as `/eco`, `/giveaway`, `/pikit` or `/ticket`. After installing the bot, and when they
 change, register them on Discord with the `tinker sync` command.
 
 `/help` shows a collapsible for every module and plugin with the commands inside, and `/help eco job` explains a group or

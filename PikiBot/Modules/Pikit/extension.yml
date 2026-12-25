@@ -1,0 +1,16 @@
+name: Pikit
+description: Propose changes to the server from the dashboard, see exactly what would change, apply them and undo them.
+version: 0.0.0
+entrypoint:
+  module: main
+  setup: setup
+  teardown: teardown
+author:
+  name: DA-344
+  email: contact@dev-anony.dev
+license: PikiBot NonCommercial License 1.1.0
+dependencies:
+  sqlalchemy: ">=2.0.52,<3"
+  asyncpg: ">=0.29"
+extras:
+  status: experimental

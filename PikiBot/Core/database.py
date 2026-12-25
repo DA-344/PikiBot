@@ -47,6 +47,7 @@ def create_engine(
     *,
     pool_size: int = 20,
     max_overflow: int = 0,
+    pool_pre_ping: bool = True,
     **kwargs: Any,
 ) -> AsyncEngine:
     """Create an AsyncEngine for database management.
@@ -62,6 +63,9 @@ def create_engine(
         The max connections allowed at the same time in the pool.
     max_overflow: :class:`int`
         Maximum overflow allowed by the engine.
+    pool_pre_ping: :class:`bool`
+        Whether to check each connection before using it, and replace the ones that the database
+        closed.
     **kwargs: :data:`Any`
         Extra params to provide to the engine creator.
 
@@ -74,6 +78,7 @@ def create_engine(
         url,
         pool_size=pool_size,
         max_overflow=max_overflow,
+        pool_pre_ping=pool_pre_ping,
         **kwargs,
     )
 

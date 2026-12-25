@@ -131,7 +131,7 @@ class PanelBundle(
             return
         if not await _allowed(member, _P.MANAGE_ROLES):
             raise GiveawayError("You need the Manage Roles permission to give roles.")
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         guild, user = cache.guild(guild_id), self.bot.user
         limit = await self._top_role(guild_id, member)
         if guild is not None and guild.owner_id == member.id:

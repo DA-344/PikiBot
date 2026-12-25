@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import io
-import json
 import logging
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Final
-from urllib.request import Request, urlopen
 
 import rcrd
 import tqdm
@@ -39,34 +37,9 @@ _log = logging.getLogger(__name__)
 MISSING: Any = object()
 
 
-def _fetch_owner_ids(token: str) -> frozenset[int]:
-    # rcrd does not have a method to fetch the application of the bot.
-    request = Request(
-        "https://discord.com/api/v10/applications/@me",
-        headers={
-            "Authorization": f"Bot {token}",
-            "User-Agent": "DiscordBot (https://github.com/DA-344/PikiBot, 0.0.0)",
-        },
-    )
-    with urlopen(request, timeout=10) as response:
-        application = json.load(response)
-    team = application.get("team")
-    if not team:
-        return frozenset({int(application["owner"]["id"])})
-    return frozenset(
-        {
-            int(team["owner_user_id"]),
-            *(
-                int(member["user"]["id"])
-                for member in team["members"]
-                if member["membership_state"] == 2
-                and member["role"] in ("admin", "developer")
-            ),
-        }
-    )
-
-
-class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
+class PikiBot(
+    rcrd.Client[rcrd.Interaction, Context, PikiCommandTree, rcrd.MemoryCache]
+):
     """Discord bot with PikiBot's command, extension, translation, and database support.
 
     Parameters
@@ -226,10 +199,10 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
         self._switches = ModuleSwitches(self)
         self.check(self._check_module)
 
-        self._owner_ids: frozenset[int] = frozenset(owner_ids)
+        # Not in _owner_ids, which rcrd clears each time the bot logs in.
+        self._chosen_owner_ids: frozenset[int] = frozenset(owner_ids)
         if owner_id is not None:
-            self._owner_ids |= {owner_id}
-        self._owner_lock: asyncio.Lock = asyncio.Lock()
+            self._chosen_owner_ids |= {owner_id}
         self._token: str | None = None
 
         self._help_command: PikiHelpCommand | None = None
@@ -369,16 +342,13 @@ class PikiBot(rcrd.Client[rcrd.Interaction, Context, PikiCommandTree]):
             if self.use_db:
                 await Database.close()
 
-    async def is_owner(self, user: rcrd.User) -> bool:
-        """Check whether a user owns the bot.
+    async def fetch_owner_ids(self) -> frozenset[int]:
+        """Return the IDs of the users who own the bot, which :meth:`is_owner` uses.
 
         If no owners were given to the bot, they are fetched from its application the first time.
         This includes the administrators and developers of its team.
         """
-        async with self._owner_lock:
-            if not self._owner_ids and self._token is not None:
-                self._owner_ids = await asyncio.to_thread(_fetch_owner_ids, self._token)
-        return user.id in self._owner_ids
+        return self._chosen_owner_ids or await super().fetch_owner_ids()
 
     async def _run_text(self, message: rcrd.Message) -> None:
         # rcrd resolves prefix commands by their registered (source) names.

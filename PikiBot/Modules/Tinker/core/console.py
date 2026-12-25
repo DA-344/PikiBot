@@ -363,10 +363,8 @@ class Console:
                     allowed_mentions=NO_PINGS,
                 )
                 return
-            except rcrd.HTTPException as error:
-                if error.status != 404:
-                    raise
-                # The message was deleted, so the output needs a new one.
+            except rcrd.NotFound:
+                pass  # it was deleted, so the output needs a new one
         self._message = await send(self.ctx, *components)
         if self._message is None and self.ctx.interaction is not None:
             self._message = await self.ctx.interaction.original_response()

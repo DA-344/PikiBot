@@ -388,9 +388,8 @@ class TinkerBundle(PikiBundle, name="Tinker"):
         if message.guild_id is not None:
             try:
                 member = await self.bot.http.fetch_member(message.guild_id, user.id)
-            except rcrd.HTTPException as error:
-                if error.status != 404:
-                    raise
+            except rcrd.NotFound:
+                pass
             else:
                 changes["member"] = member.to_dict()
         data = user.to_dict()

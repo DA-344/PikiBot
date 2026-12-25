@@ -11,7 +11,7 @@ dependencies = [
     "packaging>=26.3,<27",
     "python-dotenv>=1.1,<2",
     "pyyaml>=6.0.3,<7",
-    "rcrd==0.1.0",
+    "rcrd==0.1.1",
     "sqlalchemy>=2.0.52,<3",
     "tqdm>=4.70.1,<5",
 ]

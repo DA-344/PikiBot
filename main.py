@@ -37,6 +37,9 @@ async def main() -> None:
             url,
             # Needed when the database is behind a connection pooler.
             connect_args={"prepared_statement_cache_size": 0},
+            # The database closes the connections that are not being used, so they are checked first.
+            pool_pre_ping=True,
+            pool_recycle=300,
         ),
         db_events_url=database_url("DATABASE_DIRECT_URI"),
         dashboard_url=os.environ.get("DASHBOARD_URL"),

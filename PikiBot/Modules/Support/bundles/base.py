@@ -50,7 +50,7 @@ async def respond_error(
 ) -> None:
     if isinstance(error, SupportError):
         text = f"❌ {error}"
-    elif isinstance(error, rcrd.HTTPException) and error.status in (403, 404):
+    elif isinstance(error, (rcrd.Forbidden, rcrd.NotFound)):
         text = "❌ Discord does not let me do it. Tell the team of the server to check my permissions."
     else:
         _log.error("Unexpected support error", exc_info=error)

@@ -383,12 +383,10 @@ class PikiGroup(LocalizableMixin, commands.Group, description="..."):
         name: str | None = None,
         description: str | None = None,
         *,
-        aliases: Iterable[str] = (),
         fallback: str | None = None,
         **options: Any,
     ) -> None:
         super().__init__(name, description, **options)
-        self.aliases: tuple[str, ...] = tuple(alias.casefold() for alias in aliases)
         self.fallback: str | None = fallback
         self.callback_command: TextCommand | None = None
         """The command that is called when the group is used without a subcommand."""
@@ -624,24 +622,6 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
         finally:
             self._registered.clear()
 
-    async def dispatch(self, interaction: rcrd.Interaction) -> bool:
-        """Call the command of an interaction, or suggest values for its option."""
-        data, path = interaction.data, interaction.command_path
-        if (
-            interaction.kind == rcrd.InteractionType.APPLICATION_COMMAND_AUTOCOMPLETE
-            and data is not None
-            and path
-        ):
-            # Checks are not used for this, and it cannot show errors.
-            node = self._find(path, data.kind, data.guild_id)
-            if node is not None:
-                try:
-                    await self.client._require_module(interaction.guild_id, node)
-                except ModuleDisabled:
-                    await interaction.autocomplete([])
-                    return True
-        return await super().dispatch(interaction)
-
     async def on_error(self, target: Any, error: Exception) -> None:
         """Handle the errors of the commands that do not have an error handler."""
         if isinstance(error, ModuleDisabled) and target is not None:
@@ -702,7 +682,7 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
     def _search_text(
         self, text: str, guild_id: int | None
     ) -> tuple[TextCommand | None, str, commands.Group | None]:
-        # The same search as rcrd's, with translated names, group aliases and group callbacks.
+        # The same search as rcrd's, with translated names and group callbacks.
         candidates: list[Any] = [
             *(
                 node

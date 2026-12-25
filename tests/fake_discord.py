@@ -24,7 +24,8 @@ ALL = _P(sum({1 << 10, 1 << 16, 1 << 34, 1 << 36, 1 << 38, 1 << 11}))
 
 
 def error(status: int, code: int = 0) -> rcrd.HTTPException:
-    found: Any = rcrd.HTTPException("fake")
+    kinds = {403: rcrd.Forbidden, 404: rcrd.NotFound}
+    found: Any = kinds.get(status, rcrd.HTTPException)("fake")
     found.status, found.code = status, code
     return found
 
@@ -85,7 +86,7 @@ class Thread:
     def last_message_id(self) -> int | None:
         return max(self.messages, default=None)
 
-    async def permissions_for(self, user_id: int) -> rcrd.Permissions:
+    async def fetch_permissions_for(self, user_id: int) -> rcrd.Permissions:
         return self.permissions.get(user_id, ALL)
 
     async def create_thread(self, name: str, **options: Any) -> Thread:

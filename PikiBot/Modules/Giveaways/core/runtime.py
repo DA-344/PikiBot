@@ -270,7 +270,7 @@ class Giveaways:
     # -- Discord
 
     async def _channel(self, info: GiveawayInfo) -> rcrd.Messageable:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         channel = cache.channel(info.channel_id)
         if channel is None:
             channel = await self.bot.http.fetch_channel(info.channel_id)
@@ -409,10 +409,8 @@ class Giveaways:
         """Get a member with their current roles, or ``None`` if they left."""
         try:
             return await self.bot.http.fetch_member(guild_id, user_id)
-        except rcrd.HTTPException as error:
-            if error.status == 404:
-                return None
-            raise
+        except rcrd.NotFound:
+            return None
 
     async def _draw(
         self, info: GiveawayInfo, count: int, *, exclude: Collection[int] = ()
@@ -426,7 +424,7 @@ class Giveaways:
             tickets.pop(user_id, None)
         if options.perks:
             # They could have got or lost a role after entering.
-            cache: Any = self.bot.cache
+            cache = self.bot.cache
             for user_id in tickets:
                 if (member := cache.member(info.guild_id, user_id)) is not None:
                     tickets[user_id] = options.tickets(set(member.roles))
@@ -478,7 +476,7 @@ class Giveaways:
                 await self._tell(info, winner)
 
     async def _tell(self, info: GiveawayInfo, winner: WinnerInfo) -> None:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         guild = cache.guild(info.guild_id)
         server = guild.name if guild is not None else "the server"
         try:
@@ -508,23 +506,21 @@ class Giveaways:
                 )
         except rcrd.HTTPException as error:
             _log.info("Could not give the roles of giveaway %s: %s", info.id, error)
-            if error.status == 403:
+            if isinstance(error, rcrd.Forbidden):
                 await store.set_problem(
                     info.id,
                     "I could not give the roles. I need Manage Roles, and my role has to be above them.",
                 )
 
     async def role(self, guild_id: int, role_id: int) -> rcrd.Role | None:
-        cache: Any = self.bot.cache
+        cache = self.bot.cache
         role = cache.role(guild_id, role_id)
         if role is not None:
             return role
         try:
             return await self.bot.http.fetch_role(guild_id, role_id)
-        except rcrd.HTTPException as error:
-            if error.status == 404:
-                return None
-            raise
+        except rcrd.NotFound:
+            return None
 
     # -- message counts
 
