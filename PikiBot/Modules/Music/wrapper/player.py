@@ -20,7 +20,7 @@ import lavalink
 
 from .enums import AutoPlayMode, InactivityMode, SearchProvider
 from .errors import NotConnected, QueueEmpty
-from .events import PlayerClosedEvent, PlayerRestoredEvent
+from .events import PlayerClosedEvent, PlayerRestoredEvent, TrackSkippedEvent
 from .queue import Queue
 from .snapshot import FilterSnapshot, PlaybackSnapshot, PlayerSnapshot, TrackSnapshot
 
@@ -40,6 +40,14 @@ NODE_ERRORS = (lavalink.LavalinkError, aiohttp.ClientError, TimeoutError, OSErro
 """What a request to a node can raise."""
 
 MAX_FAILOVER_ATTEMPTS = 3
+
+# A track that ends this many milliseconds before its duration was cut by the node.
+CUT_MARGIN = 5000
+# Other versions of a song can be a bit shorter, so these cuts are only checked once.
+CLEAR_CUT = 30_000
+# After playing this, a cut is a new problem and not the same one again.
+PROGRESS = 5000
+MAX_CUTS = 3
 
 # Discord ended the call, so rcrd disconnects the player.
 _CALL_ENDED = (4014, 4022)
@@ -112,6 +120,10 @@ class Player(lavalink.BasePlayer):
         self._end_time: int | None = None
         self._last_position = 0
         self._last_update = 0.0
+        # Where the node started to play the track, and the ones that cut it since then.
+        self._started_at = 0
+        self._cuts = 0
+        self._cut_by: set[str] = set()
         self._seeds: set[str] = set()
         self._inactivity_task: asyncio.Task[None] | None = None
         self._leave_task: asyncio.Task[None] | None = None
@@ -204,7 +216,7 @@ class Player(lavalink.BasePlayer):
             self.volume = volume
             self.paused = paused
             self._end_time = end
-            self._set_position(start)
+            self._begin(start)
 
         await self.check_inactivity()
         return track
@@ -276,7 +288,7 @@ class Player(lavalink.BasePlayer):
     async def seek(self, position: int, /) -> None:
         """Go to a position of the current track, in milliseconds."""
         await self._update(position=position)
-        self._set_position(position)
+        self._begin(position)
 
     async def set_volume(self, value: int, /) -> None:
         """Set the volume, from 0 to 1000. 100 does not change the audio."""
@@ -316,6 +328,13 @@ class Player(lavalink.BasePlayer):
     def _set_position(self, position: int) -> None:
         self._last_position = position
         self._last_update = monotonic()
+
+    def _begin(self, position: int) -> None:
+        """Somebody chose this position, so what happened before does not matter."""
+        self._set_position(position)
+        self._started_at = position
+        self._cuts = 0
+        self._cut_by.clear()
 
     async def _advance(
         self,
@@ -410,7 +429,7 @@ class Player(lavalink.BasePlayer):
             self._next = None
             self._set_position(playback.position)
             await self._request(lambda: self._send_playback(self.node, playback))
-            self._set_position(playback.position)
+            self._begin(playback.position)
         self.client._dispatch_event(PlayerRestoredEvent(self))
         await self.check_inactivity()
 
@@ -555,17 +574,26 @@ class Player(lavalink.BasePlayer):
 
     async def update_state(self, state: lavalink.RawPlayerState) -> None:
         """Synchronize the position. Lavalink.py calls this every few seconds."""
-        # Until voice is connected, Lavalink says that the position is 0.
-        if state.get("connected") and not self._interrupted:
-            self._set_position(state.get("position", 0))
+        # Until voice is connected, Lavalink says that the position is 0. It also does it when the
+        # track has just ended, and then it would look like it did not play.
+        position = state.get("position", 0)
+        if state.get("connected") and not self._interrupted and (position or not self._last_position):
+            self._set_position(position)
 
     async def handle_event(self, event: lavalink.Event) -> None:
         """Play the next track when one ends. Lavalink.py calls this for every event."""
         try:
             if isinstance(event, lavalink.TrackStuckEvent):
-                await self._on_track_end(failed=True)
+                # Nothing was heard since the last position that the node sent.
+                await self._on_track_end("stuck", self._last_position)
+            elif isinstance(event, lavalink.TrackExceptionEvent):
+                # The event of the end comes after this one.
+                _log.warning(
+                    "The node %r could not play %r: %s (%s)",
+                    self.node.name, event.track.title, event.message, event.cause,
+                )
             elif isinstance(event, lavalink.TrackEndEvent) and event.reason.may_start_next():
-                await self._on_track_end(failed=event.reason == lavalink.EndReason.LOAD_FAILED)
+                await self._on_track_end(event.reason.value, self.position)
             elif isinstance(event, lavalink.WebSocketClosedEvent):
                 if event.code not in _CALL_ENDED and not event.by_remote and self._voice_state:
                     await self._update(voice_state=self._voice_state)
@@ -573,20 +601,64 @@ class Player(lavalink.BasePlayer):
             _log.exception("The player of %d could not continue", self.guild_id)
             self.client._dispatch_event(lavalink.PlayerErrorEvent(self, error))
 
-    async def _on_track_end(self, *, failed: bool) -> None:
+    async def _on_track_end(self, reason: str, position: int) -> None:
+        track, failed = self.current, reason != lavalink.EndReason.FINISHED.value
         if not failed and self._advance_lock.locked():
             # Somebody skipped it just before it ended.
             return
         async with self._advance_lock:
+            if self.current is not track:
+                # Somebody skipped it meanwhile, and the new one has nothing to do with this.
+                return
+            if track is not None and await self._resume(track, reason, position):
+                return
             if failed:
                 # It is not added to the history, and repeating it would fail forever.
                 self.current = None
+                if track is not None:
+                    self.client._dispatch_event(TrackSkippedEvent(self, track))
             if await self._advance() is not None:
                 return
             self.queue._set_current(None)
             self._set_position(0)
         self.client._dispatch_event(lavalink.QueueEndEvent(self))
         await self.check_inactivity()
+
+    async def _resume(self, track: lavalink.AudioTrack, reason: str, position: int) -> bool:
+        """Continue a track that a node cut, in another one if possible. Returns whether it did."""
+        failed = reason != lavalink.EndReason.FINISHED.value
+        missing = 0
+        if not track.is_stream:
+            missing = min(self._end_time or track.duration, track.duration) - position
+        if not failed and missing <= CUT_MARGIN:
+            return False
+        if self._last_position <= self._started_at:
+            # The node never said that it was playing, so it was still loading.
+            position = self._started_at
+        if not track.is_seekable and not track.is_stream and position > CUT_MARGIN:
+            return False  # it would start again from the beginning
+
+        if position - self._started_at >= PROGRESS:
+            self._cuts = 0
+            self._cut_by.clear()
+        self._cuts += 1
+        self._cut_by.add(self.node.name)
+        self.client.report_cut(self.node)
+        _log.warning(
+            "The node %r cut %r at %d of %d ms (%s)",
+            self.node.name, track.title, position, track.duration, reason,
+        )
+        if self._cuts > (MAX_CUTS if failed or missing > CLEAR_CUT else 1):
+            return False
+        nodes = [node for node in self.client.get_ready_nodes() if node.name not in self._cut_by]
+        if not nodes and self._cuts == 1:
+            nodes = [self.node]
+        async with self._lock:
+            self._set_position(position)
+            if not await self._fail_over(nodes):
+                return False
+            self._started_at = position
+        return True
 
     # ---- inactivity -------------------------------------------------------------------------
 

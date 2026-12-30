@@ -72,6 +72,7 @@ from PikiBot.Modules.Music.wrapper import (
     QueueEmpty,
     QueueMode,
     ShuffleMode,
+    TrackSkippedEvent,
     VoiceClient,
     set_client,
 )
@@ -192,10 +193,11 @@ class Node:
         return web.json_response({"paused": False, "volume": 100})
 
     async def event(self, kind: str, **data: Any) -> None:
+        await self.send(op="event", type=kind, **data)
+
+    async def send(self, **data: Any) -> None:
         for socket in self.sockets:
-            await socket.send_json(
-                {"op": "event", "type": kind, "guildId": str(GUILD), **data}
-            )
+            await socket.send_json({"guildId": str(GUILD), **data})
 
     @property
     def playing(self) -> str | None:
@@ -370,6 +372,7 @@ async def test_tracks_follow_each_other(it: World):
     player.queue.put([track("b"), track("c")])
     await player.play(track("a"))
     node = it.of(player)
+    await heard(it, player, 99_000)
     await node.event("TrackEndEvent", reason="finished")
     await until(lambda: node.playing == "encoded-b")
     await player.skip()
@@ -386,9 +389,116 @@ async def test_a_broken_track_is_not_repeated(it: World):
     player.queue.mode = QueueMode.LOOP
     await player.play(track("broken"))
     player.queue.put(track("b"))
+    skipped: list[str] = []
+
+    async def on_skip(event: TrackSkippedEvent) -> None:
+        skipped.append(event.track.identifier)
+
+    it.client.add_event_hook(on_skip, event=TrackSkippedEvent)
+    first = it.of(player)
+    await first.event("TrackEndEvent", reason="loadFailed")
+    # The other node could have been able to play it.
+    await until(lambda: it.of(player) is not first)
+    assert it.of(player).playing == "encoded-broken" and not skipped
     await it.of(player).event("TrackEndEvent", reason="loadFailed")
     await until(lambda: it.of(player).playing == "encoded-b")
+    await until(lambda: skipped == ["broken"])
     assert not player.queue.history
+
+
+async def heard(it: World, player: Player, position: int) -> None:
+    """The node says how much of the song was played."""
+    await it.of(player).send(
+        op="playerUpdate", state={"time": 0, "position": position, "connected": True, "ping": 1}
+    )
+    await until(lambda: position <= player._last_position < position + 1000)
+
+
+@pytest.mark.parametrize("kind", ["finished", "loadFailed", "stuck"])
+def test_a_cut_song_continues_in_another_node(kind: str):
+    @in_world
+    async def run(it: World) -> None:
+        player = (await it.join()).player
+        await player.play(track("a"))
+        player.queue.put(track("b"))
+        first = it.of(player)
+        await heard(it, player, 40_000)
+        # The node forgets the position when the song ends, but it was played.
+        await first.send(
+            op="playerUpdate", state={"time": 0, "position": 0, "connected": True, "ping": 1}
+        )
+        if kind == "stuck":
+            await first.event("TrackStuckEvent", thresholdMs=10_000)
+        else:
+            await first.event("TrackEndEvent", reason=kind)
+        await until(lambda: it.of(player) is not first)
+        now = it.of(player)
+        assert now.playing == "encoded-a"
+        assert 40_000 <= now.players[str(GUILD)]["position"] < 42_000
+        assert names([player.current]) == ["a"] and names(player.queue) == ["b"]
+        # The node that cut it is the last option for the next songs.
+        assert it.client.get_best_node().name == now.name
+
+        await heard(it, player, 99_000)
+        await now.event("TrackEndEvent", reason="finished")
+        await until(lambda: it.of(player).playing == "encoded-b")
+        assert names(player.queue.history) == ["a"]
+
+    run()
+
+
+@in_world
+async def test_a_song_that_is_shorter_than_it_says_ends(it: World):
+    player = (await it.join()).player
+    await player.play(track("a"))
+    player.queue.put(track("b"))
+    await heard(it, player, 88_000)
+    first = it.of(player)
+    await first.event("TrackEndEvent", reason="finished")
+    await until(lambda: it.of(player) is not first)
+    await it.of(player).event("TrackEndEvent", reason="finished")
+    await until(lambda: it.of(player).playing == "encoded-b")
+
+
+@in_world
+async def test_a_cut_song_with_only_one_node(it: World):
+    player = (await it.join()).player
+    await it.other(player)[0].stop()
+    await until(lambda: len(it.client.get_ready_nodes()) == 1)
+    await player.play(track("a"))
+    player.queue.put(track("b"))
+    await heard(it, player, 40_000)
+    node = it.of(player)
+    count = len(node.requests)
+    await node.event("TrackEndEvent", reason="loadFailed")
+    await until(lambda: len(node.requests) > count)
+    assert node.playing == "encoded-a"
+    await node.event("TrackEndEvent", reason="loadFailed")
+    await until(lambda: node.playing == "encoded-b")
+
+
+@in_world
+async def test_a_late_failure_does_not_skip_the_new_song(it: World):
+    player = (await it.join()).player
+    await player.play(track("a"))
+    player.queue.put([track("b"), track("c")])
+    node = it.of(player)
+    async with player._advance_lock:
+        await node.event("TrackEndEvent", reason="loadFailed")
+        await asyncio.sleep(0.1)
+        await player._advance()
+    await asyncio.sleep(0.1)
+    assert names([player.current]) == ["b"] and it.of(player) is node
+
+
+@in_world
+async def test_searches_try_other_nodes(it: World):
+    best = next(node for node in it.nodes if node.name == it.client.get_best_node().name)
+    other = next(node for node in it.nodes if node is not best)
+    failure = {"message": "no", "severity": "common", "cause": "x", "causeStackTrace": ""}
+    best.results["https://x/a"] = {"loadType": "error", "data": failure}
+    other.results["https://x/a"] = {"loadType": "track", "data": raw("a")}
+    assert names((await it.client.search("https://x/a")).tracks) == ["a"]
 
 
 @in_world
@@ -1093,7 +1203,9 @@ class Chat:
 
         return SimpleNamespace(edit=edit, delete=delete)
 
-    def use(self, user: int = USER, message_id: int | None = None, values: Any = ()) -> Any:
+    def use(
+        self, user: int = USER, message_id: int | None = None, values: Any = (), flags: int = 0
+    ) -> Any:
         """A command, or a button if there is a message."""
 
         async def respond(*, components: Any, ephemeral: bool = False, **_: Any) -> Any:
@@ -1109,7 +1221,10 @@ class Chat:
         async def edit(*, components: Any, **_: Any) -> None:
             self.messages[message_id or 0] = components
 
-        shown = SimpleNamespace(id=message_id, channel_id=5, flags=0) if message_id else None
+        async def remove() -> None:
+            self.messages.pop(message_id or 0, None)
+
+        shown = SimpleNamespace(id=message_id, channel_id=5, flags=flags) if message_id else None
         return SimpleNamespace(
             guild_id=GUILD, author=SimpleNamespace(id=user), message=shown, values=values,
             member=SimpleNamespace(
@@ -1118,6 +1233,7 @@ class Chat:
                 permissions=rcrd.Permissions(1 << 5 if user in self.admins else 0),
             ),
             respond=respond, followup=respond, defer=defer, edit_original_response=edit,
+            delete_original_response=remove,
         )
 
     def text(self, message_id: int = 1) -> str:
@@ -1187,7 +1303,8 @@ def count_components(item: dict[str, Any]) -> int:
 
 
 async def play(chat: Chat, song: str, user: int = USER) -> None:
-    await PlaybackBundle.play.callback(chat.playback, chat.use(user), song)
+    """Play the first result, as if it was chosen."""
+    await chat.playback.play_link(chat.use(user), song)
 
 
 @with_chat
@@ -1342,6 +1459,40 @@ async def test_only_the_last_suggestions_are_searched(chat: Chat):
 
 
 @with_chat
+async def test_a_search_shows_what_to_choose(chat: Chat):
+    results(chat.it, "ytmsearch:some song", "a", "a", uri="https://x/a", artworkUrl="https://x/y.png")
+    results(chat.it, "https://x/a", "a", kind="track")
+    for node in chat.it.nodes:
+        node.results["https://x/a"]["data"] = raw("a", uri="https://x/a")
+    await PlaybackBundle.play.callback(chat.playback, chat.use(), "some song")
+    # Nothing happens until something is chosen, and only who searched sees it.
+    assert chat.it.client.player_manager.get(GUILD) is None and not chat.messages
+    assert "Choose a song" in chat.private[0] and "**1.**" in chat.private[0]
+    assert "**2.**" not in chat.private[0]
+    chosen = ["https://x/a"]
+
+    private = rcrd.MessageFlags.EPHEMERAL
+    pick = PanelBundle.pick.callback
+    await pick(chat.panel, chat.use(99, 50, chosen), None, USER, "play")
+    assert "Only who searched" in chat.private[1]
+    await pick(chat.panel, chat.use(USER, 50, chosen, private), None, USER, "play")
+    player = chat.music.get(GUILD)
+    assert names([player.current]) == ["a"] and player.panel == (5, 1)
+    assert "### [a]" in chat.text(1) and "Added" in chat.text(50)
+    # The next ones are announced. From the panel, they are not.
+    await pick(chat.panel, chat.use(USER, 50, chosen, private), None, USER, "play")
+    assert 50 not in chat.messages and "Number 1 in the queue" in chat.text(max(chat.messages))
+    count = len(chat.messages)
+    await pick(chat.panel, chat.use(USER, 60, chosen, private), None, USER, "panel")
+    assert len(chat.messages) == count + 1 and "Number 2" in chat.text(60)
+
+    await PanelBundle.on_add.callback(chat.panel, chat.use(USER, 1), "some song")
+    assert "Choose a song" in chat.private[-1] and len(player.queue) == 2
+    await PanelBundle.on_add.callback(chat.panel, chat.use(USER, 1), "https://x/a")
+    assert len(player.queue) == 3
+
+
+@with_chat
 async def test_a_deleted_panel_is_forgotten(chat: Chat):
     results(chat.it, "ytmsearch:x", "a")
     await play(chat, "x")
@@ -1402,6 +1553,7 @@ def test_messages_fit_in_discord(count: int):
             views.player_panel(player, "⚠️ notice"),
             views.queue_page(player, 0),
             views.queue_page(player, 99),
+            views.choices([track("a", title=name, **info | {"uri": "https://x/" + str(n)}) for n in range(9)], 2**63, "panel"),
             views.settings(GuildOptions(skip_votes="7"), admin=True),
             views.player_panel(player, None, PanelOptions(artwork=Artwork.LARGE)),
         ):
@@ -1847,6 +1999,31 @@ async def test_the_dashboard_controls_the_music(chat: Chat, remote: Remote):
     assert await ask(remote, "clear") is None
     assert await ask(remote, "nonsense") == await ask(remote, "move") == "That cannot be done."
     assert await ask(remote, "stop") is None
+    assert await live() is None
+
+
+@with_remote
+async def test_the_dashboard_searches(chat: Chat, remote: Remote):
+    results(chat.it, "ytmsearch:x", "a", uri="https://x/a", artworkUrl="https://x/y.png")
+    # Not in a channel, as nothing is played yet.
+    async with Database.acquire() as session:
+        action_id = await session.scalar(
+            insert(ACTION)
+            .values(guild_id=GUILD, actor_id=999, kind="search", data={"query": "x"})
+            .returning(ACTION.id)
+        )
+    found: Any = None
+    async with asyncio.timeout(10):
+        while found is None or found.status != "done":
+            await asyncio.sleep(0.02)
+            async with Database.acquire() as session:
+                query = select(ACTION.status, ACTION.data, ACTION.result)
+                found = (await session.execute(query.where(ACTION.id == action_id))).first()
+    assert found.data == {}
+    assert [(song["title"], song["url"], song["artwork"]) for song in found.result] == [
+        ("a", "https://x/a", "https://x/y.png")
+    ]
+    assert "Nothing was found" in (await ask(remote, "search", query="nothing") or "")
     assert await live() is None
 
 

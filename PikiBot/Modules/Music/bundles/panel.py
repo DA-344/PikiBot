@@ -13,7 +13,7 @@ import rcrd
 from ..core import views
 from ..core.errors import NOTHING, Problem
 from ..core.polls import Action
-from ..core.service import VOLUME_STEP
+from ..core.service import VOLUME_STEP, is_link
 from ..core.views import COMPONENTS_V2, NO_PINGS, Parts
 from ..wrapper import Player
 from .base import MusicBundle, answered, tell
@@ -154,9 +154,49 @@ class PanelBundle(MusicBundle, name="Music panel"):
     async def on_add(self, interaction: rcrd.Interaction, song: str) -> None:
         author = interaction.author
         assert author is not None
+        if not is_link(song):
+            await self.music.channel_of(interaction.guild_id, author.id)
+            tracks = await self.music.find(song, views.CHOICES)
+            await tell(interaction, views.choices(tracks, author.id, "panel"))
+            return
         result = await self.music.play(interaction.guild_id, author.id, song)
         await self.panels.respond(interaction, self.music.get(interaction.guild_id))
         await tell(interaction, views.added(result))
+
+    @rcrd.component_listener("mu:pick:{user_id}:{origin}")
+    @answered
+    async def pick(
+        self, interaction: rcrd.Interaction, select: rcrd.StringSelect, user_id: int, origin: str
+    ) -> None:
+        """Add the song that was chosen in the results of a search."""
+        author, message = interaction.author, interaction.message
+        assert author is not None
+        if author.id != user_id:
+            # With a prefix, the results cannot be private.
+            raise Problem("Only who searched can choose. Search with `/music play`.")
+        result = await self.music.play(interaction.guild_id, author.id, interaction.values[0])
+        player = self.music.get(interaction.guild_id)
+        parts = views.added(result)
+        if player.panel is None:
+            sent = await interaction.followup(
+                components=await self.panels.build(player),
+                flags=COMPONENTS_V2,
+                allowed_mentions=NO_PINGS,
+            )
+            await self.panels.attach(player, sent)
+        else:
+            self.panels.refresh(player)
+            private = message is not None and message.flags & rcrd.MessageFlags.EPHEMERAL
+            if origin == "play" and private:
+                # Like with a link, the others see what was added.
+                await interaction.followup(
+                    components=parts, flags=COMPONENTS_V2, allowed_mentions=NO_PINGS
+                )
+                await interaction.delete_original_response()
+                return
+        await interaction.edit_original_response(
+            components=parts, flags=COMPONENTS_V2, allowed_mentions=NO_PINGS
+        )
 
     # ---- queue ------------------------------------------------------------------------------
 

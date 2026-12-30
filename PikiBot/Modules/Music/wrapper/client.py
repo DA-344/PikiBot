@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import defaultdict
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
+import aiohttp
 import lavalink
 import msgspec
 import rcrd
@@ -29,6 +32,11 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 _URL = re.compile(r"https?://", re.IGNORECASE)
+
+# How long a node that cut a song is only used if there are no better ones, in seconds.
+CUT_MEMORY = 600
+MAX_SEARCH_ATTEMPTS = 3
+SEARCH_TIMEOUT = aiohttp.ClientTimeout(total=8)
 
 type Connectable = rcrd.VoiceChannel | rcrd.StageChannel | rcrd.VoiceChannelRef
 
@@ -86,6 +94,7 @@ class LavalinkClient(lavalink.Client[Player]):
         self.history_settings = history_settings or HistorySettings()
         self.autoplay_settings = autoplay_settings or AutoPlaySettings()
         self.inactivity_settings = inactivity_settings or InactivitySettings()
+        self._cuts: defaultdict[str, list[float]] = defaultdict(list)
         self._searches: SLRUCache[str, str] = SLRUCache(cache_settings)
         self.add_event_hook(self._recover_players, event=lavalink.NodeReadyEvent)
 
@@ -96,11 +105,20 @@ class LavalinkClient(lavalink.Client[Player]):
         node._transport.__class__ = _Transport
         return node
 
+    def report_cut(self, node: lavalink.Node) -> None:
+        """Remember that a node ended a song before its time, to prefer the others for a while."""
+        self._cuts[node.name].append(monotonic())
+
+    def _recent_cuts(self, node: lavalink.Node) -> int:
+        since = monotonic() - CUT_MEMORY
+        recent = self._cuts[node.name] = [at for at in self._cuts[node.name] if at > since]
+        return len(recent)
+
     def get_ready_nodes(self) -> list[lavalink.Node]:
         """Get the nodes that can have players, from best to worst."""
         return sorted(
             (node for node in self.nodes if node.available and node.session_id),
-            key=node_penalty,
+            key=lambda node: (self._recent_cuts(node), node_penalty(node)),
         )
 
     def get_best_node(self, endpoint: str | None = None) -> lavalink.Node:
@@ -134,23 +152,43 @@ class LavalinkClient(lavalink.Client[Player]):
             Where to search, such as ``"ytsearch"`` or ``"spsearch"``. This is ignored for URLs. Use
             ``None`` if the query already has it.
         node: :class:`lavalink.Node` | :data:`None`
-            The node to use. Defaults to the best one.
+            The node to use. Defaults to the best one, and then to others if it fails.
         """
         if source is not None and not _URL.match(query):
             query = f"{source.removesuffix(':')}:{query}"
 
         # The response is cached as text because tracks are mutable: everybody gets their own.
         cached = self._searches.get(query)
-        text = cached
-        if text is None:
-            node = node or self.get_best_node()
-            text = await node.request("GET", "loadtracks", params={"identifier": query}, to=str)
-
-        # Lavalink.py decodes with the json module, which is slower for long playlists.
-        result = lavalink.LoadResult.from_dict(msgspec.json.decode(text))
-        if cached is None and result.tracks:
-            self._searches.put(query, text)
+        if cached is not None:
+            return self._read(cached)
+        nodes = [node] if node else self.get_ready_nodes()[:MAX_SEARCH_ATTEMPTS]
+        if not nodes:
+            raise NoAvailableNode("No available Lavalink nodes to connect to.")
+        result = lavalink.LoadResult.empty()
+        for chosen in nodes:
+            try:
+                text = await chosen.request(
+                    "GET", "loadtracks",
+                    params={"identifier": query}, to=str, timeout=SEARCH_TIMEOUT,
+                )
+            except NODE_ERRORS as error:
+                _log.warning("The node %r could not search: %r", chosen.name, error)
+                if chosen is nodes[-1]:
+                    raise
+                continue
+            result = self._read(text)
+            if result.tracks:
+                self._searches.put(query, text)
+            if result.error is None:
+                break
+            # Each node has its own plugins and accounts, so another one may work.
+            _log.info("The node %r could not load %r: %s", chosen.name, query, result.error.message)
         return result
+
+    @staticmethod
+    def _read(text: str) -> lavalink.LoadResult:
+        # Lavalink.py decodes with the json module, which is slower for long playlists.
+        return lavalink.LoadResult.from_dict(msgspec.json.decode(text))
 
     async def _recover_players(self, event: lavalink.NodeReadyEvent) -> None:
         """Move the players that no node accepted before."""

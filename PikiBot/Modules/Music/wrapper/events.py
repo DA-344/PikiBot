@@ -21,6 +21,14 @@ class PlayerRestoredEvent(lavalink.Event):
         self.player = player
 
 
+class TrackSkippedEvent(lavalink.Event):
+    """A track could not be played in any node, so the player continues with the next one."""
+
+    def __init__(self, player: Player, track: lavalink.AudioTrack) -> None:
+        self.player = player
+        self.track = track
+
+
 class PlayerClosedEvent(lavalink.Event):
     """A player was destroyed, so it does not have its state anymore."""
 

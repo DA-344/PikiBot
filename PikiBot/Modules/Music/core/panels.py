@@ -16,7 +16,13 @@ from typing import TYPE_CHECKING, Any
 import lavalink
 import rcrd
 
-from ..wrapper import LavalinkClient, Player, PlayerClosedEvent, PlayerRestoredEvent
+from ..wrapper import (
+    LavalinkClient,
+    Player,
+    PlayerClosedEvent,
+    PlayerRestoredEvent,
+    TrackSkippedEvent,
+)
 from . import messages, views
 from .store import Settings
 from .views import COMPONENTS_V2, NO_PINGS, Parts
@@ -56,8 +62,7 @@ class Panels:
         client.add_event_hook(self._on_song, event=lavalink.TrackStartEvent)
         for event in (lavalink.QueueEndEvent, PlayerRestoredEvent):
             client.add_event_hook(self._on_change, event=event)
-        client.add_event_hook(self._on_failure, event=lavalink.TrackExceptionEvent)
-        client.add_event_hook(self._on_failure, event=lavalink.TrackStuckEvent)
+        client.add_event_hook(self._on_failure, event=TrackSkippedEvent)
         client.add_event_hook(self._on_close, event=PlayerClosedEvent)
 
     async def stop(self) -> None:
@@ -120,8 +125,8 @@ class Panels:
             if event.guild_id in (None, player.guild_id):
                 self.refresh(player)
 
-    async def _on_failure(self, event: Any) -> None:
-        title = views.escape(views.cut(event.track.title, 80)) if event.track else "A song"
+    async def _on_failure(self, event: TrackSkippedEvent) -> None:
+        title = views.escape(views.cut(event.track.title, 80))
         self._notices[event.player.guild_id] = (f"⚠️ {title} could not be played.", monotonic())
         self.refresh(event.player)
 

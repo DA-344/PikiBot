@@ -28,7 +28,7 @@ from ..wrapper import (
 from ..wrapper.player import has_listeners, resolve
 from ..wrapper.settings import InactivitySettings
 from . import views
-from .errors import NOTHING, Problem
+from .errors import NOT_FOUND, NOTHING, Problem
 from .polls import Action
 
 if TYPE_CHECKING:
@@ -44,7 +44,14 @@ MAX_VOLUME = 200
 VOLUME_STEP = 10
 # Before this, "previous" goes to the previous song. After it, it restarts the current one.
 RESTART_AFTER = 5000
+# Links that are longer do not fit in the menus of Discord.
+MAX_LINK = 100
 LOOPS = [QueueMode.NORMAL, QueueMode.LOOP_ALL, QueueMode.LOOP]
+
+
+def is_link(text: str) -> bool:
+    """Whether it can be loaded directly, instead of having to search for it."""
+    return re.match(r"https?://\S+$", text.strip(), re.IGNORECASE) is not None
 
 
 @dataclass(frozen=True)
@@ -142,7 +149,7 @@ class Music:
     async def search(self, query: str) -> lavalink.LoadResult:
         """Search in the available sources, or load a link."""
         query = query.strip()
-        if re.match(r"https?://", query):
+        if is_link(query):
             return await self.client.search(query)
         failed = None
         for source in SOURCES:
@@ -153,18 +160,33 @@ class Music:
                 failed = result
         return failed or lavalink.LoadResult.empty()
 
-    async def _find(
-        self, query: str, user_id: int
-    ) -> tuple[list[lavalink.AudioTrack], str | None]:
+    async def _load(self, query: str) -> lavalink.LoadResult:
+        """The same as :meth:`search`, but there is always something in the result."""
         if not query.strip():
             raise Problem("Write the name of a song, or paste a link.")
         result = await self.search(query)
         if result.error is not None:
             _log.info("Could not load %r: %s", query, result.error.message)
             raise Problem("That song could not be loaded. Try another one.")
+        if not result.tracks:
+            raise Problem(NOT_FOUND)
+        return result
+
+    async def find(self, query: str, limit: int) -> list[lavalink.AudioTrack]:
+        """Find songs to choose from. The link of the chosen one is what has to be added."""
+        found: dict[str, lavalink.AudioTrack] = {}
+        for track in (await self._load(query)).tracks:
+            if track.uri and is_link(track.uri) and len(track.uri) <= MAX_LINK:
+                found.setdefault(track.uri, track)
+        if not found:
+            raise Problem(NOT_FOUND)
+        return list(found.values())[:limit]
+
+    async def _find(
+        self, query: str, user_id: int
+    ) -> tuple[list[lavalink.AudioTrack], str | None]:
+        result = await self._load(query)
         tracks, playlist = list(result.tracks), None
-        if not tracks:
-            raise Problem("Nothing was found. Try with other words, or paste a link.")
         if result.load_type is lavalink.LoadType.PLAYLIST:
             playlist = result.playlist_info.name or "Playlist"
             # The link of a song inside of a playlist starts from that song.

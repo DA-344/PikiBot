@@ -54,6 +54,8 @@ SEEN_INTERVAL = 60
 MAX_AGE = timedelta(seconds=20)
 # The songs of the queue that the dashboard shows.
 SHOWN = 100
+# The results of a search.
+FOUND = 20
 # The dashboard moves the bar by itself, so only the jumps have to be told.
 TOLERANCE = 2500
 
@@ -61,6 +63,18 @@ TOLERANCE = 2500
 def _clean(text: str | None, length: int = 200) -> str:
     """PostgreSQL does not allow some characters in JSON."""
     return (text or "").replace("\0", "").encode(errors="replace").decode()[:length]
+
+
+def _describe_song(track: lavalink.AudioTrack) -> dict[str, Any]:
+    return {
+        "id": _clean(track.identifier),
+        "title": _clean(" ".join(track.title.split())),
+        "author": _clean(track.author, 100),
+        "length": None if track.is_stream else track.duration,
+        "url": _clean(track.uri, 500) or None,
+        "artwork": _clean(track.artwork_url, 500) or None,
+        "source": _clean(track.source_name, 40),
+    }
 
 
 class Remote:
@@ -81,6 +95,7 @@ class Remote:
         self._locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._writing: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._tasks: list[asyncio.Task[None]] = []
+        self._searches: set[asyncio.Task[None]] = set()
         self._unsubscribe: Callable[[], None] | None = None
         self._ready = False
 
@@ -102,9 +117,10 @@ class Remote:
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
-        for task in self._tasks:
+        tasks = [*self._tasks, *self._searches]
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
         self._tasks = []
         if self._ready and Database.is_initialized():
             self._ready = False
@@ -193,13 +209,7 @@ class Remote:
             if user and user not in names:
                 names[user] = await self._name(player.guild_id, user)
             return {
-                "id": _clean(track.identifier),
-                "title": _clean(" ".join(track.title.split())),
-                "author": _clean(track.author, 100),
-                "length": None if track.is_stream else track.duration,
-                "url": _clean(track.uri, 500) or None,
-                "artwork": _clean(track.artwork_url, 500) or None,
-                "source": _clean(track.source_name, 40),
+                **_describe_song(track),
                 "requester": names.get(user, ""),
                 "autoplay": bool(track.extra.get("autoplay")),
             }
@@ -263,25 +273,39 @@ class Remote:
     async def _work(self, guild_id: int) -> None:
         async with self._locks[guild_id]:
             while (action := await self._next(guild_id)) is not None:
-                action_id, actor_id, kind, data, is_old = action
-                error = None
-                try:
-                    if is_old:
-                        raise Problem("PikiBot did not answer in time.")
-                    if not await self.bot.switches.is_enabled(guild_id, __name__):
-                        raise Problem("Music is turned off in this server.")
-                    await self.perform(guild_id, actor_id, kind, data)
-                    # Whoever asked for it sees the result as soon as they know it is done.
-                    await self.write(guild_id)
-                except (KeyError, TypeError, ValueError, IndexError):
-                    _log.warning("Invalid music action (%s)", kind, exc_info=True)
-                    error = "That cannot be done."
-                except Exception as problem:
-                    error = explain(problem)
-                    if error is None:
-                        _log.exception("Could not do what the dashboard asked for (%s)", kind)
-                        error = "Something went wrong."
-                await self._finish(action_id, error)
+                if action[2] == "search":
+                    # It does not change anything, so the others do not have to wait for it.
+                    task = asyncio.create_task(self._do(guild_id, *action), name="music-search")
+                    self._searches.add(task)
+                    task.add_done_callback(self._searches.discard)
+                else:
+                    await self._do(guild_id, *action)
+
+    async def _do(
+        self, guild_id: int, action_id: int, actor_id: int, kind: str, data: dict[str, Any], is_old: bool
+    ) -> None:
+        error = result = None
+        try:
+            if is_old:
+                raise Problem("PikiBot did not answer in time.")
+            if not await self.bot.switches.is_enabled(guild_id, __name__):
+                raise Problem("Music is turned off in this server.")
+            if kind == "search":
+                tracks = await self.music.find(str(data["query"]), FOUND)
+                result = [_describe_song(track) for track in tracks]
+            else:
+                await self.perform(guild_id, actor_id, kind, data)
+                # Whoever asked for it sees the result as soon as they know it is done.
+                await self.write(guild_id)
+        except (KeyError, TypeError, ValueError, IndexError):
+            _log.warning("Invalid music action (%s)", kind, exc_info=True)
+            error = "That cannot be done."
+        except Exception as problem:
+            error = explain(problem)
+            if error is None:
+                _log.exception("Could not do what the dashboard asked for (%s)", kind)
+                error = "Something went wrong."
+        await self._finish(action_id, error, result)
 
     @staticmethod
     async def _next(guild_id: int) -> tuple[int, int, str, dict[str, Any], bool] | None:
@@ -303,9 +327,15 @@ class Remote:
             return action.id, action.actor_id, action.kind, action.data, row.is_old
 
     @staticmethod
-    async def _finish(action_id: int, error: str | None) -> None:
+    async def _finish(action_id: int, error: str | None, result: Any = None) -> None:
         async with Database.acquire() as session:
-            if error is None:
+            if result is not None:
+                await session.execute(
+                    update(_ACTION)
+                    .where(_ACTION.id == action_id)
+                    .values(status="done", result=result, data={})
+                )
+            elif error is None:
                 await session.execute(delete(_ACTION).where(_ACTION.id == action_id))
             else:
                 await session.execute(

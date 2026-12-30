@@ -33,6 +33,8 @@ SECONDARY = rcrd.ButtonStyle.SECONDARY
 SUCCESS = rcrd.ButtonStyle.SUCCESS
 DANGER = rcrd.ButtonStyle.DANGER
 PAGE_SIZE = 10
+# The songs to choose from after a search. More would not fit in the screen of a phone.
+CHOICES = 6
 _LOOPS = {
     QueueMode.NORMAL: "Nothing is repeated",
     QueueMode.LOOP_ALL: "🔁 Repeating the queue",
@@ -240,6 +242,31 @@ def added(result: Added) -> Parts:
     if first.artwork_url:
         body = [rcrd.Section(body, rcrd.Thumbnail(first.artwork_url))]
     return [rcrd.Container(body, accent_color=_SOURCE_COLORS.get(first.source_name, COLOR))]
+
+
+def choices(tracks: list[lavalink.AudioTrack], user_id: int, origin: str) -> Parts:
+    """The results of a search. ``origin`` is ``play`` for the command, or ``panel``."""
+    body: Parts = [rcrd.TextDisplay("### 🔎 Choose a song")]
+    options = []
+    for number, track in enumerate(tracks[:CHOICES], 1):
+        author = cut(track.author, 60)
+        text = rcrd.TextDisplay(
+            f"**{number}.** {link(track, 60)}\n{escape(author)} · {length(track)}"
+        )
+        if track.artwork_url:
+            body.append(rcrd.Section([text], rcrd.Thumbnail(track.artwork_url)))
+        else:
+            body.append(text)
+        options.append(
+            rcrd.SelectOption(
+                cut(f"{number}. {track.title}", 100),
+                track.uri or "",
+                description=cut(f"{author} · {length(track)}", 100),
+            )
+        )
+    menu = rcrd.StringSelect(f"mu:pick:{user_id}:{origin}", options, placeholder="Add a song…")
+    body.append(rcrd.ActionRow([menu]))
+    return [rcrd.Container(body, accent_color=COLOR)]
 
 
 def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:

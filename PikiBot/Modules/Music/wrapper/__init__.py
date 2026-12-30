@@ -13,7 +13,7 @@ from .client import (
 )
 from .enums import AutoPlayMode, InactivityMode, QueueMode, SearchProvider, ShuffleMode
 from .errors import HistoryEmpty, MusicError, NoAvailableNode, NotConnected, QueueEmpty
-from .events import PlayerClosedEvent, PlayerRestoredEvent
+from .events import PlayerClosedEvent, PlayerRestoredEvent, TrackSkippedEvent
 from .player import Player
 from .queue import History, Queue
 from .settings import (
@@ -49,6 +49,7 @@ __all__ = (
     "QueueSnapshot",
     "SearchProvider",
     "ShuffleMode",
+    "TrackSkippedEvent",
     "TrackSnapshot",
     "VoiceClient",
     "get_client",

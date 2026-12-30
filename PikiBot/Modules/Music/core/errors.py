@@ -11,6 +11,8 @@ from ..wrapper.player import NODE_ERRORS
 
 NOTHING = "Nothing is playing. Start with `/music play`."
 
+NOT_FOUND = "Nothing was found. Try with other words, or paste a link."
+
 
 class Problem(Exception):
     """Something that the user can understand and fix. The message is shown to them."""

@@ -17,7 +17,7 @@ from PikiBot.API import Context, group
 from ..core import views
 from ..core.panels import Panels
 from ..core.polls import Polls
-from ..core.service import MAX_VOLUME, Music
+from ..core.service import MAX_VOLUME, Music, is_link
 from ..core.views import COMPONENTS_V2, NO_PINGS
 from ..wrapper import Player
 from .base import MusicBundle
@@ -61,10 +61,25 @@ class PlaybackBundle(MusicBundle, name="Music", contexts=[rcrd.InteractionContex
         Parameters
         ----------
         song:
-            The name of a song, or a link
+            What to search for, or a link
         """
         # This error is private, so it has to be before deferring.
         await self.music.channel_of(ctx.guild_id, ctx.author.id)
+        if is_link(song):
+            await self.play_link(ctx, song)
+            return
+        # Only whoever searches has to see the results.
+        await ctx.defer(ephemeral=True)
+        tracks = await self.music.find(song, views.CHOICES)
+        await ctx.respond(
+            components=views.choices(tracks, ctx.author.id, "play"),
+            flags=COMPONENTS_V2,
+            allowed_mentions=NO_PINGS,
+            ephemeral=True,
+        )
+
+    async def play_link(self, ctx: Context, song: str) -> None:
+        """Add a song that does not have to be chosen, and tell everyone."""
         await ctx.defer()
         result = await self.music.play(ctx.guild_id, ctx.author.id, song)
         player = self.music.get(ctx.guild_id)

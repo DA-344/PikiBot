@@ -77,7 +77,7 @@ class MusicLive:
 
 @database_model(table_name="music_action")
 class MusicAction:
-    """Something that the dashboard asks for. The bot does it, and then deletes the row."""
+    """Something that the dashboard asks for. The bot deletes the row after doing it."""
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     guild_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -86,11 +86,13 @@ class MusicAction:
     data: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default="{}", nullable=False
     )
-    # pending, running or failed
+    # pending, running, failed, or done if there is a result
     status: Mapped[str] = mapped_column(
         String(10), default="pending", server_default="pending", nullable=False
     )
     error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # The songs that a search found. The row is deleted some time later.
+    result: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
