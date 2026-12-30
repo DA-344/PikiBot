@@ -1,0 +1,18 @@
+name: Music
+description: Let users play music in voice channels, with support for multiple sources and playlists.
+version: 0.0.0
+entrypoint:
+  module: main
+  setup: setup
+  teardown: teardown
+author:
+  name: DA-344
+  email: contact@dev-anony.dev
+license: PikiBot NonCommercial License 1.1.0
+dependencies:
+  sqlalchemy: ">=2.0.52,<3"
+  asyncpg: ">=0.29"
+  msgspec: ">=0.18"
+  lavalink: ">=5.11.1,<6"
+extras:
+  status: experimenta

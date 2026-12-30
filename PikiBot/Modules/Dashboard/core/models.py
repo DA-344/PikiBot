@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import BigInteger, CheckConstraint, SmallInteger, String, Text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from PikiBot.API import database_model
@@ -63,6 +63,28 @@ class GuildSettings:
         String(5),
         CheckConstraint("prefix <> ''", name="dashboard_settings_prefix"),
         nullable=False,
+    )
+
+
+@database_model(table_name="dashboard_access")
+class RoleAccess:
+    """What a role can use in the dashboard, like the permissions of a role in a channel.
+
+    Only the dashboard reads and writes it. The bot has the table because it runs the migrations.
+    """
+
+    guild_id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True, autoincrement=False
+    )
+    role_id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True, autoincrement=False
+    )
+    # Names of sections, such as "giveaways". The ones in neither of them are inherited.
+    allow: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), default=list, server_default="{}", nullable=False
+    )
+    deny: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), default=list, server_default="{}", nullable=False
     )
 
 

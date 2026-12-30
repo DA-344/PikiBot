@@ -9,8 +9,9 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import signal
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, suppress
 from pathlib import Path
 from typing import Any, Final
 
@@ -327,7 +328,29 @@ class PikiBot(
         """
         if log_level is not None and not logging.getLogger().handlers:
             setup_logging(log_level)
-        await super().start(token)
+
+        # This is how servers stop or restart a process. By default it ends immediately, without
+        # closing the bot, so the modules could not store anything.
+        loop, task, terminated = asyncio.get_running_loop(), asyncio.current_task(), False
+
+        def terminate() -> None:
+            nonlocal terminated
+            if not terminated and task is not None:
+                terminated = True
+                task.cancel()
+
+        # Windows does not have it, and only the main thread can receive it.
+        with suppress(NotImplementedError, RuntimeError, ValueError):
+            loop.add_signal_handler(signal.SIGTERM, terminate)
+        try:
+            await super().start(token)
+        except asyncio.CancelledError:
+            if not terminated:
+                raise
+            _log.info("The bot was closed because the process was asked to stop")
+        finally:
+            with suppress(NotImplementedError, RuntimeError, ValueError):
+                loop.remove_signal_handler(signal.SIGTERM)
 
     async def login(self, token: str) -> None:
         self._token = token
