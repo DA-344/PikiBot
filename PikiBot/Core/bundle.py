@@ -30,14 +30,14 @@ class PikiBundle(LocalizableMixin, rcrd.Bundle):
     description: :class:`str` | :data:`None`
         Description shown in help output. Defaults to the docstring of the class.
     localize: :class:`bool`
-        Whether to translate this bundle's name and description. Defaults to ``False``;
-        ``PikiBot``'s global localization setting takes precedence when configured.
+        Whether to translate this bundle's name and description. By default, this is what the
+        ``locales`` of its ``extension.yml`` say, or whether the bot uses i18n if it has none.
     user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
         Optional callback that chooses the catalog for a help invocation. Otherwise,
-        the interaction locale, guild locale, or translator default is used.
+        the interaction locale or the one of the server is used.
     localization_domain: :class:`str` | :data:`None`
-        Translation catalog domain for the bundle metadata. If omitted, the translator's
-        default domain is used.
+        Translation catalog domain for the bundle metadata. If omitted, the ``catalog`` of its
+        ``extension.yml`` or the default one of the bot is used.
 
     Notes
     -----
@@ -52,7 +52,6 @@ class PikiBundle(LocalizableMixin, rcrd.Bundle):
 
     __piki_name__: str = "PikiBundle"
     __piki_description__: str = ""
-    _localize = False
 
     def __init_subclass__(
         cls,

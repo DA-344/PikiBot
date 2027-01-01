@@ -21,6 +21,7 @@ from ..core.enums import (
     RuleKind,
 )
 from ..core.errors import InvalidInput, NotFound
+from ..core.i18n import N_, tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import Good, Offer
 from ..core.money import from_minor
@@ -57,10 +58,10 @@ if TYPE_CHECKING:
 __all__ = ("MenuBundle",)
 
 MONEY_FORMS = {
-    "deposit": ("Add money", "It leaves your balance"),
-    "withdraw": ("Withdraw money", "It leaves the company"),
-    "dividend": ("Pay dividends", "Shared according to the shares"),
-    "fund": ("Fund from the treasury", "It leaves the treasury"),
+    "deposit": (N_("Add money"), N_("It leaves your balance")),
+    "withdraw": (N_("Withdraw money"), N_("It leaves the company")),
+    "dividend": (N_("Pay dividends"), N_("Shared according to the shares")),
+    "fund": (N_("Fund from the treasury"), N_("It leaves the treasury")),
 }
 
 
@@ -68,7 +69,7 @@ def _whole(text: str, name: str) -> int:
     try:
         return int(text.strip().replace(",", ""))
     except ValueError:
-        raise InvalidInput(f"{name} must be a whole number.") from None
+        raise InvalidInput(tr("{name} must be a whole number.", name=name)) from None
 
 
 def _items(values: dict[str, int], goods: dict[str, catalog.GoodData]) -> str:
@@ -182,7 +183,12 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             await countries.register_citizen(
                 s, info, await self.eco.rules(s, info), interaction.author.id
             )
-        await self.show(interaction, owner, "home", f"👋 Welcome to {info.name}!")
+        await self.show(
+            interaction,
+            owner,
+            "home",
+            tr("👋 Welcome to {country}!", country=info.name),
+        )
 
     @deferred()
     async def work(self, interaction: rcrd.Interaction, owner: int) -> None:
@@ -198,7 +204,10 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 s, info, await self.eco.rules(s, info), citizen_id, int(job)
             )
         await self.show(
-            interaction, owner, "jobs", f"🤝 You got the job: **{title}**. Start now!"
+            interaction,
+            owner,
+            "jobs",
+            tr("🤝 You got the job: **{title}**. Start now!", title=title),
         )
 
     @deferred()
@@ -207,7 +216,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             info = await self.eco.country(s, interaction)
             citizen_id, _ = await self.actor(s, info, interaction)
             await companies.quit_job(s, citizen_id, int(job))
-        await self.show(interaction, owner, "jobs", "✅ You left the job.")
+        await self.show(interaction, owner, "jobs", tr("✅ You left the job."))
 
     @deferred()
     async def cancel(
@@ -217,13 +226,16 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             info = await self.eco.country(s, interaction)
             row = await s.get(Offer, int(offer))
             if row is None or row.country_id != info.id:
-                raise NotFound("That offer does not exist anymore.")
+                raise NotFound(tr("That offer does not exist anymore."))
             kind, seller, _, _ = await self.acting_party(
                 s, info, interaction, row.seller_company_id or 0
             )
             back = await market.cancel_offer(s, int(offer), kind, seller)
         await self.show(
-            interaction, owner, "market", f"✅ You got {back:,} units back."
+            interaction,
+            owner,
+            "market",
+            tr("✅ You got {quantity:,} units back.", quantity=back),
         )
 
     @deferred()
@@ -232,7 +244,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             info = await self.eco.country(s, interaction)
             citizen_id, _ = await self.actor(s, info, interaction)
             await politics.register_candidate(s, info.id, citizen_id)
-        await self.show(interaction, owner, "votes", "🙋 You are now a candidate.")
+        await self.show(interaction, owner, "votes", tr("🙋 You are now a candidate."))
 
     @deferred()
     async def vote(
@@ -247,7 +259,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 await politics.vote_proposal(
                     s, info.id, int(target), citizen_id, choice == "yes"
                 )
-        await self.show(interaction, owner, "votes", "🗳️ Your vote was counted.")
+        await self.show(interaction, owner, "votes", tr("🗳️ Your vote was counted."))
 
     @deferred()
     async def loan(
@@ -273,7 +285,10 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "country",
-            f"✅ The treasury received a loan of {info.fmt(int(amount))}.",
+            tr(
+                "✅ The treasury received a loan of {amount}.",
+                amount=info.fmt(int(amount)),
+            ),
         )
 
     # -- forms
@@ -303,35 +318,37 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "found",
-            "Set up the economy",
+            tr("Set up the economy"),
             [
                 rcrd.Label(
-                    "Country name",
+                    tr("Country name"),
                     rcrd.TextInput("name", min_length=3, max_length=32),
                 ),
                 rcrd.Label(
-                    "Currency code",
+                    tr("Currency code"),
                     rcrd.TextInput(
                         "code", min_length=2, max_length=5, placeholder="PKB"
                     ),
-                    description="2 to 5 letters",
+                    description=tr("2 to 5 letters"),
                 ),
                 rcrd.Label(
-                    "Currency symbol",
+                    tr("Currency symbol"),
                     rcrd.TextInput("symbol", max_length=4, value="$"),
                 ),
                 rcrd.Label(
-                    "How long is a day?",
+                    tr("How long is a day?"),
                     rcrd.RadioGroup(
                         "hours",
                         [
-                            rcrd.ChoiceOption("24 hours", "24", default=True),
-                            rcrd.ChoiceOption("12 hours", "12"),
-                            rcrd.ChoiceOption("6 hours", "6"),
-                            rcrd.ChoiceOption("1 hour", "1"),
+                            rcrd.ChoiceOption(tr("24 hours"), "24", default=True),
+                            rcrd.ChoiceOption(tr("12 hours"), "12"),
+                            rcrd.ChoiceOption(tr("6 hours"), "6"),
+                            rcrd.ChoiceOption(tr("1 hour"), "1"),
                         ],
                     ),
-                    description="Wages and taxes are paid once a day. This cannot be changed later.",
+                    description=tr(
+                        "Wages and taxes are paid once a day. This cannot be changed later."
+                    ),
                 ),
             ],
         )
@@ -369,7 +386,10 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "home",
-            f"🎉 **{info.name}** is ready, and you are its first citizen. Everybody can join with `eco menu`.",
+            tr(
+                "🎉 **{country}** is ready, and you are its first citizen. Everybody can join with `eco menu`.",
+                country=info.name,
+            ),
         )
 
     async def appoint_form(self, interaction: rcrd.Interaction, owner: int) -> None:
@@ -378,12 +398,14 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "appoint",
-            "Choose a leader",
+            tr("Choose a leader"),
             [
                 rcrd.Label(
-                    "Leader",
+                    tr("Leader"),
                     rcrd.UserSelect("member"),
-                    description="They must have joined the economy. You can choose yourself.",
+                    description=tr(
+                        "They must have joined the economy. You can choose yourself."
+                    ),
                 )
             ],
         )
@@ -399,7 +421,10 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             await self.other_citizen(s, info, member)
             await government.set_representative(s, info, member.id)
         await self.show(
-            interaction, owner, "home", f"👑 {member.mention} is now the leader."
+            interaction,
+            owner,
+            "home",
+            tr("👑 {member} is now the leader.", member=member.mention),
         )
 
     async def pay_form(self, interaction: rcrd.Interaction, owner: int) -> None:
@@ -411,16 +436,17 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "pay",
-            "Send money",
+            tr("Send money"),
             [
-                rcrd.Label("Who gets it?", rcrd.UserSelect("member")),
+                rcrd.Label(tr("Who gets it?"), rcrd.UserSelect("member")),
                 rcrd.Label(
-                    "Amount",
+                    tr("Amount"),
                     rcrd.TextInput("amount", max_length=20),
-                    description=f"You have {info.fmt(balance)}",
+                    description=tr("You have {balance}", balance=info.fmt(balance)),
                 ),
                 rcrd.Label(
-                    "Message", rcrd.TextInput("memo", max_length=100, required=False)
+                    tr("Message"),
+                    rcrd.TextInput("memo", max_length=100, required=False),
                 ),
             ],
         )
@@ -437,7 +463,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
     ) -> None:
         assert interaction.author is not None
         if member.id == interaction.author.id:
-            raise InvalidInput("You cannot send money to yourself.")
+            raise InvalidInput(tr("You cannot send money to yourself."))
         async with self.eco.session(interaction) as s:
             info = await self.eco.country(s, interaction)
             _, source = await self.actor(s, info, interaction)
@@ -455,7 +481,11 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "home",
-            f"💸 You sent {info.fmt(value)} to {member.mention}.",
+            tr(
+                "💸 You sent {amount} to {member}.",
+                amount=info.fmt(value),
+                member=member.mention,
+            ),
         )
 
     def _buyer_field(self, managed: list[CompanyInfo]) -> list[rcrd.ModalComponentLike]:
@@ -463,16 +493,19 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             return []
         return [
             rcrd.Label(
-                "Who is buying?",
+                tr("Who is buying?"),
                 rcrd.StringSelect(
                     "buyer",
                     [
                         rcrd.SelectOption(
-                            "Me", "0", description="Your own money", default=True
+                            tr("Me"),
+                            "0",
+                            description=tr("Your own money"),
+                            default=True,
                         ),
                         *(
                             rcrd.SelectOption(
-                                company.name, str(company.id), description="Company"
+                                company.name, str(company.id), description=tr("Company")
                             )
                             for company in managed
                         ),
@@ -493,15 +526,19 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 or row.country_id != info.id
                 or row.status != OfferStatus.OPEN
             ):
-                raise NotFound("That offer does not exist anymore.")
+                raise NotFound(tr("That offer does not exist anymore."))
             good = await s.get(Good, row.good_id)
             assert good is not None
-            title = f"Buy {good.name}"
+            title = tr("Buy {good}", good=good.name)
             fields: list[rcrd.ModalComponentLike] = [
                 rcrd.Label(
-                    "How many?",
+                    tr("How many?"),
                     rcrd.TextInput("quantity", max_length=12, value="1"),
-                    description=f"{row.quantity:,} left at {info.fmt(row.unit_price)} each, before taxes",
+                    description=tr(
+                        "{quantity:,} left at {price} each, before taxes",
+                        quantity=row.quantity,
+                        price=info.fmt(row.unit_price),
+                    ),
                 ),
                 *self._buyer_field(managed),
             ]
@@ -525,7 +562,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 s,
                 info,
                 offer_id=offer,
-                quantity=_whole(quantity, "The quantity"),
+                quantity=_whole(quantity, tr("The quantity")),
                 buyer_kind=kind,
                 buyer_id=buyer_id,
                 key=self.eco.key(interaction, "buy"),
@@ -535,7 +572,13 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "market",
-            f"🛒 You bought {receipt.quantity:,} × **{receipt.good_name}** for {info.fmt(receipt.amount)}.{taxes(receipt.explanation)}",
+            tr(
+                "🛒 You bought {quantity:,} × **{good}** for {amount}.{taxes}",
+                quantity=receipt.quantity,
+                good=receipt.good_name,
+                amount=info.fmt(receipt.amount),
+                taxes=taxes(receipt.explanation),
+            ),
         )
 
     async def import_form(
@@ -548,12 +591,12 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             f"import.{offer}",
-            "Import goods",
+            tr("Import goods"),
             [
                 rcrd.Label(
-                    "How many?",
+                    tr("How many?"),
                     rcrd.TextInput("quantity", max_length=12, value="1"),
-                    description="Transport and tariffs are added to the price",
+                    description=tr("Transport and tariffs are added to the price"),
                 ),
                 *self._buyer_field(managed),
             ],
@@ -579,7 +622,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 info,
                 await self.eco.rules(s, info),
                 offer_id=offer,
-                quantity=_whole(quantity, "The quantity"),
+                quantity=_whole(quantity, tr("The quantity")),
                 buyer_kind=kind,
                 buyer_id=buyer_id,
                 key=self.eco.key(interaction, "imp"),
@@ -589,7 +632,13 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             "imports",
-            f"🚢 You imported {receipt.quantity:,} × **{receipt.good_name}** for {info.fmt(receipt.amount)}, plus transport and tariffs.{taxes(receipt.explanation)}",
+            tr(
+                "🚢 You imported {quantity:,} × **{good}** for {amount}, plus transport and tariffs.{taxes}",
+                quantity=receipt.quantity,
+                good=receipt.good_name,
+                amount=info.fmt(receipt.amount),
+                taxes=taxes(receipt.explanation),
+            ),
         )
 
     async def sell_form(
@@ -604,39 +653,47 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 if company == "0" or item.id == int(company)
             ]
             if company == "0":
-                holders.insert(0, (AccountKind.CITIZEN, citizen_id, "You"))
+                holders.insert(0, (AccountKind.CITIZEN, citizen_id, tr("You")))
             prices = await stats.price_table(s, info, info.cycle_now())
             options = [
                 rcrd.SelectOption(
                     f"{name} · {holder}"[:100],
                     # 0 is the user, like in the commands.
                     f"{holder_id if kind is AccountKind.COMPANY else 0}:{key}",
-                    description=f"{quantity:,} in stock · usual price {info.fmt(prices[key])}",
+                    description=tr(
+                        "{quantity:,} in stock · usual price {price}",
+                        quantity=quantity,
+                        price=info.fmt(prices[key]),
+                    ),
                 )
                 for kind, holder_id, holder in holders
                 for key, name, quantity in await inventory.listing(s, kind, holder_id)
             ]
         if not options:
             raise InvalidInput(
-                "You have nothing to sell. Produce goods with a company, or buy them first."
+                tr(
+                    "You have nothing to sell. Produce goods with a company, or buy them first."
+                )
             )
         await self._send_form(
             interaction,
             owner,
             "sell" if company == "0" else f"sell.{company}",
-            "Sell goods",
+            tr("Sell goods"),
             [
                 rcrd.Label(
-                    "What do you sell?", rcrd.StringSelect("item", options[:25])
+                    tr("What do you sell?"), rcrd.StringSelect("item", options[:25])
                 ),
-                rcrd.Label("How many?", rcrd.TextInput("quantity", max_length=12)),
+                rcrd.Label(tr("How many?"), rcrd.TextInput("quantity", max_length=12)),
                 rcrd.Label(
-                    "Price of each one",
+                    tr("Price of each one"),
                     rcrd.TextInput("price", max_length=20),
-                    description="The goods are set aside until they sell or you take them back",
+                    description=tr(
+                        "The goods are set aside until they sell or you take them back"
+                    ),
                 ),
                 rcrd.Label(
-                    "Sell to other countries too",
+                    tr("Sell to other countries too"),
                     rcrd.Checkbox("export", default=False),
                 ),
             ],
@@ -686,7 +743,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             kind, seller, account, _ = await self.acting_party(
                 s, info, interaction, int(company)
             )
-            amount = _whole(quantity, "The quantity")
+            amount = _whole(quantity, tr("The quantity"))
             value = info.parse(price)
             await market.create_offer(
                 s,
@@ -706,7 +763,12 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             page,
-            f"🏷️ {amount:,} × **{name}** for sale at {info.fmt(value)} each.",
+            tr(
+                "🏷️ {quantity:,} × **{good}** for sale at {price} each.",
+                quantity=amount,
+                good=name,
+                price=info.fmt(value),
+            ),
         )
 
     async def create_form(self, interaction: rcrd.Interaction, owner: int) -> None:
@@ -721,40 +783,40 @@ class MenuBundle(EcoBundle, name="Economy menu"):
         fee = rules["business.createstestion_fee"]
         kinds = [
             rcrd.ChoiceOption(
-                "Private",
+                tr("Private"),
                 CompanyType.PRIVATE,
-                description="You own it and can sell shares",
+                description=tr("You own it and can sell shares"),
                 default=True,
             ),
             rcrd.ChoiceOption(
-                "Cooperative",
+                tr("Cooperative"),
                 CompanyType.COOPERATIVE,
-                description="Partners own it together",
+                description=tr("Partners own it together"),
             ),
         ]
         if info.representative_id == interaction.author.id:
             kinds.append(
                 rcrd.ChoiceOption(
-                    "Public",
+                    tr("Public"),
                     CompanyType.PUBLIC,
-                    description="The country owns it, and the treasury can fund it",
+                    description=tr("The country owns it, and the treasury can fund it"),
                 )
             )
         await self._send_form(
             interaction,
             owner,
             "create",
-            "Start a company",
+            tr("Start a company"),
             [
                 rcrd.Label(
-                    "Name",
+                    tr("Name"),
                     rcrd.TextInput("name", min_length=3, max_length=40),
-                    description=f"Starting a company costs {info.fmt(fee)}"
+                    description=tr("Starting a company costs {fee}", fee=info.fmt(fee))
                     if fee
                     else None,
                 ),
                 rcrd.Label(
-                    "What does it produce?",
+                    tr("What does it produce?"),
                     rcrd.StringSelect(
                         "sector",
                         [
@@ -773,7 +835,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                         ][:25],
                     ),
                 ),
-                rcrd.Label("Who owns it?", rcrd.RadioGroup("kind", kinds)),
+                rcrd.Label(tr("Who owns it?"), rcrd.RadioGroup("kind", kinds)),
             ],
         )
 
@@ -810,7 +872,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             f"company.{company_id}",
-            "🎉 Your company is ready. Press **Produce** to make your first goods.",
+            tr("🎉 Your company is ready. Press **Produce** to make your first goods."),
         )
 
     async def _managed(
@@ -846,7 +908,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 if recipe.sector == company.sector
             ]
         if not recipes:
-            raise InvalidInput("This sector has nothing to produce.")
+            raise InvalidInput(tr("This sector has nothing to produce."))
 
         def possible(recipe: catalog.RecipeData) -> int:
             return min(
@@ -859,9 +921,13 @@ class MenuBundle(EcoBundle, name="Economy menu"):
         def summary(recipe: catalog.RecipeData) -> str:
             result = _items(recipe.outputs, goods)
             if not recipe.inputs:
-                return f"Makes {result}"
+                return tr("Makes {goods}", goods=result)
             text = f"{_items(recipe.inputs, goods)} → {result}"
-            return text if possible(recipe) > 0 else f"Not enough supplies: {text}"
+            return (
+                text
+                if possible(recipe) > 0
+                else tr("Not enough supplies: {recipe}", recipe=text)
+            )
 
         # The ones that can be produced now go first.
         recipes.sort(key=lambda recipe: possible(recipe) <= 0)
@@ -869,10 +935,10 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             f"produce.{company.id}",
-            f"Produce at {company.name}",
+            tr("Produce at {company}", company=company.name),
             [
                 rcrd.Label(
-                    "What do you want to make?",
+                    tr("What do you want to make?"),
                     rcrd.StringSelect(
                         "recipe",
                         [
@@ -887,9 +953,11 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                     ),
                 ),
                 rcrd.Label(
-                    "How many batches?",
+                    tr("How many batches?"),
                     rcrd.TextInput("runs", max_length=3, value="1"),
-                    description=f"You can make {max(left, 0)} more today",
+                    description=tr(
+                        "You can make {count} more today", count=max(left, 0)
+                    ),
                 ),
             ],
         )
@@ -912,7 +980,7 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 await self.eco.rules(s, info),
                 company,
                 recipe,
-                _whole(runs, "The number of batches"),
+                _whole(runs, tr("The number of batches")),
             )
         await self.show(interaction, owner, f"company.{company_id}", f"⚙️ {result}")
 
@@ -927,34 +995,44 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             f"hire.{company.id}",
-            f"Hire for {company.name}",
+            tr("Hire for {company}", company=company.name),
             [
                 rcrd.Label(
-                    "Job title", rcrd.TextInput("title", min_length=3, max_length=48)
+                    tr("Job title"),
+                    rcrd.TextInput("title", min_length=3, max_length=48),
                 ),
                 rcrd.Label(
-                    "Pay per day",
+                    tr("Pay per day"),
                     rcrd.TextInput("wage", max_length=20),
-                    description=f"The minimum is {info.fmt(minimum)} per hour"
+                    description=tr(
+                        "The minimum is {minimum} per hour", minimum=info.fmt(minimum)
+                    )
                     if minimum
-                    else "Paid by the company when the day ends",
+                    else tr("Paid by the company when the day ends"),
                 ),
                 rcrd.Label(
-                    "Shifts per day",
+                    tr("Shifts per day"),
                     rcrd.TextInput("shifts", max_length=2, value="1"),
-                    description=f"Up to {rules['labor.max_shifts_per_cycle']}",
+                    description=tr(
+                        "Up to {limit}", limit=rules["labor.max_shifts_per_cycle"]
+                    ),
                 ),
                 rcrd.Label(
-                    "Hours per shift",
+                    tr("Hours per shift"),
                     rcrd.TextInput(
                         "hours",
                         max_length=2,
                         value=str(min(4, rules["labor.max_hours_per_shift"])),
                     ),
-                    description=f"Up to {rules['labor.max_hours_per_shift']}, and {rules['labor.max_hours_per_cycle']} per day",
+                    description=tr(
+                        "Up to {limit}, and {day} per day",
+                        limit=rules["labor.max_hours_per_shift"],
+                        day=rules["labor.max_hours_per_cycle"],
+                    ),
                 ),
                 rcrd.Label(
-                    "How many people?", rcrd.TextInput("slots", max_length=2, value="1")
+                    tr("How many people?"),
+                    rcrd.TextInput("slots", max_length=2, value="1"),
                 ),
             ],
         )
@@ -981,21 +1059,21 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 company,
                 title=title.strip(),
                 wage=info.parse(wage),
-                shifts=_whole(shifts, "The shifts"),
-                hours=_whole(hours, "The hours"),
-                slots=_whole(slots, "The number of people"),
+                shifts=_whole(shifts, tr("The shifts")),
+                hours=_whole(hours, tr("The hours")),
+                slots=_whole(slots, tr("The number of people")),
             )
         await self.show(
             interaction,
             owner,
             f"company.{company_id}",
-            f"📢 **{title.strip()}** is now in the open jobs.",
+            tr("📢 **{title}** is now in the open jobs.", title=title.strip()),
         )
 
     async def money_form(
         self, interaction: rcrd.Interaction, owner: int, action: str, company_id: str
     ) -> None:
-        title, description = MONEY_FORMS[action]
+        title, description = map(tr, MONEY_FORMS[action])
         async with self.eco.session(interaction) as s:
             info = await self.eco.country(s, interaction)
             _, account = await self.actor(s, info, interaction)
@@ -1011,11 +1089,19 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             title,
             [
                 rcrd.Label(
-                    "Amount",
+                    tr("Amount"),
                     rcrd.TextInput("amount", max_length=20),
-                    description=f"{description}, which has {info.fmt(available)}"
+                    description=tr(
+                        "{description}, which has {amount}",
+                        description=description,
+                        amount=info.fmt(available),
+                    )
                     if action != "dividend"
-                    else f"{description}. The company has {info.fmt(available)}",
+                    else tr(
+                        "{description}. The company has {amount}",
+                        description=description,
+                        amount=info.fmt(available),
+                    ),
                 )
             ],
         )
@@ -1042,19 +1128,24 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                 companies.assert_can_manage(info, company, citizen_id, user_id)
             if action == "deposit":
                 await companies.deposit(s, company, account, value, key, user_id)
-                notice = f"💰 You added {info.fmt(value)}."
+                notice = tr("💰 You added {amount}.", amount=info.fmt(value))
             elif action == "withdraw":
                 target = info.treasury_id if public else account
                 await companies.withdraw(s, company, target, value, key, user_id)
-                notice = f"💰 You withdrew {info.fmt(value)}."
+                notice = tr("💰 You withdrew {amount}.", amount=info.fmt(value))
             elif action == "dividend":
                 count = await companies.pay_dividends(
                     s, info, company, value, key, user_id
                 )
-                notice = f"💸 You paid {info.fmt(value)} in dividends to {count} owner{'' if count == 1 else 's'}."
+                message = (
+                    N_("💸 You paid {amount} in dividends to one owner.")
+                    if count == 1
+                    else N_("💸 You paid {amount} in dividends to {count} owners.")
+                )
+                notice = tr(message, amount=info.fmt(value), count=count)
             else:
                 await government.fund_company(s, info, company, value, key, user_id)
-                notice = f"🏛️ The treasury gave {info.fmt(value)}."
+                notice = tr("🏛️ The treasury gave {amount}.", amount=info.fmt(value))
         await self.show(interaction, owner, f"company.{company_id}", notice)
 
     async def rule_form(
@@ -1072,8 +1163,8 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             field = rcrd.RadioGroup(
                 "value",
                 [
-                    rcrd.ChoiceOption("Yes", "yes", default=bool(value)),
-                    rcrd.ChoiceOption("No", "no", default=not value),
+                    rcrd.ChoiceOption(tr("Yes"), "yes", default=bool(value)),
+                    rcrd.ChoiceOption(tr("No"), "no", default=not value),
                 ],
             )
         else:
@@ -1088,25 +1179,31 @@ class MenuBundle(EcoBundle, name="Economy menu"):
             interaction,
             owner,
             f"rule.{rule}",
-            "Change a rule",
+            tr("Change a rule"),
             [
-                rcrd.TextDisplay(f"{spec.description}\nNow: **{shown[:200]}**"),
-                rcrd.Label("New value", field),
+                rcrd.TextDisplay(
+                    tr(
+                        "{rule}\nNow: **{value}**",
+                        rule=spec.description,
+                        value=shown[:200],
+                    )
+                ),
+                rcrd.Label(tr("New value"), field),
                 rcrd.Label(
-                    "Who decides?",
+                    tr("Who decides?"),
                     rcrd.RadioGroup(
                         "how",
                         [
                             rcrd.ChoiceOption(
-                                "I do",
+                                tr("I do"),
                                 "now",
-                                description="It changes right away",
+                                description=tr("It changes right away"),
                                 default=True,
                             ),
                             rcrd.ChoiceOption(
-                                "The citizens",
+                                tr("The citizens"),
                                 "vote",
-                                description="Start a referendum",
+                                description=tr("Start a referendum"),
                             ),
                         ],
                     ),
@@ -1154,7 +1251,9 @@ class MenuBundle(EcoBundle, name="Economy menu"):
                     cycle=info.cycle_now(),
                 )
         if how == "vote":
-            await self.show(interaction, owner, "votes", "🗳️ The referendum started.")
+            await self.show(
+                interaction, owner, "votes", tr("🗳️ The referendum started.")
+            )
         else:
             await self.show(
                 interaction,

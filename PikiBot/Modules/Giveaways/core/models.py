@@ -135,7 +135,7 @@ class Winner:
 
 @database_model(table_name="giveaways_activity")
 class Activity:
-    """Messages sent during a giveaway that requires them. Only the count, never the messages."""
+    """What people did during a giveaway that requires it. Only the amounts, never the messages."""
 
     giveaway_id: Mapped[int] = mapped_column(
         ForeignKey(Giveaway.id, ondelete="cascade"), primary_key=True
@@ -144,3 +144,7 @@ class Activity:
         BigInteger, primary_key=True, autoincrement=False
     )
     messages: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Seconds in voice channels with someone else.
+    voice: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )

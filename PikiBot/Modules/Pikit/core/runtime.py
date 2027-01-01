@@ -598,13 +598,16 @@ class Pikit:
         found = await store.verdicts(proposal)
         approvals = sum(verdict == "approve" for verdict in found.values())
         needed = _needed(settings, proposal.risks)
-        parts = views.notice(
-            proposal,
-            approvals,
-            needed,
-            self.bot.dashboard_url,
-            asked="changes" in found.values(),
-        )
+        # Nobody is using a command here, so the language has to be chosen.
+        language = await self.bot.languages.resolve(notice.guild_id)
+        with self.bot.use_locale(language):
+            parts = views.notice(
+                proposal,
+                approvals,
+                needed,
+                self.bot.dashboard_url,
+                asked="changes" in found.values(),
+            )
         message_id = await send(self.bot, notice, parts)
         await store.save_notice(notice, message_id)
 

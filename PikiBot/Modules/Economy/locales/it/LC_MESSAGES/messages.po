@@ -1,0 +1,4723 @@
+# Italian translations of the Economy module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Economy 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:02+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: it\n"
+"Language-Team: Italian\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Economy"
+msgstr "Economia"
+
+#. Description of the module
+msgid "Economy, politic, and multi-server economic simulator."
+msgstr "Simulatore di economia e politica tra più server."
+
+#. Description of a group of commands
+msgid "Citizenship, accounts, statistics, and rankings."
+msgstr "Cittadinanza, conti, statistiche e classifiche."
+
+#. Title of a group of commands
+#: bundles/panels.py
+msgid "Market"
+msgstr "Mercato"
+
+#. Description of a group of commands
+msgid "Domestic market and cross-server trade."
+msgstr "Mercato del paese e commercio tra server."
+
+#. Title of a group of commands
+msgid "Bank"
+msgstr "Banca"
+
+#. Description of a group of commands
+msgid "Cross-server bank: lends to countries, with reserves and debts stored in each server's database."
+msgstr "Banca tra server: presta denaro ai paesi, con riserve e debiti salvati nel database."
+
+#. Title of a group of commands
+msgid "Business"
+msgstr "Aziende"
+
+#. Description of a group of commands
+msgid "Companies, ownership shares, production, and the labor market."
+msgstr "Aziende, quote, produzione e mercato del lavoro."
+
+#. Title of a group of commands
+msgid "Government"
+msgstr "Governo"
+
+#. Description of a group of commands
+msgid "Government commands for decrees, policies, elections, referendums, and domestic development."
+msgstr "Decreti, politiche, elezioni, referendum e sviluppo del paese."
+
+#. Title of a group of commands
+msgid "Economy administration"
+msgstr "Amministrazione dell’economia"
+
+#. Description of a group of commands
+msgid "Commands to found the country and to look after its economy, for administrators."
+msgstr "Comandi per fondare il paese e curarne l’economia, per gli amministratori."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "eco"
+msgstr "eco"
+
+#. /eco, up to 100 characters
+msgid "Server economy"
+msgstr "L’economia del server"
+
+#. Help of eco
+#. /eco menu, up to 100 characters
+#. Help of eco menu
+msgid "Open the economy menu: your money, jobs, companies, the market and the country."
+msgstr "Apre il menu dell’economia: il tuo denaro, i lavori, le aziende, il mercato e il paese."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "menu"
+msgstr "menu"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "info"
+msgstr "info"
+
+#. /eco info, up to 100 characters
+msgid "Your country: treasury, leader and figures"
+msgstr "Il tuo paese: tesoreria, leader e cifre"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "join"
+msgstr "entra"
+
+#. /eco join, up to 100 characters
+msgid "Become a citizen of this country"
+msgstr "Diventa cittadino di questo paese"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "guide"
+msgstr "guida"
+
+#. /eco guide, up to 100 characters
+msgid "Learn how to play: jobs, companies, market and country"
+msgstr "Impara a giocare: lavori, aziende, mercato e paese"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "balance"
+msgstr "saldo"
+
+#. /eco balance, up to 100 characters
+msgid "Check your balance"
+msgstr "Controlla il tuo saldo"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "history"
+msgstr "cronologia"
+
+#. /eco history, up to 100 characters
+msgid "View your latest transactions"
+msgstr "Mostra le tue ultime transazioni"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "pay"
+msgstr "paga"
+
+#. /eco pay, up to 100 characters
+msgid "Transfer money to another citizen"
+msgstr "Invia denaro a un altro cittadino"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "member"
+msgstr "membro"
+
+#. /eco pay member, up to 100
+msgid "Who receives the money"
+msgstr "Chi riceve il denaro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "amount"
+msgstr "importo"
+
+#. /eco pay amount, up to 100
+msgid "How much to send, such as 12.50"
+msgstr "Quanto inviare, ad esempio 12.50"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "memo"
+msgstr "nota"
+
+#. /eco pay memo, up to 100
+msgid "A note for the payment"
+msgstr "Una nota per il pagamento"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "stats"
+msgstr "statistiche"
+
+#. /eco stats, up to 100 characters
+msgid "Show indicators for the last closed cycle"
+msgstr "Mostra gli indicatori dell’ultimo ciclo concluso"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ranking"
+msgstr "classifica"
+
+#. /eco ranking, up to 100 characters
+msgid "Rank countries by a selected metric"
+msgstr "Classifica i paesi secondo un criterio"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "criterion"
+msgstr "criterio"
+
+#. /eco ranking criterion, up to 100
+msgid "What to compare (default: GDP)"
+msgstr "Cosa confrontare (predefinito: PIL)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "market"
+msgstr "mercato"
+
+#. /eco market, up to 100 characters
+msgid "Buy and sell in the country"
+msgstr "Compra e vendi nel paese"
+
+#. Help of eco market
+#. /eco market offers, up to 100 characters
+#. Help of eco market offers
+msgid "See what is for sale, and buy or sell with buttons."
+msgstr "Guarda cosa è in vendita, e compra o vendi con i pulsanti."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "offers"
+msgstr "offerte"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "good"
+msgstr "bene"
+
+#. /eco market offers good, up to 100
+msgid "Only show this good"
+msgstr "Mostra solo questo bene"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "goods"
+msgstr "beni"
+
+#. /eco market goods, up to 100 characters
+msgid "Goods catalogue"
+msgstr "Catalogo dei beni"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "prices"
+msgstr "prezzi"
+
+#. /eco market prices, up to 100 characters
+msgid "Observed prices (weighted average from the latest cycle with sales)"
+msgstr "Prezzi osservati (media ponderata dell’ultimo ciclo con vendite)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "stock"
+msgstr "scorte"
+
+#. /eco market stock, up to 100 characters
+msgid "View your personal inventory"
+msgstr "Mostra il tuo inventario personale"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sell"
+msgstr "vendi"
+
+#. /eco market sell, up to 100 characters
+msgid "List an offer from your goods or a company"
+msgstr "Metti in vendita beni tuoi o di un’azienda"
+
+#. /eco market sell good, up to 100
+msgid "What to sell"
+msgstr "Cosa vendere"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "quantity"
+msgstr "quantità"
+
+#. /eco market sell quantity, up to 100
+#. /eco market buy quantity, up to 100
+#. /eco trade buy quantity, up to 100
+msgid "How many units"
+msgstr "Quante unità"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "unit_price"
+msgstr "prezzo_unitario"
+
+#. /eco market sell unit_price, up to 100
+msgid "The price of each unit"
+msgstr "Il prezzo di ogni unità"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company_id"
+msgstr "azienda"
+
+#. /eco market sell company_id, up to 100
+#. /eco market buy company_id, up to 100
+#. /eco trade buy company_id, up to 100
+msgid "Your company, or empty for yourself"
+msgstr "La tua azienda, o vuoto per te"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "export"
+msgstr "esporta"
+
+#. /eco market sell export, up to 100
+msgid "Also sell it to other countries"
+msgstr "Vendilo anche ad altri paesi"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "buy"
+msgstr "compra"
+
+#. /eco market buy, up to 100 characters
+msgid "Buy an offer, for you or for a company"
+msgstr "Compra un’offerta, per te o per un’azienda"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "offer_id"
+msgstr "offerta"
+
+#. /eco market buy offer_id, up to 100
+#. /eco market cancel offer_id, up to 100
+#. /eco trade buy offer_id, up to 100
+msgid "The offer or its ID"
+msgstr "L’offerta o il suo ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cancel"
+msgstr "annulla"
+
+#. /eco market cancel, up to 100 characters
+msgid "Cancel one of your offers and recover the stock"
+msgstr "Annulla una delle tue offerte e recupera le scorte"
+
+#. /eco market cancel company_id, up to 100
+msgid "The company that made it, if any"
+msgstr "L’azienda che l’ha creata, se c’è"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "trade"
+msgstr "commercio"
+
+#. /eco trade, up to 100 characters
+msgid "Trade with other countries"
+msgstr "Commercia con altri paesi"
+
+#. Help of eco trade
+#. /eco trade offers, up to 100 characters
+#. Help of eco trade offers
+msgid "See goods from other countries, with prices in your currency."
+msgstr "Guarda i beni di altri paesi, con i prezzi nella tua valuta."
+
+#. /eco trade buy, up to 100 characters
+msgid "Import goods from another country (cross-server offer ID)"
+msgstr "Importa beni da un altro paese (ID dell’offerta)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "deposit"
+msgstr "deposita"
+
+#. /eco trade deposit, up to 100 characters
+msgid "Add money from the treasury to pay for exports (leader)"
+msgstr "Aggiungi denaro dalla tesoreria per pagare le esportazioni (leader)"
+
+#. /eco trade deposit amount, up to 100
+#. /gov admin capitalize amount, up to 100
+msgid "How much to add"
+msgstr "Quanto aggiungere"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "embargo"
+msgstr "embargo"
+
+#. /eco trade embargo, up to 100 characters
+msgid "Embargo another country by server ID, or 0 to end them all (leader)"
+msgstr "Metti un paese sotto embargo con l’ID del server, o 0 per toglierli tutti (leader)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "guild_id"
+msgstr "server"
+
+#. /eco trade embargo guild_id, up to 100
+msgid "Its server ID (again to end it), or 0 to end all"
+msgstr "L’ID del suo server (di nuovo per toglierlo), o 0 per tutti"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "rate"
+msgstr "cambio"
+
+#. /eco rate, up to 100 characters
+msgid "Reference value of the currency"
+msgstr "Valore di riferimento della valuta"
+
+#. Help of eco rate
+#. /eco rate show, up to 100 characters
+#. Help of eco rate show
+msgid "What your currency is worth in the other countries."
+msgstr "Quanto vale la tua valuta negli altri paesi."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "show"
+msgstr "mostra"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "set"
+msgstr "imposta"
+
+#. /eco rate set, up to 100 characters
+msgid "Set the reference value of the currency (leader)"
+msgstr "Imposta il valore di riferimento della valuta (leader)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "value"
+msgstr "valore"
+
+#. /eco rate set value, up to 100
+msgid "The new value, more than 0"
+msgstr "Il nuovo valore, maggiore di 0"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "bank"
+msgstr "banca"
+
+#. /eco bank, up to 100 characters
+msgid "Loans for the country"
+msgstr "Prestiti per il paese"
+
+#. Help of eco bank
+#. /eco bank status, up to 100 characters
+#. Help of eco bank status
+msgid "Show your country's borrowing capacity."
+msgstr "Mostra quanto può chiedere in prestito il tuo paese."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "status"
+msgstr "stato"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loan"
+msgstr "prestito"
+
+#. /eco bank loan, up to 100 characters
+msgid "See the terms of a loan, and accept them (leader)"
+msgstr "Guarda le condizioni di un prestito e accettale (leader)"
+
+#. /eco bank loan amount, up to 100
+msgid "How much to borrow"
+msgstr "Quanto chiedere in prestito"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "installments"
+msgstr "rate"
+
+#. /eco bank loan installments, up to 100
+msgid "How many payments"
+msgstr "In quanti pagamenti"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loans"
+msgstr "prestiti"
+
+#. /eco bank loans, up to 100 characters
+msgid "Loans for your country"
+msgstr "I prestiti del tuo paese"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "repay"
+msgstr "rimborsa"
+
+#. /eco bank repay, up to 100 characters
+msgid "Pay part of a loan early (leader)"
+msgstr "Rimborsa in anticipo parte di un prestito (leader)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loan_id"
+msgstr "prestito"
+
+#. /eco bank repay loan_id, up to 100
+#. /eco bank restructure loan_id, up to 100
+msgid "The ID of the loan"
+msgstr "L’ID del prestito"
+
+#. /eco bank repay amount, up to 100
+msgid "How much to pay"
+msgstr "Quanto pagare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "restructure"
+msgstr "ristruttura"
+
+#. /eco bank restructure, up to 100 characters
+msgid "Give a defaulted loan new payments with a higher rate, only once (leader)"
+msgstr "Dai nuove rate a un prestito insoluto, con un tasso più alto e una sola volta (leader)"
+
+#. /eco bank restructure installments, up to 100
+msgid "How many new payments"
+msgstr "Quanti nuovi pagamenti"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company"
+msgstr "azienda"
+
+#. /company, up to 100 characters
+msgid "Companies: money, production and partners"
+msgstr "Aziende: denaro, produzione e soci"
+
+#. Help of company
+#. /company mine, up to 100 characters
+#. Help of company mine
+msgid "Your companies, with buttons to produce, hire, sell and manage their money."
+msgstr "Le tue aziende, con pulsanti per produrre, assumere, vendere e gestire il loro denaro."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "mine"
+msgstr "riepilogo"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "all"
+msgstr "tutte"
+
+#. /company all, up to 100 characters
+msgid "All companies in the country"
+msgstr "Tutte le aziende del paese"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "create"
+msgstr "crea"
+
+#. /company create, up to 100 characters
+msgid "Found a company (private, cooperative, or public)"
+msgstr "Fonda un’azienda (privata, cooperativa o pubblica)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "name"
+msgstr "nome"
+
+#. /company create name, up to 100
+msgid "The name of the company"
+msgstr "Il nome dell’azienda"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sector"
+msgstr "settore"
+
+#. /company create sector, up to 100
+msgid "What the company works in"
+msgstr "Di cosa si occupa l’azienda"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company_type"
+msgstr "tipo"
+
+#. /company create company_type, up to 100
+msgid "Private, cooperative or public (leader only)"
+msgstr "Privata, cooperativa o pubblica (solo il leader)"
+
+#. /company deposit, up to 100 characters
+msgid "Deposit money into a company"
+msgstr "Deposita denaro in un’azienda"
+
+#. /company deposit company_id, up to 100
+#. /company withdraw company_id, up to 100
+#. /company dividend company_id, up to 100
+#. /company shares list company_id, up to 100
+#. /company shares transfer company_id, up to 100
+#. /company info company_id, up to 100
+#. /company produce company_id, up to 100
+#. /company job post company_id, up to 100
+#. /gov sectors license company_id, up to 100
+msgid "The company or its ID"
+msgstr "L’azienda o il suo ID"
+
+#. /company deposit amount, up to 100
+msgid "How much to deposit"
+msgstr "Quanto depositare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "withdraw"
+msgstr "preleva"
+
+#. /company withdraw, up to 100 characters
+msgid "Withdraw money (sole owner, or the treasury for a public company)"
+msgstr "Preleva denaro (proprietario unico, o la tesoreria se l’azienda è pubblica)"
+
+#. /company withdraw amount, up to 100
+msgid "How much to withdraw"
+msgstr "Quanto prelevare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "fund"
+msgstr "finanzia"
+
+#. /company fund, up to 100 characters
+msgid "Fund a public company from the treasury (leader)"
+msgstr "Finanzia un’azienda pubblica con la tesoreria (leader)"
+
+#. /company fund company_id, up to 100
+msgid "The public company or its ID"
+msgstr "L’azienda pubblica o il suo ID"
+
+#. /company fund amount, up to 100
+msgid "How much to transfer"
+msgstr "Quanto trasferire"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "dividend"
+msgstr "dividendo"
+
+#. /company dividend, up to 100 characters
+msgid "Distribute dividends among shareholders according to their shares"
+msgstr "Distribuisci dividendi tra gli azionisti in base alle loro quote"
+
+#. /company dividend amount, up to 100
+msgid "The total to distribute"
+msgstr "Il totale da distribuire"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "shares"
+msgstr "quote"
+
+#. /company shares, up to 100 characters
+msgid "Who owns every company"
+msgstr "Di chi è ogni azienda"
+
+#. Help of company shares
+#. /company shares list, up to 100 characters
+#. Help of company shares list
+msgid "See who owns a company, and how many shares they have."
+msgstr "Guarda di chi è un’azienda e quante quote ha ognuno."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "elenco"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "transfer"
+msgstr "trasferisci"
+
+#. /company shares transfer, up to 100 characters
+msgid "Sell shares in a private company to another citizen"
+msgstr "Vendi quote di un’azienda privata a un altro cittadino"
+
+#. /company shares transfer member, up to 100
+msgid "Who receives the shares"
+msgstr "Chi riceve le quote"
+
+#. /company shares transfer quantity, up to 100
+msgid "How many shares"
+msgstr "Quante quote"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "price"
+msgstr "prezzo"
+
+#. /company shares transfer price, up to 100
+msgid "The total price (default: free)"
+msgstr "Il prezzo totale (predefinito: gratis)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "partner"
+msgstr "socio"
+
+#. /company partner, up to 100 characters
+msgid "Add a partner to your cooperative"
+msgstr "Aggiungi un socio alla tua cooperativa"
+
+#. /company partner company_id, up to 100
+msgid "The cooperative or its ID"
+msgstr "La cooperativa o il suo ID"
+
+#. /company partner member, up to 100
+msgid "Who becomes a partner"
+msgstr "Chi diventa socio"
+
+#. /company info, up to 100 characters
+msgid "Company cash, inventory, and capacity"
+msgstr "Denaro, inventario e capacità di un’azienda"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "recipes"
+msgstr "ricette"
+
+#. /company recipes, up to 100 characters
+msgid "Production recipes"
+msgstr "Ricette di produzione"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "produce"
+msgstr "produci"
+
+#. /company produce, up to 100 characters
+msgid "Run a production recipe"
+msgstr "Produci con una ricetta"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "recipe"
+msgstr "ricetta"
+
+#. /company produce recipe, up to 100
+msgid "A recipe of its sector"
+msgstr "Una ricetta del suo settore"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "runs"
+msgstr "lotti"
+
+#. /company produce runs, up to 100
+msgid "How many times, up to 100"
+msgstr "Quante volte, fino a 100"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "job"
+msgstr "lavoro"
+
+#. /company job, up to 100 characters
+msgid "Find a job and work"
+msgstr "Trova un lavoro e lavora"
+
+#. Help of company job
+#. /company job mine, up to 100 characters
+#. Help of company job mine
+msgid "Your jobs, with buttons to work and to find another one."
+msgstr "I tuoi lavori, con pulsanti per lavorare e trovarne un altro."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "post"
+msgstr "pubblica"
+
+#. /company job post, up to 100 characters
+msgid "List a job opening (wage per cycle, shifts, and hours per shift)"
+msgstr "Pubblica un lavoro (stipendio per ciclo, turni e ore per turno)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "title"
+msgstr "titolo"
+
+#. /company job post title, up to 100
+msgid "The name of the job"
+msgstr "Il nome del lavoro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+#: core/i18n.py
+msgid "wage"
+msgstr "stipendio"
+
+#. /company job post wage, up to 100
+#: bundles/menu.py
+msgid "Pay per day"
+msgstr "Paga al giorno"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "shifts"
+msgstr "turni"
+
+#. /company job post shifts, up to 100
+#: bundles/menu.py
+msgid "Shifts per day"
+msgstr "Turni al giorno"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "hours"
+msgstr "ore"
+
+#. /company job post hours, up to 100
+#: bundles/menu.py
+msgid "Hours per shift"
+msgstr "Ore per turno"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "slots"
+msgstr "posti"
+
+#. /company job post slots, up to 100
+msgid "How many people to hire, up to 50"
+msgstr "Quante persone assumere, fino a 50"
+
+#. /company job list, up to 100 characters
+msgid "List open job offers"
+msgstr "Mostra le offerte di lavoro aperte"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "take"
+msgstr "accetta"
+
+#. /company job take, up to 100 characters
+msgid "Accept a job offer"
+msgstr "Accetta un’offerta di lavoro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "job_id"
+msgstr "lavoro"
+
+#. /company job take job_id, up to 100
+msgid "The job offer or its ID"
+msgstr "L’offerta di lavoro o il suo ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "work"
+msgstr "lavora"
+
+#. /company job work, up to 100 characters
+msgid "Record one shift per active job, subject to per-cycle limits"
+msgstr "Registra un turno in ogni lavoro, entro i limiti del ciclo"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "quit"
+msgstr "lascia"
+
+#. /company job quit, up to 100 characters
+msgid "Quit a job (job ID)"
+msgstr "Lascia un lavoro (ID del lavoro)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "employment_id"
+msgstr "lavoro"
+
+#. /company job quit employment_id, up to 100
+msgid "The job or its ID"
+msgstr "Il lavoro o il suo ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "gov"
+msgstr "governo"
+
+#. /gov, up to 100 characters
+msgid "The government of the country"
+msgstr "Il governo del paese"
+
+#. Help of gov
+#. /gov menu, up to 100 characters
+#. Help of gov menu
+msgid "See the country, its rules and its votes, with buttons to take part."
+msgstr "Guarda il paese, le sue regole e le sue votazioni, con pulsanti per partecipare."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decrees"
+msgstr "decreti"
+
+#. /gov decrees, up to 100 characters
+msgid "Rules of the country"
+msgstr "Le regole del paese"
+
+#. Help of gov decrees
+#. /gov decrees list, up to 100 characters
+#. Help of gov decrees list
+msgid "The rules of the country. The leader can change them with a menu."
+msgstr "Le regole del paese. Il leader può cambiarle con un menu."
+
+#. /gov decrees set, up to 100 characters
+msgid "Set a country rule, e.g. labor.max_hours_per_cycle 6"
+msgstr "Imposta una regola del paese, ad esempio labor.max_hours_per_cycle 6"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "key"
+msgstr "chiave"
+
+#. /gov decrees set key, up to 100
+#. /gov decrees reset key, up to 100
+#. /gov proposals decree key, up to 100
+msgid "The decree"
+msgstr "Il decreto"
+
+#. /gov decrees set value, up to 100
+#. /gov proposals decree value, up to 100
+msgid "Such as 10%, 250 or yes"
+msgstr "Ad esempio 10%, 250 o yes"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "reset"
+msgstr "ripristina"
+
+#. /gov decrees reset, up to 100 characters
+msgid "Reset a decree to its default value"
+msgstr "Riporta un decreto al suo valore predefinito"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "logs"
+msgstr "registro"
+
+#. /gov decrees logs, up to 100 characters
+msgid "View decree history"
+msgstr "Mostra la cronologia dei decreti"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "limit"
+msgstr "limite"
+
+#. /gov decrees logs limit, up to 100
+#. /gov admin flags limit, up to 100
+msgid "How many to show, up to 20"
+msgstr "Quanti mostrarne, fino a 20"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "elections"
+msgstr "elezioni"
+
+#. /gov elections, up to 100 characters
+msgid "Elections of the leader"
+msgstr "Le elezioni del leader"
+
+#. Help of gov elections
+#. /gov elections status, up to 100 characters
+#. Help of gov elections status
+msgid "The election that is open, with buttons to run for leader and to vote."
+msgstr "L’elezione aperta, con pulsanti per candidarsi e votare."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "start"
+msgstr "avvia"
+
+#. /gov elections start, up to 100 characters
+msgid "Start an election"
+msgstr "Indici un’elezione"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "candidate"
+msgstr "candidato"
+
+#. /gov elections candidate, up to 100 characters
+msgid "Run as a candidate"
+msgstr "Candidati alle elezioni"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "vote"
+msgstr "vota"
+
+#. /gov elections vote, up to 100 characters
+msgid "Vote for a candidate (secret ballot; one vote per citizen)"
+msgstr "Vota per un candidato (voto segreto; uno per cittadino)"
+
+#. /gov elections vote candidate, up to 100
+msgid "Who to vote for"
+msgstr "Per chi votare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "proposals"
+msgstr "proposte"
+
+#. /gov proposals, up to 100 characters
+msgid "Referendums of the country"
+msgstr "I referendum del paese"
+
+#. Help of gov proposals
+#. /gov proposals list, up to 100 characters
+#. Help of gov proposals list
+msgid "Open and recent referendums."
+msgstr "I referendum aperti e recenti."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decree"
+msgstr "decreto"
+
+#. /gov proposals decree, up to 100 characters
+msgid "Submit a decree to a citizen referendum"
+msgstr "Sottoponi un decreto a un referendum"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policy"
+msgstr "politica"
+
+#. /gov proposals policy, up to 100 characters
+msgid "Submit a policy activation or deactivation to a referendum"
+msgstr "Sottoponi a un referendum l’attivazione o la disattivazione di una politica"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policy_id"
+msgstr "politica"
+
+#. /gov proposals policy policy_id, up to 100
+#. /gov policies edit policy_id, up to 100
+#. /gov policies toggle policy_id, up to 100
+#. /gov policies rollback policy_id, up to 100
+#. /gov policies simulate policy_id, up to 100
+msgid "The policy or its ID"
+msgstr "La politica o il suo ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "active"
+msgstr "attiva"
+
+#. /gov proposals policy active, up to 100
+#. /gov policies toggle active, up to 100
+msgid "True to enable it, False to disable it"
+msgstr "True per attivarla, False per disattivarla"
+
+#. /gov proposals vote, up to 100 characters
+msgid "Vote on a proposal (True = in favor)"
+msgstr "Vota una proposta (True = a favore)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "proposal_id"
+msgstr "proposta"
+
+#. /gov proposals vote proposal_id, up to 100
+msgid "The referendum or its ID"
+msgstr "Il referendum o il suo ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "approve"
+msgstr "a_favore"
+
+#. /gov proposals vote approve, up to 100
+msgid "True in favor, False against"
+msgstr "True a favore, False contro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sectors"
+msgstr "settori"
+
+#. /gov sectors, up to 100 characters
+msgid "Sectors that companies can work in"
+msgstr "I settori in cui possono lavorare le aziende"
+
+#. Help of gov sectors
+#. /gov sectors list, up to 100 characters
+#. Help of gov sectors list
+msgid "What every sector makes, what it needs and what it costs."
+msgstr "Cosa produce ogni settore, di cosa ha bisogno e quanto costa."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "unlock"
+msgstr "sblocca"
+
+#. /gov sectors unlock, up to 100 characters
+msgid "Unlock a sector with Development Points"
+msgstr "Sblocca un settore con punti sviluppo"
+
+#. /gov sectors unlock sector, up to 100
+msgid "The sector to unlock"
+msgstr "Il settore da sbloccare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "license"
+msgstr "licenza"
+
+#. /gov sectors license, up to 100 characters
+msgid "Grant a company a sector licence"
+msgstr "Dai a un’azienda la licenza di un settore"
+
+#. /gov sectors license sector, up to 100
+msgid "The sector to allow"
+msgstr "Il settore da autorizzare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cycles"
+msgstr "cicli"
+
+#. /gov sectors license cycles, up to 100
+msgid "How long it lasts (default: forever)"
+msgstr "Quanto dura (predefinito: per sempre)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "projects"
+msgstr "progetti"
+
+#. /gov projects, up to 100 characters
+msgid "National development projects"
+msgstr "Progetti di sviluppo nazionale"
+
+#. Help of gov projects
+#. /gov projects list, up to 100 characters
+#. Help of gov projects list
+msgid "What every project costs, how long it takes and what it improves."
+msgstr "Quanto costa ogni progetto, quanto dura e cosa migliora."
+
+#. /gov projects start, up to 100 characters
+msgid "Start a domestic development project"
+msgstr "Avvia un progetto di sviluppo del paese"
+
+#. /gov projects start key, up to 100
+msgid "The project to start"
+msgstr "Il progetto da avviare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policies"
+msgstr "politiche"
+
+#. /gov policies, up to 100 characters
+msgid "Taxes, subsidies and limits of the country"
+msgstr "Tasse, sussidi e limiti del paese"
+
+#. Help of gov policies
+#. /gov policies list, up to 100 characters
+#. Help of gov policies list
+msgid "The policies of the country, and which ones are enabled."
+msgstr "Le politiche del paese, e quali sono attive."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "scopes"
+msgstr "ambiti"
+
+#. /gov policies scopes, up to 100 characters
+msgid "Available policy scopes, variables, and effects"
+msgstr "Ambiti, variabili ed effetti che le politiche possono usare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "wizard"
+msgstr "assistente"
+
+#. /gov policies wizard, up to 100 characters
+msgid "Visual step-by-step policy wizard"
+msgstr "Assistente visivo per creare una politica passo dopo passo"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "template"
+msgstr "modello"
+
+#. /gov policies template, up to 100 characters
+msgid "Create a policy from a template"
+msgstr "Crea una politica da un modello"
+
+#. /gov policies template template, up to 100
+msgid "The template to use"
+msgstr "Il modello da usare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "add"
+msgstr "aggiungi"
+
+#. /gov policies add, up to 100 characters
+msgid "Create a policy from validated JSON (no code execution)"
+msgstr "Crea una politica con JSON validato (non esegue codice)"
+
+#. Help of gov policies add
+msgid "Amounts are in minor currency units. See `gov policies scopes` for what can be used."
+msgstr "Gli importi sono nell’unità minima della valuta. Guarda `governo politiche ambiti` per sapere cosa si può usare."
+
+#. /gov policies add name, up to 100
+msgid "The name of the policy"
+msgstr "Il nome della politica"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "scope"
+msgstr "ambito"
+
+#. /gov policies add scope, up to 100
+msgid "What the policy applies to"
+msgstr "A cosa si applica la politica"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "priority"
+msgstr "priorità"
+
+#. /gov policies add priority, up to 100
+msgid "Higher numbers are applied first"
+msgstr "I numeri più alti si applicano per primi"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "definition"
+msgstr "definizione"
+
+#. /gov policies add definition, up to 100
+#. /gov policies edit definition, up to 100
+msgid "The rules, as JSON. Amounts in minor units"
+msgstr "Le regole, in JSON. Importi nell’unità minima"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "edit"
+msgstr "modifica"
+
+#. /gov policies edit, up to 100 characters
+msgid "Edit a policy definition (creates a new version)"
+msgstr "Modifica la definizione di una politica (crea una nuova versione)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "toggle"
+msgstr "attiva"
+
+#. /gov policies toggle, up to 100 characters
+msgid "Enable or disable a policy"
+msgstr "Attiva o disattiva una politica"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "rollback"
+msgstr "recupera"
+
+#. /gov policies rollback, up to 100 characters
+msgid "Restore an earlier policy version"
+msgstr "Recupera una versione precedente di una politica"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "version"
+msgstr "versione"
+
+#. /gov policies rollback version, up to 100
+msgid "The version to restore"
+msgstr "La versione da recuperare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "simulate"
+msgstr "simula"
+
+#. /gov policies simulate, up to 100 characters
+msgid "Simulate a policy with JSON context without enabling it"
+msgstr "Simula una politica con un contesto JSON, senza attivarla"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "context"
+msgstr "contesto"
+
+#. /gov policies simulate context, up to 100
+msgid "The values to test, as JSON (see scopes)"
+msgstr "I valori di prova, in JSON (guarda gli ambiti)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "admin"
+msgstr "admin"
+
+#. /gov admin, up to 100 characters
+msgid "Found the country and look after its economy"
+msgstr "Fonda il paese e cura la sua economia"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "found"
+msgstr "fonda"
+
+#. /gov admin found, up to 100 characters
+msgid "Set up the economy of this server"
+msgstr "Configura l’economia di questo server"
+
+#. Help of gov admin found
+msgid "Found the country: set its name, currency code (e.g. PKB), symbol, decimal places, and immutable cycle length in hours."
+msgstr "Fonda il paese: nome, codice della valuta (ad esempio PKB), simbolo, decimali e durata del ciclo in ore, che poi non si può cambiare."
+
+#. /gov admin found name, up to 100
+msgid "The name of the country"
+msgstr "Il nome del paese"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "code"
+msgstr "codice"
+
+#. /gov admin found code, up to 100
+msgid "The currency code, such as PKB"
+msgstr "Il codice della valuta, ad esempio PKB"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "symbol"
+msgstr "simbolo"
+
+#. /gov admin found symbol, up to 100
+msgid "The currency symbol"
+msgstr "Il simbolo della valuta"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decimals"
+msgstr "decimali"
+
+#. /gov admin found decimals, up to 100
+msgid "Decimal places, from 0 to 4"
+msgstr "Quanti decimali, da 0 a 4"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cycle_hours"
+msgstr "ore_ciclo"
+
+#. /gov admin found cycle_hours, up to 100
+msgid "Hours per cycle. It cannot be changed later"
+msgstr "Ore per ciclo. Poi non si può cambiare"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "currency_name"
+msgstr "valuta"
+
+#. /gov admin found currency_name, up to 100
+msgid "The currency name (default: its code)"
+msgstr "Il nome della valuta (predefinito: il suo codice)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "leader"
+msgstr "leader"
+
+#. /gov admin leader, up to 100 characters
+msgid "Appoint the leader of the country, or nobody"
+msgstr "Nomina il leader del paese, o nessuno"
+
+#. /gov admin leader member, up to 100
+msgid "The new leader, or empty for nobody"
+msgstr "Il nuovo leader, o vuoto per nessuno"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "government"
+msgstr "governo"
+
+#. /gov admin government, up to 100 characters
+msgid "Choose how the leader is chosen: appointed or elected"
+msgstr "Scegli come si sceglie il leader: nominato o eletto"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "gtype"
+msgstr "sistema"
+
+#. /gov admin government gtype, up to 100
+msgid "Appointed or elected"
+msgstr "Nominato o eletto"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "mint"
+msgstr "emetti"
+
+#. /gov admin mint, up to 100 characters
+msgid "Issue money to the treasury, up to a limit per day"
+msgstr "Emetti denaro per la tesoreria, con un limite al giorno"
+
+#. /gov admin mint amount, up to 100
+msgid "How much to issue"
+msgstr "Quanto emettere"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "reason"
+msgstr "motivo"
+
+#. /gov admin mint reason, up to 100
+msgid "Why the money is issued"
+msgstr "Perché si emette il denaro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "capitalize"
+msgstr "capitalizza"
+
+#. /gov admin capitalize, up to 100 characters
+msgid "Add reserves to the bank in the currency of the country (bot owner)"
+msgstr "Aggiungi riserve alla banca nella valuta del paese (proprietario del bot)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "audit"
+msgstr "verifica"
+
+#. /gov admin audit, up to 100 characters
+msgid "Check that the balances match the ledger"
+msgstr "Controlla che i saldi corrispondano al libro mastro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "diagnostics"
+msgstr "diagnostica"
+
+#. /gov admin diagnostics, up to 100 characters
+msgid "Wealth inequality, concentration, and money velocity"
+msgstr "Disuguaglianza, concentrazione e velocità del denaro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "flags"
+msgstr "avvisi"
+
+#. /gov admin flags, up to 100 characters
+msgid "Unreviewed flags for possible abuse"
+msgstr "Avvisi da controllare su possibili abusi"
+
+#: bundles/admin.py core/runtime.py
+msgid "This command can only be used in a server."
+msgstr "Questo comando si può usare solo in un server."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid ""
+"✅ **{name}** is ready with {code} ({symbol}) and a {hours}-hour cycle.\n"
+"The treasury starts with {treasury}. Open the menu to join and to choose a leader."
+msgstr ""
+"✅ **{name}** è pronto, con {code} ({symbol}) e un ciclo di {hours} ore.\n"
+"La tesoreria parte con {treasury}. Apri il menu per entrare e scegliere un leader."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "✅ Leader: {leader}"
+msgstr "✅ Leader: {leader}"
+
+#: bundles/admin.py
+msgid "nobody"
+msgstr "nessuno"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "✅ Government system: **{system}**."
+msgstr "✅ Sistema di governo: **{system}**."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "🏦 Issued {amount} to the treasury. Reason: {reason}"
+msgstr "🏦 Emessi {amount} per la tesoreria. Motivo: {reason}"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "🏦 Bank reserves capitalized by {amount} (issuance recorded in the ledger)."
+msgstr "🏦 Riserve della banca aumentate di {amount} (l’emissione è nel libro mastro)."
+
+#: bundles/admin.py
+msgid "✅ Ledger is balanced."
+msgstr "✅ Il libro mastro è in pari."
+
+#: bundles/admin.py
+msgid "⚠️ Discrepancies:\n"
+msgstr "⚠️ Discrepanze:\n"
+
+#: bundles/admin.py
+#, python-brace-format, python-format
+msgid "🩺 Citizens: {citizens} · Gini: {gini} · Top 10% own {share:.1f}% · money velocity: {velocity} · supply: {supply}"
+msgstr "🩺 Cittadini: {citizens} · Gini: {gini} · Il 10% più ricco ha il {share:.1f}% · velocità del denaro: {velocity} · denaro totale: {supply}"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "`#{id}` cycle {cycle} {kind}: {detail}"
+msgstr "`#{id}` ciclo {cycle} {kind}: {detail}"
+
+#: bundles/admin.py
+msgid "No unreviewed flags."
+msgstr "Nessun avviso da controllare."
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"# {available}\n"
+"-# Available to borrow with `eco bank loan`\n"
+"**Debt** {debt}\n"
+"**Credit limit** {limit}\n"
+"**Bank reserves** {reserves}"
+msgstr ""
+"# {available}\n"
+"-# Disponibile in prestito con `eco banca prestito`\n"
+"**Debito** {debt}\n"
+"**Limite di credito** {limit}\n"
+"**Riserve della banca** {reserves}"
+
+#: bundles/bank.py
+msgid "🏦 Bank"
+msgstr "🏦 Banca"
+
+#: bundles/bank.py
+msgid "Open country"
+msgstr "Apri il paese"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"# {amount}\n"
+"**Payments** {payments}, one per day\n"
+"**First payment** ≈ {first}\n"
+"**Interest** {rate:.2f}% per day, ≈ {total} in total\n"
+"-# After several missed payments, new loans are blocked and part of the revenue pays the debt."
+msgstr ""
+"# {amount}\n"
+"**Pagamenti** {payments}, uno al giorno\n"
+"**Primo pagamento** ≈ {first}\n"
+"**Interessi** {rate:.2f}% al giorno, ≈ {total} in totale\n"
+"-# Dopo vari pagamenti mancati, i nuovi prestiti sono bloccati e parte delle entrate paga il debito."
+
+#: bundles/bank.py
+msgid "🏦 Loan terms"
+msgstr "🏦 Condizioni del prestito"
+
+#: bundles/bank.py
+msgid "Accept the loan"
+msgstr "Accetta il prestito"
+
+#: bundles/bank.py
+msgid "Only the leader can accept"
+msgstr "Solo il leader può accettare"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"**Loan #{id}** · {left} left · {status}\n"
+"{paid} of {total} payments made"
+msgstr ""
+"**Prestito #{id}** · restano {left} · {status}\n"
+"{paid} di {total} pagamenti fatti"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid " · next on day {day}"
+msgstr " · il prossimo il giorno {day}"
+
+#: bundles/bank.py
+msgid "The country has no loans."
+msgstr "Il paese non ha prestiti."
+
+#: bundles/bank.py bundles/guide.py
+msgid "🏦 Loans"
+msgstr "🏦 Prestiti"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "✅ Principal outstanding: {left}"
+msgstr "✅ Resta da pagare: {left}"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "✅ Loan restructured: {installments} new installments at {rate:.2f}% per cycle."
+msgstr "✅ Prestito ristrutturato: {installments} nuove rate al {rate:.2f}% per ciclo."
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "Loan #{id} · {left} left · {status}"
+msgstr "Prestito #{id} · restano {left} · {status}"
+
+#: bundles/base.py core/policy_engine.py
+msgid "No applicable policy."
+msgstr "Non si applica nessuna politica."
+
+#: bundles/base.py
+msgid "This card expired. Open it again with the original command."
+msgstr "Questa scheda è scaduta. Aprila di nuovo con lo stesso comando."
+
+#: bundles/base.py bundles/panels.py
+msgid "Previous"
+msgstr "Precedente"
+
+#: bundles/base.py bundles/panels.py
+msgid "Next"
+msgstr "Successivo"
+
+#: bundles/base.py
+msgid "Close"
+msgstr "Chiudi"
+
+#: bundles/base.py
+msgid "Open menu"
+msgstr "Apri il menu"
+
+#: bundles/base.py bundles/menu.py
+msgid "Set up the economy"
+msgstr "Configura l’economia"
+
+#: bundles/base.py
+msgid "Join the economy"
+msgstr "Entra nell’economia"
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Qualcosa è andato storto. L’errore è stato registrato."
+
+#: bundles/base.py
+#, python-brace-format
+msgid "Invalid JSON: {error}"
+msgstr "JSON non valido: {error}"
+
+#: bundles/base.py
+msgid "Personal inventory (#0)"
+msgstr "Inventario personale (#0)"
+
+#: bundles/base.py
+#, python-brace-format
+msgid "{member} has not joined the economy yet."
+msgstr "{member} non è ancora nell’economia."
+
+#: bundles/base.py bundles/panels.py
+msgid "you"
+msgstr "te"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🎉 **{name}** is ready."
+msgstr "🎉 **{name}** è pronta."
+
+#: bundles/business.py bundles/panels.py
+msgid "Open company"
+msgstr "Apri l’azienda"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Deposited {amount} into “{company}”."
+msgstr "✅ Depositati {amount} in «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Withdrew {amount} from “{company}”."
+msgstr "✅ Prelevati {amount} da «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Transferred {amount} from the treasury to “{company}”."
+msgstr "✅ Trasferiti {amount} dalla tesoreria a «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "💸 Distributed {amount} among {count} shareholders."
+msgstr "💸 Distribuiti {amount} tra gli azionisti ({count})."
+
+#: bundles/business.py
+msgid "No shareholders (public company)."
+msgstr "Nessun azionista (azienda pubblica)."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Transferred {quantity} shares of “{company}” to {member}."
+msgstr "✅ Trasferite {quantity} quote di «{company}» a {member}."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🤝 {member} is now a partner in “{company}”."
+msgstr "🤝 {member} ora è socio di «{company}»."
+
+#: bundles/business.py
+msgid "⚙️ Recipes"
+msgstr "⚙️ Ricette"
+
+#: bundles/business.py
+msgid "Open companies"
+msgstr "Apri le aziende"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "📢 **{title}** is open: {wage} per day for {shifts} × {hours} h. Wages are paid when the day ends."
+msgstr "📢 **{title}** è aperto: {wage} al giorno per {shifts} × {hours} h. Gli stipendi si pagano a fine giornata."
+
+#: bundles/business.py
+msgid "See open jobs"
+msgstr "Vedi i lavori"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🤝 You got the job: **{title}**. Work your shifts every day to get paid."
+msgstr "🤝 Il lavoro è tuo: **{title}**. Fai i tuoi turni ogni giorno per essere pagato."
+
+#: bundles/business.py
+msgid "Start working"
+msgstr "Inizia a lavorare"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "{title} at {company} · {wage} per day"
+msgstr "{title} presso {company} · {wage} al giorno"
+
+#: bundles/business.py bundles/panels.py
+msgid "See my jobs"
+msgstr "Vedi i miei lavori"
+
+#: bundles/business.py
+msgid "You do not have a job yet. Find one with `company job list`."
+msgstr "Non hai ancora un lavoro. Trovane uno con `azienda lavoro elenco`."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "-# This shift ends <t:{end}:R>. You are paid when the day ends."
+msgstr "-# Questo turno finisce <t:{end}:R>. Vieni pagato a fine giornata."
+
+#: bundles/business.py
+msgid "Invalid ID."
+msgstr "ID non valido."
+
+#: bundles/business.py
+msgid "✅ You have quit the job."
+msgstr "✅ Hai lasciato il lavoro."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "👋 Welcome to **{country}**! Open the menu to find a job or start a company."
+msgstr "👋 Ti diamo il benvenuto in **{country}**! Apri il menu per trovare un lavoro o creare un’azienda."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid ""
+"# {balance}\n"
+"-# Your balance in {country}"
+msgstr ""
+"# {balance}\n"
+"-# Il tuo saldo in {country}"
+
+#: bundles/citizen.py bundles/menu.py
+msgid "You cannot send money to yourself."
+msgstr "Non puoi inviare denaro a te stesso."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "✅ Sent {amount} to {member}."
+msgstr "✅ Inviati {amount} a {member}."
+
+#: bundles/citizen.py
+msgid "No closed cycles with statistics are available yet."
+msgstr "Non ci sono ancora cicli conclusi con statistiche."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid ""
+"**GDP** {gdp} ({growth:+.2f}%) · productivity {productivity}/employee · {diversity} goods\n"
+"**Prices** index {index:.2f} · inflation {inflation:+.2f}% · purchasing power {power:.1f}\n"
+"**Employment** {employed}/{population} · unemployment {unemployment:.1f}%\n"
+"**Trade** domestic {domestic} · exports {exports} · imports {imports}\n"
+"**Finances** treasury {treasury} · debt {debt} · tax revenue {taxes} · money supply {supply}"
+msgstr ""
+"**PIL** {gdp} ({growth:+.2f}%) · produttività {productivity}/dipendente · {diversity} beni\n"
+"**Prezzi** indice {index:.2f} · inflazione {inflation:+.2f}% · potere d’acquisto {power:.1f}\n"
+"**Occupazione** {employed}/{population} · disoccupazione {unemployment:.1f}%\n"
+"**Commercio** interno {domestic} · esportazioni {exports} · importazioni {imports}\n"
+"**Finanze** tesoreria {treasury} · debito {debt} · entrate fiscali {taxes} · denaro totale {supply}"
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "📊 Day {day}"
+msgstr "📊 Giorno {day}"
+
+#: bundles/citizen.py
+msgid "There is no data yet."
+msgstr "Non ci sono ancora dati."
+
+#: bundles/government.py
+msgid "Open votes"
+msgstr "Apri le votazioni"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "📜 Decree `{key}` = **{value}**. It takes effect immediately, including for existing contracts."
+msgstr "📜 Decreto `{key}` = **{value}**. Vale da subito, anche per i contratti esistenti."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ `{key}` reset to its default."
+msgstr "✅ `{key}` è tornato al valore predefinito."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "Cycle {cycle}: `{key}` {old} → {new} ({via}, <@{author}>)"
+msgstr "Ciclo {cycle}: `{key}` {old} → {new} ({via}, <@{author}>)"
+
+#: bundles/government.py
+msgid "No changes recorded."
+msgstr "Nessuna modifica registrata."
+
+#: bundles/government.py
+msgid "🗳️ The election is open. Run for leader or vote with the button below."
+msgstr "🗳️ L’elezione è aperta. Candidati o vota con il pulsante qui sotto."
+
+#: bundles/government.py
+msgid "✅ Your candidacy has been registered."
+msgstr "✅ La tua candidatura è registrata."
+
+#: bundles/government.py
+msgid "✅ Your vote has been recorded."
+msgstr "✅ Il tuo voto è registrato."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "**{title}** (#{id}) · {status}, until day {day}"
+msgstr "**{title}** (#{id}) · {status}, fino al giorno {day}"
+
+#: bundles/government.py
+msgid "There are no referendums."
+msgstr "Non ci sono referendum."
+
+#: bundles/government.py
+msgid "🗳️ Referendums"
+msgstr "🗳️ Referendum"
+
+#: bundles/government.py
+msgid "🗳️ The referendum is open."
+msgstr "🗳️ Il referendum è aperto."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Sector `{sector}` unlocked (−{points} pts). Authorize companies with `gov sectors license`."
+msgstr "✅ Settore `{sector}` sbloccato (−{points} pt). Autorizza le aziende con `governo settori licenza`."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "`{key}` {name}: {cost} + {points} pts, {cycles} cycles, bonus production {production}, freight −{freight}, trade {trade}"
+msgstr "`{key}` {name}: {cost} + {points} pt, {cycles} cicli, produzione extra {production}, trasporto −{freight}, commercio {trade}"
+
+#: bundles/government.py core/rules.py
+msgid "yes"
+msgstr "sì"
+
+#: bundles/government.py core/rules.py
+msgid "no"
+msgstr "no"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "🏗️ Project `{key}` started; it will finish in {cycles} cycles."
+msgstr "🏗️ Progetto `{key}` avviato; finirà tra {cycles} cicli."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ License for `{sector}` granted to company #{company}."
+msgstr "✅ Licenza di `{sector}` concessa all’azienda #{company}."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "{mark} **{name}** (#{id}) · {scope}, priority {priority}, version {version}"
+msgstr "{mark} **{name}** (#{id}) · {scope}, priorità {priority}, versione {version}"
+
+#: bundles/government.py
+msgid "There are no policies. Create one with `gov policies wizard`."
+msgstr "Non ci sono politiche. Creane una con `governo politiche assistente`."
+
+#: bundles/government.py
+msgid "📑 Policies"
+msgstr "📑 Politiche"
+
+#: bundles/government.py
+msgid ""
+"\n"
+"Effects: tax, tariff, subsidy, prohibit, limit, exempt. Templates: "
+msgstr ""
+"\n"
+"Effetti: tax, tariff, subsidy, prohibit, limit, exempt. Modelli: "
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` created from template `{template}`: {description}"
+msgstr "✅ Politica `#{id}` creata dal modello `{template}`: {description}"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` created and enabled."
+msgstr "✅ Politica `#{id}` creata e attivata."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` updated to version {version}."
+msgstr "✅ Politica `#{id}` aggiornata alla versione {version}."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` {state}."
+msgstr "✅ Politica `#{id}` {state}."
+
+#: bundles/government.py
+msgid "enabled"
+msgstr "attivata"
+
+#: bundles/government.py
+msgid "disabled"
+msgstr "disattivata"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Restored version {old} of policy `#{id}` as new version {version}."
+msgstr "✅ Recuperata la versione {old} della politica `#{id}` come nuova versione {version}."
+
+#: bundles/government.py
+msgid "Policy not found."
+msgstr "Politica non trovata."
+
+#: bundles/government.py
+#, python-brace-format
+msgid ""
+"🧪 Simulation of “{name}”:\n"
+"{result}"
+msgstr ""
+"🧪 Simulazione di «{name}»:\n"
+"{result}"
+
+#: bundles/guide.py
+msgid "📖 Getting started"
+msgstr "📖 Primi passi"
+
+#: bundles/guide.py
+msgid ""
+"Open the menu with `eco menu`. Everything can be done with its buttons, and **What to do next** always suggests a good step.\n"
+"\n"
+"Every server is a country with its own money. You start with nothing: get a job, or start a company.\n"
+"\n"
+"Money and limits are counted by **day**. The menu shows when the day ends.\n"
+"\n"
+"-# `eco menu` · `eco join` · `eco balance` · `eco pay` · `eco history`"
+msgstr ""
+"Apri il menu con `eco menu`. Si può fare tutto con i suoi pulsanti, e **Cosa fare adesso** propone sempre un buon passo.\n"
+"\n"
+"Ogni server è un paese con il suo denaro. Parti da zero: trova un lavoro o crea un’azienda.\n"
+"\n"
+"Il denaro e i limiti si contano per **giorno**. Il menu dice quando finisce.\n"
+"\n"
+"-# `eco menu` · `eco entra` · `eco saldo` · `eco paga` · `eco cronologia`"
+
+#: bundles/guide.py
+msgid "🛠️ Jobs"
+msgstr "🛠️ Lavori"
+
+#: bundles/guide.py
+msgid ""
+"Go to **Jobs**, press **Find a job** and apply. Then press **Work a shift**.\n"
+"\n"
+"A shift takes some time, so wait until it ends to start another one. You are paid when the day ends, but only if you finished every shift.\n"
+"\n"
+"-# `company job list` · `company job take` · `company job work` · `company job quit`"
+msgstr ""
+"Vai su **Lavori**, premi **Trova un lavoro** e candidati. Poi premi **Fai un turno**.\n"
+"\n"
+"Un turno richiede tempo, quindi aspetta che finisca per iniziarne un altro. Vieni pagato a fine giornata, ma solo se hai fatto tutti i turni.\n"
+"\n"
+"-# `azienda lavoro elenco` · `azienda lavoro accetta` · `azienda lavoro lavora` · `azienda lavoro lascia`"
+
+#: bundles/guide.py bundles/panels.py
+msgid "🏭 Companies"
+msgstr "🏭 Aziende"
+
+#: bundles/guide.py
+msgid ""
+"Go to **Companies** and press **Start a company**. Choose what it produces and who owns it.\n"
+"\n"
+"• **Produce** makes goods. Some need supplies, which you can buy in the market for the company.\n"
+"• **Hire** posts a job. Every worker raises how much you can produce.\n"
+"• **Add money** pays for supplies and wages. Wages are paid automatically when the day ends.\n"
+"\n"
+"-# `company create` · `company recipes` · `company produce` · `company dividend` · `company shares list`"
+msgstr ""
+"Vai su **Aziende** e premi **Crea un’azienda**. Scegli cosa produce e di chi è.\n"
+"\n"
+"• **Produci** fabbrica beni. Alcuni richiedono materiali, che puoi comprare al mercato per l’azienda.\n"
+"• **Assumi** pubblica un lavoro. Ogni lavoratore aumenta quanto puoi produrre.\n"
+"• **Aggiungi denaro** paga i materiali e gli stipendi. Gli stipendi si pagano da soli a fine giornata.\n"
+"\n"
+"-# `azienda crea` · `azienda ricette` · `azienda produci` · `azienda dividendo` · `azienda quote elenco`"
+
+#: bundles/guide.py bundles/panels.py
+msgid "🛒 Market"
+msgstr "🛒 Mercato"
+
+#: bundles/guide.py
+msgid ""
+"Press **Buy** next to an offer, or **Sell goods** to offer yours. Goods that you sell are set aside until somebody buys them. Press **Take back** to cancel.\n"
+"\n"
+"**Other countries** has goods from other servers. The leader has to add money with `eco trade deposit` before the country can be paid for its exports.\n"
+"\n"
+"-# `eco market offers` · `eco market sell` · `eco market stock` · `eco trade offers` · `eco rate show`"
+msgstr ""
+"Premi **Compra** accanto a un’offerta, o **Vendi beni** per offrire i tuoi. I beni che vendi restano riservati finché qualcuno non li compra. Premi **Ritira** per annullare.\n"
+"\n"
+"**Altri paesi** ha i beni di altri server. Il leader deve aggiungere denaro con `eco commercio deposita` prima che il paese possa incassare le sue esportazioni.\n"
+"\n"
+"-# `eco mercato offerte` · `eco mercato vendi` · `eco mercato scorte` · `eco commercio offerte` · `eco cambio mostra`"
+
+#: bundles/guide.py
+msgid "🏛️ Country"
+msgstr "🏛️ Paese"
+
+#: bundles/guide.py
+#, python-brace-format
+msgid ""
+"The leader manages the treasury, the rules and the public companies. Go to **Country** to see them, and to vote.\n"
+"\n"
+"**For the first leader:** the treasury of a new country has **{starting_funds}**. Start a *public* company, open it, choose **Fund from the treasury** in its menu, and hire people. That is how money reaches the citizens.\n"
+"\n"
+"Taxes and other policies are created with `gov policies wizard`.\n"
+"\n"
+"-# `eco info` · `gov decrees list` · `gov elections status` · `gov proposals list` · `gov sectors list` · `gov projects list`"
+msgstr ""
+"Il leader gestisce la tesoreria, le regole e le aziende pubbliche. Vai su **Paese** per vederle e per votare.\n"
+"\n"
+"**Per il primo leader:** la tesoreria di un nuovo paese ha **{starting_funds}**. Crea un’azienda *pubblica*, aprila, scegli **Finanzia con la tesoreria** nel suo menu e assumi persone. È così che il denaro arriva ai cittadini.\n"
+"\n"
+"Le tasse e le altre politiche si creano con `governo politiche assistente`.\n"
+"\n"
+"-# `eco info` · `governo decreti elenco` · `governo elezioni stato` · `governo proposte elenco` · `governo settori elenco` · `governo progetti elenco`"
+
+#: bundles/guide.py
+msgid ""
+"Loans are for the country, not for citizens or companies. `eco bank status` shows how much it can borrow, which depends on its recent tax revenue and on the reserves of the bank.\n"
+"\n"
+"Use `eco bank loan` to see the terms before accepting. The treasury makes the payments, and missed payments block new loans.\n"
+"\n"
+"-# `eco bank status` · `eco bank loan` · `eco bank loans` · `eco bank repay`"
+msgstr ""
+"I prestiti sono per il paese, non per i cittadini o le aziende. `eco banca stato` mostra quanto può chiedere, che dipende dalle entrate fiscali recenti e dalle riserve della banca.\n"
+"\n"
+"Usa `eco banca prestito` per vedere le condizioni prima di accettare. La tesoreria fa i pagamenti, e quelli mancati bloccano i nuovi prestiti.\n"
+"\n"
+"-# `eco banca stato` · `eco banca prestito` · `eco banca prestiti` · `eco banca rimborsa`"
+
+#: bundles/guide.py
+msgid "⌨️ Commands"
+msgstr "⌨️ Comandi"
+
+#: bundles/guide.py
+msgid ""
+"The buttons of the menu do almost everything, but there is a command for everything too. `eco` is for your money and the market, `company` for companies and jobs, and `gov` for the government:\n"
+"\n"
+"**For you**\n"
+"• `company job`: find a job and work.\n"
+"• `company`: your companies, with their money and production.\n"
+"• `company shares`: who owns every company.\n"
+"• `eco market`: buy and sell in the country.\n"
+"• `eco trade`: goods from other countries.\n"
+"\n"
+"**For the country**\n"
+"• `gov elections` and `gov proposals`: vote.\n"
+"• `gov decrees` and `gov policies`: rules and taxes.\n"
+"• `gov sectors` and `gov projects`: development.\n"
+"• `eco bank`: loans.\n"
+"• `eco rate`: the value of the currency.\n"
+"\n"
+"**For administrators**\n"
+"• `gov admin`: found the country, choose its leader and issue money."
+msgstr ""
+"I pulsanti del menu fanno quasi tutto, ma c’è anche un comando per ogni cosa. `eco` è per il tuo denaro e il mercato, `azienda` per le aziende e i lavori, e `governo` per il governo:\n"
+"\n"
+"**Per te**\n"
+"• `azienda lavoro`: trova un lavoro e lavora.\n"
+"• `azienda`: le tue aziende, con il loro denaro e la loro produzione.\n"
+"• `azienda quote`: di chi è ogni azienda.\n"
+"• `eco mercato`: compra e vendi nel paese.\n"
+"• `eco commercio`: beni di altri paesi.\n"
+"\n"
+"**Per il paese**\n"
+"• `governo elezioni` e `governo proposte`: vota.\n"
+"• `governo decreti` e `governo politiche`: regole e tasse.\n"
+"• `governo settori` e `governo progetti`: sviluppo.\n"
+"• `eco banca`: prestiti.\n"
+"• `eco cambio`: il valore della valuta.\n"
+"\n"
+"**Per gli amministratori**\n"
+"• `governo admin`: fonda il paese, scegli il suo leader ed emetti denaro."
+
+#: bundles/guide.py
+#, python-brace-format
+msgid " A day lasts {hours} hours."
+msgstr " Un giorno dura {hours} ore."
+
+#: bundles/guide.py
+#, python-brace-format
+msgid ""
+"\n"
+"\n"
+"**Limits here:** {shifts} shifts and {hours} hours per day, and {shift_hours} hours per shift.{day}"
+msgstr ""
+"\n"
+"\n"
+"**Limiti qui:** {shifts} turni e {hours} ore al giorno, e {shift_hours} ore per turno.{day}"
+
+#: bundles/guide.py
+#, python-brace-format
+msgid "Chapter {page} of {total} · `eco guide`"
+msgstr "Capitolo {page} di {total} · `eco guida`"
+
+#: bundles/guide.py
+msgid "Jump to a chapter"
+msgstr "Vai a un capitolo"
+
+#: bundles/guide.py
+msgid "Open your own guide with `/eco guide`."
+msgstr "Apri la tua guida con `/eco guida`."
+
+#: bundles/guide.py
+msgid "Guide closed. Reopen it any time with `/eco guide`."
+msgstr "Guida chiusa. Riaprila quando vuoi con `/eco guida`."
+
+#: bundles/market.py
+msgid "Open market"
+msgstr "Apri il mercato"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "**{name}** · usual price {price:g}"
+msgstr "**{name}** · prezzo abituale {price:g}"
+
+#: bundles/market.py
+msgid "🛒 Goods"
+msgstr "🛒 Beni"
+
+#: bundles/market.py
+msgid "🏷️ Prices"
+msgstr "🏷️ Prezzi"
+
+#: bundles/market.py
+msgid "You have no goods."
+msgstr "Non hai beni."
+
+#: bundles/market.py
+msgid "📦 Your goods"
+msgstr "📦 I tuoi beni"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🏷️ {quantity:,} units are for sale by {seller}{export}. They are set aside until they sell."
+msgstr "🏷️ {quantity:,} unità sono in vendita da {seller}{export}. Restano riservate finché non si vendono."
+
+#: bundles/market.py
+msgid ", also in other countries"
+msgstr ", anche in altri paesi"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🛒 Bought {quantity}× {good} for {amount}.{taxes}"
+msgstr "🛒 Comprati {quantity}× {good} per {amount}.{taxes}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Offer cancelled. You got {quantity:,} units back."
+msgstr "✅ Offerta annullata. Hai recuperato {quantity:,} unità."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🚢 Imported {quantity}× {good}; paid {amount} plus duties and logistics.{taxes}"
+msgstr "🚢 Importati {quantity}× {good}; pagati {amount} più dazi e trasporto.{taxes}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "{good} · {quantity:,} at {price} (#{id})"
+msgstr "{good} · {quantity:,} a {price} (#{id})"
+
+#: bundles/market.py
+msgid "There are no other currencies."
+msgstr "Non ci sono altre valute."
+
+#: bundles/market.py
+msgid "Invalid value."
+msgstr "Valore non valido."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Reference value for {code}: {value}"
+msgstr "✅ Valore di riferimento di {code}: {value}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Added {amount} to the clearing house (required to pay for exports)."
+msgstr "✅ Aggiunti {amount} alla camera di compensazione (serve per pagare le esportazioni)."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "📜 Current embargoes: {countries}"
+msgstr "📜 Embarghi attuali: {countries}"
+
+#: bundles/market.py core/rules.py
+msgid "none"
+msgstr "nessuno"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Add money"
+msgstr "Aggiungi denaro"
+
+#: bundles/menu.py
+msgid "It leaves your balance"
+msgstr "Esce dal tuo saldo"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Withdraw money"
+msgstr "Preleva denaro"
+
+#: bundles/menu.py
+msgid "It leaves the company"
+msgstr "Esce dall’azienda"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Pay dividends"
+msgstr "Paga dividendi"
+
+#: bundles/menu.py
+msgid "Shared according to the shares"
+msgstr "Divisi in base alle quote"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Fund from the treasury"
+msgstr "Finanzia con la tesoreria"
+
+#: bundles/menu.py
+msgid "It leaves the treasury"
+msgstr "Esce dalla tesoreria"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{name} must be a whole number."
+msgstr "{name}: serve un numero intero."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "👋 Welcome to {country}!"
+msgstr "👋 Ti diamo il benvenuto in {country}!"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🤝 You got the job: **{title}**. Start now!"
+msgstr "🤝 Il lavoro è tuo: **{title}**. Inizia subito!"
+
+#: bundles/menu.py
+msgid "✅ You left the job."
+msgstr "✅ Hai lasciato il lavoro."
+
+#: bundles/menu.py
+msgid "That offer does not exist anymore."
+msgstr "Quell’offerta non esiste più."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "✅ You got {quantity:,} units back."
+msgstr "✅ Hai recuperato {quantity:,} unità."
+
+#: bundles/menu.py
+msgid "🙋 You are now a candidate."
+msgstr "🙋 Ora sei un candidato."
+
+#: bundles/menu.py
+msgid "🗳️ Your vote was counted."
+msgstr "🗳️ Il tuo voto è stato contato."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "✅ The treasury received a loan of {amount}."
+msgstr "✅ La tesoreria ha ricevuto un prestito di {amount}."
+
+#: bundles/menu.py
+msgid "Country name"
+msgstr "Nome del paese"
+
+#: bundles/menu.py
+msgid "Currency code"
+msgstr "Codice della valuta"
+
+#: bundles/menu.py
+msgid "2 to 5 letters"
+msgstr "Da 2 a 5 lettere"
+
+#: bundles/menu.py
+msgid "Currency symbol"
+msgstr "Simbolo della valuta"
+
+#: bundles/menu.py
+msgid "How long is a day?"
+msgstr "Quanto dura un giorno?"
+
+#: bundles/menu.py
+msgid "24 hours"
+msgstr "24 ore"
+
+#: bundles/menu.py
+msgid "12 hours"
+msgstr "12 ore"
+
+#: bundles/menu.py
+msgid "6 hours"
+msgstr "6 ore"
+
+#: bundles/menu.py
+msgid "1 hour"
+msgstr "1 ora"
+
+#: bundles/menu.py
+msgid "Wages and taxes are paid once a day. This cannot be changed later."
+msgstr "Stipendi e tasse si pagano una volta al giorno. Poi non si può cambiare."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🎉 **{country}** is ready, and you are its first citizen. Everybody can join with `eco menu`."
+msgstr "🎉 **{country}** è pronto, e tu sei il suo primo cittadino. Tutti possono entrare con `eco menu`."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Choose a leader"
+msgstr "Scegli un leader"
+
+#: bundles/menu.py
+msgid "Leader"
+msgstr "Leader"
+
+#: bundles/menu.py
+msgid "They must have joined the economy. You can choose yourself."
+msgstr "Deve essere già nell’economia. Puoi scegliere te stesso."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "👑 {member} is now the leader."
+msgstr "👑 {member} ora è il leader."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Send money"
+msgstr "Invia denaro"
+
+#: bundles/menu.py
+msgid "Who gets it?"
+msgstr "Chi lo riceve?"
+
+#: bundles/menu.py
+msgid "Amount"
+msgstr "Importo"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "You have {balance}"
+msgstr "Hai {balance}"
+
+#: bundles/menu.py
+msgid "Message"
+msgstr "Messaggio"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You sent {amount} to {member}."
+msgstr "💸 Hai inviato {amount} a {member}."
+
+#: bundles/menu.py
+msgid "Who is buying?"
+msgstr "Chi compra?"
+
+#: bundles/menu.py
+msgid "Me"
+msgstr "Io"
+
+#: bundles/menu.py
+msgid "Your own money"
+msgstr "Il tuo denaro"
+
+#: bundles/menu.py
+msgid "Company"
+msgstr "Azienda"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Buy {good}"
+msgstr "Compra {good}"
+
+#: bundles/menu.py
+msgid "How many?"
+msgstr "Quanti?"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{quantity:,} left at {price} each, before taxes"
+msgstr "Ne restano {quantity:,} a {price} l’uno, tasse escluse"
+
+#: bundles/menu.py
+msgid "The quantity"
+msgstr "La quantità"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🛒 You bought {quantity:,} × **{good}** for {amount}.{taxes}"
+msgstr "🛒 Hai comprato {quantity:,} × **{good}** per {amount}.{taxes}"
+
+#: bundles/menu.py
+msgid "Import goods"
+msgstr "Importa beni"
+
+#: bundles/menu.py
+msgid "Transport and tariffs are added to the price"
+msgstr "Trasporto e dazi si aggiungono al prezzo"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🚢 You imported {quantity:,} × **{good}** for {amount}, plus transport and tariffs.{taxes}"
+msgstr "🚢 Hai importato {quantity:,} × **{good}** per {amount}, più trasporto e dazi.{taxes}"
+
+#: bundles/menu.py
+msgid "You"
+msgstr "Tu"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{quantity:,} in stock · usual price {price}"
+msgstr "{quantity:,} disponibili · prezzo abituale {price}"
+
+#: bundles/menu.py
+msgid "You have nothing to sell. Produce goods with a company, or buy them first."
+msgstr "Non hai niente da vendere. Produci beni con un’azienda, o prima comprali."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Sell goods"
+msgstr "Vendi beni"
+
+#: bundles/menu.py
+msgid "What do you sell?"
+msgstr "Cosa vendi?"
+
+#: bundles/menu.py
+msgid "Price of each one"
+msgstr "Prezzo di ognuno"
+
+#: bundles/menu.py
+msgid "The goods are set aside until they sell or you take them back"
+msgstr "I beni restano riservati finché non si vendono o non li ritiri"
+
+#: bundles/menu.py
+msgid "Sell to other countries too"
+msgstr "Vendi anche ad altri paesi"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🏷️ {quantity:,} × **{good}** for sale at {price} each."
+msgstr "🏷️ {quantity:,} × **{good}** in vendita a {price} l’uno."
+
+#: bundles/menu.py core/i18n.py
+msgid "Private"
+msgstr "Privata"
+
+#: bundles/menu.py
+msgid "You own it and can sell shares"
+msgstr "È tua e puoi venderne quote"
+
+#: bundles/menu.py core/i18n.py
+msgid "Cooperative"
+msgstr "Cooperativa"
+
+#: bundles/menu.py
+msgid "Partners own it together"
+msgstr "È di tutti i soci"
+
+#: bundles/menu.py core/i18n.py
+msgid "Public"
+msgstr "Pubblica"
+
+#: bundles/menu.py
+msgid "The country owns it, and the treasury can fund it"
+msgstr "È del paese, e la tesoreria può finanziarla"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Start a company"
+msgstr "Crea un’azienda"
+
+#: bundles/menu.py
+msgid "Name"
+msgstr "Nome"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Starting a company costs {fee}"
+msgstr "Creare un’azienda costa {fee}"
+
+#: bundles/menu.py
+msgid "What does it produce?"
+msgstr "Cosa produce?"
+
+#: bundles/menu.py
+msgid "Who owns it?"
+msgstr "Di chi è?"
+
+#: bundles/menu.py
+msgid "🎉 Your company is ready. Press **Produce** to make your first goods."
+msgstr "🎉 La tua azienda è pronta. Premi **Produci** per fabbricare i tuoi primi beni."
+
+#: bundles/menu.py
+msgid "This sector has nothing to produce."
+msgstr "Questo settore non ha niente da produrre."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Makes {goods}"
+msgstr "Fabbrica {goods}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Not enough supplies: {recipe}"
+msgstr "Mancano materiali: {recipe}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Produce at {company}"
+msgstr "Produci in {company}"
+
+#: bundles/menu.py
+msgid "What do you want to make?"
+msgstr "Cosa vuoi fabbricare?"
+
+#: bundles/menu.py
+msgid "How many batches?"
+msgstr "Quanti lotti?"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "You can make {count} more today"
+msgstr "Oggi puoi farne altri {count}"
+
+#: bundles/menu.py
+msgid "The number of batches"
+msgstr "Il numero di lotti"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Hire for {company}"
+msgstr "Assumi per {company}"
+
+#: bundles/menu.py
+msgid "Job title"
+msgstr "Nome del lavoro"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "The minimum is {minimum} per hour"
+msgstr "Il minimo è {minimum} all’ora"
+
+#: bundles/menu.py
+msgid "Paid by the company when the day ends"
+msgstr "Lo paga l’azienda a fine giornata"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Up to {limit}"
+msgstr "Fino a {limit}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Up to {limit}, and {day} per day"
+msgstr "Fino a {limit}, e {day} al giorno"
+
+#: bundles/menu.py
+msgid "How many people?"
+msgstr "Quante persone?"
+
+#: bundles/menu.py
+msgid "The shifts"
+msgstr "I turni"
+
+#: bundles/menu.py
+msgid "The hours"
+msgstr "Le ore"
+
+#: bundles/menu.py
+msgid "The number of people"
+msgstr "Il numero di persone"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "📢 **{title}** is now in the open jobs."
+msgstr "📢 **{title}** è ora tra i lavori aperti."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{description}, which has {amount}"
+msgstr "{description}, che ha {amount}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{description}. The company has {amount}"
+msgstr "{description}. L’azienda ha {amount}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💰 You added {amount}."
+msgstr "💰 Hai aggiunto {amount}."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💰 You withdrew {amount}."
+msgstr "💰 Hai prelevato {amount}."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You paid {amount} in dividends to one owner."
+msgstr "💸 Hai pagato {amount} di dividendi a un proprietario."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You paid {amount} in dividends to {count} owners."
+msgstr "💸 Hai pagato {amount} di dividendi a {count} proprietari."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🏛️ The treasury gave {amount}."
+msgstr "🏛️ La tesoreria ha dato {amount}."
+
+#: bundles/menu.py
+msgid "Yes"
+msgstr "Sì"
+
+#: bundles/menu.py
+msgid "No"
+msgstr "No"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Change a rule"
+msgstr "Cambia una regola"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid ""
+"{rule}\n"
+"Now: **{value}**"
+msgstr ""
+"{rule}\n"
+"Ora: **{value}**"
+
+#: bundles/menu.py
+msgid "New value"
+msgstr "Nuovo valore"
+
+#: bundles/menu.py
+msgid "Who decides?"
+msgstr "Chi decide?"
+
+#: bundles/menu.py
+msgid "I do"
+msgstr "Io"
+
+#: bundles/menu.py
+msgid "It changes right away"
+msgstr "Cambia subito"
+
+#: bundles/menu.py
+msgid "The citizens"
+msgstr "I cittadini"
+
+#: bundles/menu.py
+msgid "Start a referendum"
+msgstr "Avvia un referendum"
+
+#: bundles/menu.py
+msgid "🗳️ The referendum started."
+msgstr "🗳️ Il referendum è iniziato."
+
+#: bundles/panels.py
+msgid "Home"
+msgstr "Inizio"
+
+#: bundles/panels.py
+msgid "Jobs"
+msgstr "Lavori"
+
+#: bundles/panels.py
+msgid "Companies"
+msgstr "Aziende"
+
+#: bundles/panels.py
+msgid "Country"
+msgstr "Paese"
+
+#: bundles/panels.py
+msgid "👷 Work and wages"
+msgstr "👷 Lavoro e stipendi"
+
+#: bundles/panels.py
+msgid "⚙️ Production"
+msgstr "⚙️ Produzione"
+
+#: bundles/panels.py
+msgid "🚢 Trade with other servers"
+msgstr "🚢 Commercio con altri server"
+
+#: bundles/panels.py
+msgid "👋 Citizenship"
+msgstr "👋 Cittadinanza"
+
+#: bundles/panels.py
+msgid "🗳️ Elections and referendums"
+msgstr "🗳️ Elezioni e referendum"
+
+#: bundles/panels.py
+msgid "🏦 Debt"
+msgstr "🏦 Debito"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## {country}\n"
+"# {balance}\n"
+"-# Your balance · Day {day} ends {end}"
+msgstr ""
+"## {country}\n"
+"# {balance}\n"
+"-# Il tuo saldo · Il giorno {day} finisce {end}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**What to do next**\n"
+"{step}"
+msgstr ""
+"**Cosa fare adesso**\n"
+"{step}"
+
+#: bundles/panels.py
+msgid "Transactions"
+msgstr "Transazioni"
+
+#: bundles/panels.py
+msgid "How it works"
+msgstr "Come funziona"
+
+#: bundles/panels.py
+msgid "Your country has no leader. Choose who manages the treasury, the rules and the public companies."
+msgstr "Il tuo paese non ha un leader. Scegli chi gestisce la tesoreria, le regole e le aziende pubbliche."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "You are working. Your shift ends {end}."
+msgstr "Stai lavorando. Il tuo turno finisce {end}."
+
+#: bundles/panels.py
+msgid "You have a shift to work today."
+msgstr "Oggi hai un turno da fare."
+
+#: bundles/panels.py
+msgid "Work a shift"
+msgstr "Fai un turno"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "**{company}** can still produce goods today."
+msgstr "**{company}** può ancora produrre beni oggi."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "You finished your shifts. You get paid {end}."
+msgstr "Hai finito i tuoi turni. Vieni pagato {end}."
+
+#: bundles/panels.py
+msgid "Visit the market"
+msgstr "Vai al mercato"
+
+#: bundles/panels.py
+msgid "Get a job to earn your first money."
+msgstr "Trova un lavoro per guadagnare il tuo primo denaro."
+
+#: bundles/panels.py
+msgid "Find a job"
+msgstr "Trova un lavoro"
+
+#: bundles/panels.py
+msgid "Your companies are done for today. See what is for sale."
+msgstr "Le tue aziende hanno finito per oggi. Guarda cosa è in vendita."
+
+#: bundles/panels.py
+msgid "Nobody is hiring yet. Start a company, produce goods and sell them."
+msgstr "Nessuno assume ancora. Crea un’azienda, produci beni e vendili."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Import of {goods}"
+msgstr "Importazione di {goods}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Export of {goods}"
+msgstr "Esportazione di {goods}"
+
+#: bundles/panels.py
+msgid "## 📜 Transactions"
+msgstr "## 📜 Transazioni"
+
+#: bundles/panels.py
+msgid "You have no transactions yet."
+msgstr "Non hai ancora transazioni."
+
+#: bundles/panels.py
+msgid "You do not have a job yet."
+msgstr "Non hai ancora un lavoro."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "⏳ You are working. Your shift ends {end}."
+msgstr "⏳ Stai lavorando. Il tuo turno finisce {end}."
+
+#: bundles/panels.py
+msgid "You have a shift to work."
+msgstr "Hai un turno da fare."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "✅ You are done for today. You get paid {end}."
+msgstr "✅ Hai finito per oggi. Vieni pagato {end}."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🛠️ Your jobs\n"
+"{status}"
+msgstr ""
+"## 🛠️ I tuoi lavori\n"
+"{status}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{company}** · {wage} per day\n"
+"{bar} {done} of {required} shifts · {hours} h each"
+msgstr ""
+"**{company}** · {wage} al giorno\n"
+"{bar} {done} di {required} turni · {hours} h ciascuno"
+
+#: bundles/panels.py
+msgid "-# You are only paid if you finish every shift of the day."
+msgstr "-# Vieni pagato solo se fai tutti i turni del giorno."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Leave {company}"
+msgstr "Lascia {company}"
+
+#: bundles/panels.py
+msgid "Leave a job"
+msgstr "Lascia un lavoro"
+
+#: bundles/panels.py domain/companies.py
+msgid "You do not have that job."
+msgstr "Non hai quel lavoro."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## Leave {company}?\n"
+"You will not be paid for today, even if you worked."
+msgstr ""
+"## Lasciare {company}?\n"
+"Non verrai pagato per oggi, anche se hai lavorato."
+
+#: bundles/panels.py
+msgid "Leave the job"
+msgstr "Lascia il lavoro"
+
+#: bundles/panels.py
+msgid "Stay"
+msgstr "Resta"
+
+#: bundles/panels.py
+msgid ""
+"## 🔎 Open jobs\n"
+"The pay is for the whole day, after you finish every shift."
+msgstr ""
+"## 🔎 Lavori aperti\n"
+"La paga è per l’intera giornata, dopo aver fatto tutti i turni."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{title}** · {company}\n"
+"{wage} per day · {shifts} × {hours} h · {slots} open"
+msgstr ""
+"**{title}** · {company}\n"
+"{wage} al giorno · {shifts} × {hours} h · posti: {slots}"
+
+#: bundles/panels.py
+msgid "Apply"
+msgstr "Candidati"
+
+#: bundles/panels.py
+msgid "Nobody is hiring right now. Companies post their jobs from their own page."
+msgstr "Nessuno assume in questo momento. Le aziende pubblicano i lavori dalla loro pagina."
+
+#: bundles/panels.py
+msgid ""
+"## 🛒 Market\n"
+"The cheapest offers are first."
+msgstr ""
+"## 🛒 Mercato\n"
+"Le offerte più economiche sono le prime."
+
+#: bundles/panels.py
+msgid "All goods"
+msgstr "Tutti i beni"
+
+#: bundles/panels.py
+msgid "Filter by good"
+msgstr "Filtra per bene"
+
+#: bundles/panels.py
+msgid "a company"
+msgstr "un’azienda"
+
+#: bundles/panels.py
+msgid "a player"
+msgstr "un giocatore"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{good}** · {price} each\n"
+"{quantity:,} left · sold by {seller}{export}"
+msgstr ""
+"**{good}** · {price} l’uno\n"
+"Ne restano {quantity:,} · venduto da {seller}{export}"
+
+#: bundles/panels.py
+msgid " · 🌍 exported"
+msgstr " · 🌍 esportato"
+
+#: bundles/panels.py
+msgid "Take back"
+msgstr "Ritira"
+
+#: bundles/panels.py
+msgid "Buy"
+msgstr "Compra"
+
+#: bundles/panels.py
+msgid "Nothing is for sale here yet."
+msgstr "Qui non c’è ancora niente in vendita."
+
+#: bundles/panels.py
+msgid "Other countries"
+msgstr "Altri paesi"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🌍 Goods from other countries\n"
+"Prices are in your currency. Transport adds {freight:g}%, and there may be tariffs."
+msgstr ""
+"## 🌍 Beni di altri paesi\n"
+"I prezzi sono nella tua valuta. Il trasporto aggiunge il {freight:g}%, e possono esserci dazi."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{good}** · ≈{price} each\n"
+"{quantity:,} left · from {country}"
+msgstr ""
+"**{good}** · ≈{price} l’uno\n"
+"Ne restano {quantity:,} · da {country}"
+
+#: bundles/panels.py
+msgid "Import"
+msgstr "Importa"
+
+#: bundles/panels.py
+msgid "No country is exporting goods right now."
+msgstr "Nessun paese esporta beni in questo momento."
+
+#: bundles/panels.py
+msgid "Back to the market"
+msgstr "Torna al mercato"
+
+#: bundles/panels.py
+msgid "## 🏭 Your companies"
+msgstr "## 🏭 Le tue aziende"
+
+#: bundles/panels.py
+msgid "## 🏭 All companies"
+msgstr "## 🏭 Tutte le aziende"
+
+#: bundles/panels.py
+msgid "Open"
+msgstr "Apri"
+
+#: bundles/panels.py
+msgid "You have no companies yet. A company produces goods that you can sell."
+msgstr "Non hai ancora aziende. Un’azienda produce beni che puoi vendere."
+
+#: bundles/panels.py
+msgid "There are no companies yet."
+msgstr "Non ci sono ancora aziende."
+
+#: bundles/panels.py
+msgid "Browse all"
+msgstr "Vedi tutte"
+
+#: bundles/panels.py
+msgid "Only mine"
+msgstr "Solo le mie"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## {company}\n"
+"{sector} · {type} company\n"
+"# {balance}\n"
+"-# Company money"
+msgstr ""
+"## {company}\n"
+"{sector} · Azienda: {type}\n"
+"# {balance}\n"
+"-# Denaro dell’azienda"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Production today**\n"
+"{bar} {used} of {capacity} batches\n"
+"**Workers**\n"
+"{workers}\n"
+"**Stock**\n"
+"{stock}"
+msgstr ""
+"**Produzione di oggi**\n"
+"{bar} {used} di {capacity} lotti\n"
+"**Lavoratori**\n"
+"{workers}\n"
+"**Scorte**\n"
+"{stock}"
+
+#: bundles/panels.py
+msgid "Empty"
+msgstr "Vuoto"
+
+#: bundles/panels.py
+msgid "-# 💡 Every worker raises how much you can produce."
+msgstr "-# 💡 Ogni lavoratore aumenta quanto puoi produrre."
+
+#: bundles/panels.py
+msgid "Give public money to this company"
+msgstr "Dai denaro pubblico a questa azienda"
+
+#: bundles/panels.py
+msgid "Move it to the treasury"
+msgstr "Passa alla tesoreria"
+
+#: bundles/panels.py
+msgid "Move it to yourself"
+msgstr "Passa al tuo saldo"
+
+#: bundles/panels.py
+msgid "Share money between the owners"
+msgstr "Dividi il denaro tra i proprietari"
+
+#: bundles/panels.py
+msgid "Produce"
+msgstr "Produci"
+
+#: bundles/panels.py
+msgid "Hire"
+msgstr "Assumi"
+
+#: bundles/panels.py
+msgid "Donate"
+msgstr "Dona"
+
+#: bundles/panels.py
+msgid "Nobody"
+msgstr "Nessuno"
+
+#: bundles/panels.py
+msgid "The first figures appear when the day ends."
+msgstr "Le prime cifre appaiono a fine giornata."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Production (GDP)** {gdp} ({growth:+.1f}%)\n"
+"**Price changes** {inflation:+.1f}%\n"
+"**Unemployment** {unemployment:.1f}% · {employed} of {population} employed\n"
+"**Exports** {exports} · **Imports** {imports}\n"
+"**Tax revenue** {taxes} · **Debt** {debt}"
+msgstr ""
+"**Produzione (PIL)** {gdp} ({growth:+.1f}%)\n"
+"**Variazione dei prezzi** {inflation:+.1f}%\n"
+"**Disoccupazione** {unemployment:.1f}% · {employed} di {population} con un lavoro\n"
+"**Esportazioni** {exports} · **Importazioni** {imports}\n"
+"**Entrate fiscali** {taxes} · **Debito** {debt}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Open sectors** {sectors}\n"
+"**Development points** {points}\n"
+"**Projects** {projects}"
+msgstr ""
+"**Settori aperti** {sectors}\n"
+"**Punti sviluppo** {points}\n"
+"**Progetti** {projects}"
+
+#: bundles/panels.py
+msgid "None"
+msgstr "Nessuno"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🏛️ {country}\n"
+"**Leader** {leader} ({system})\n"
+"**Citizens** {citizens}\n"
+"**Treasury** {treasury}\n"
+"**Money in circulation** {supply} {code}"
+msgstr ""
+"## 🏛️ {country}\n"
+"**Leader** {leader} ({system})\n"
+"**Cittadini** {citizens}\n"
+"**Tesoreria** {treasury}\n"
+"**Denaro in circolazione** {supply} {code}"
+
+#: bundles/panels.py
+msgid "Economic figures"
+msgstr "Cifre economiche"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Day {day}"
+msgstr "Giorno {day}"
+
+#: bundles/panels.py
+msgid "Development"
+msgstr "Sviluppo"
+
+#: bundles/panels.py
+msgid "Votes"
+msgstr "Votazioni"
+
+#: bundles/panels.py
+msgid "Rules"
+msgstr "Regole"
+
+#: bundles/panels.py
+msgid "Sectors"
+msgstr "Settori"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Now: {value}"
+msgstr "Ora: {value}"
+
+#: bundles/panels.py
+msgid ""
+"## 📜 Rules\n"
+"Open a topic to see its rules."
+msgstr ""
+"## 📜 Regole\n"
+"Apri un argomento per vedere le sue regole."
+
+#: bundles/panels.py
+msgid "-# Only the leader can change them."
+msgstr "-# Solo il leader può cambiarle."
+
+#: bundles/panels.py
+msgid "## 🗳️ Votes"
+msgstr "## 🗳️ Votazioni"
+
+#: bundles/panels.py
+msgid "There is no election right now."
+msgstr "Non c’è nessuna elezione in questo momento."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Election for leader** · ends {end}\n"
+"Candidates: "
+msgstr ""
+"**Elezione del leader** · finisce {end}\n"
+"Candidati: "
+
+#: bundles/panels.py
+msgid "nobody yet"
+msgstr "ancora nessuno"
+
+#: bundles/panels.py
+msgid "Vote for a candidate"
+msgstr "Vota per un candidato"
+
+#: bundles/panels.py
+msgid "Run for leader"
+msgstr "Candidati come leader"
+
+#: bundles/panels.py
+msgid "There are no referendums right now."
+msgstr "Non ci sono referendum in questo momento."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{title}**\n"
+"Referendum · ends {end}"
+msgstr ""
+"**{title}**\n"
+"Referendum · finisce {end}"
+
+#: bundles/panels.py
+msgid "In favor"
+msgstr "A favore"
+
+#: bundles/panels.py
+msgid "Against"
+msgstr "Contro"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Vote for <@{user}>?"
+msgstr "Votare per <@{user}>?"
+
+#: bundles/panels.py
+msgid "That referendum does not exist."
+msgstr "Quel referendum non esiste."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Vote {side} “{title}”?"
+msgstr "Votare {side} «{title}»?"
+
+#: bundles/panels.py
+msgid "in favor of"
+msgstr "a favore di"
+
+#: bundles/panels.py
+msgid "against"
+msgstr "contro"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🗳️ Confirm your vote\n"
+"{question}\n"
+"-# You cannot change it later."
+msgstr ""
+"## 🗳️ Conferma il tuo voto\n"
+"{question}\n"
+"-# Poi non si può cambiare."
+
+#: bundles/panels.py
+msgid "Vote"
+msgstr "Vota"
+
+#: bundles/panels.py
+msgid "Back"
+msgstr "Indietro"
+
+#: bundles/panels.py
+msgid ""
+"## 💠 Economy\n"
+"Turn this server into a country with its own money, jobs, companies and market."
+msgstr ""
+"## 💠 Economia\n"
+"Trasforma questo server in un paese con il suo denaro, i suoi lavori, le sue aziende e il suo mercato."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"{text}\n"
+"\n"
+"Ask someone who can manage the server to set it up."
+msgstr ""
+"{text}\n"
+"\n"
+"Chiedi a qualcuno che può gestire il server di configurarla."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"{text}\n"
+"\n"
+"You only need a name and a currency."
+msgstr ""
+"{text}\n"
+"\n"
+"Servono solo un nome e una valuta."
+
+#: bundles/panels.py
+msgid "Set it up"
+msgstr "Configurala"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 👋 Welcome to {country}\n"
+"Join to work, start companies and trade with {code} ({symbol}). It is free."
+msgstr ""
+"## 👋 Ti diamo il benvenuto in {country}\n"
+"Entra per lavorare, creare aziende e commerciare con {code} ({symbol}). È gratis."
+
+#: bundles/panels.py
+msgid "Join"
+msgstr "Entra"
+
+#: bundles/panels.py
+msgid "That page does not exist anymore."
+msgstr "Quella pagina non esiste più."
+
+#: bundles/policy_wizard.py
+msgid "Expected `variable operator value` (operators: = != > >= < <= in not_in)."
+msgstr "Formato previsto: `variabile operatore valore` (operatori: = != > >= < <= in not_in)."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "Variable `{var}` does not exist in scope `{scope}`."
+msgstr "La variabile `{var}` non esiste nell’ambito `{scope}`."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "`{value}` is not a valid boolean; use true or false."
+msgstr "`{value}` non è un valore valido; usa true o false."
+
+#: bundles/policy_wizard.py
+msgid "Enter an amount as `5%` (rate) or `fixed 12.50` (fixed amount)."
+msgstr "Scrivi l’importo come `5%` (percentuale) o `fixed 12.50` (importo fisso)."
+
+#: bundles/policy_wizard.py
+#, python-format
+msgid "Amount: 5% or fixed 12.50"
+msgstr "Importo: 5% o fixed 12.50"
+
+#: bundles/policy_wizard.py
+msgid "Prohibition message"
+msgstr "Messaggio del divieto"
+
+#: bundles/policy_wizard.py
+msgid "Variable, max/min and value"
+msgstr "Variabile, max/min e valore"
+
+#: bundles/policy_wizard.py
+msgid "Tags to exempt (comma-separated)"
+msgstr "Etichette esenti (separate da virgole)"
+
+#: bundles/policy_wizard.py
+msgid "Policy name"
+msgstr "Nome della politica"
+
+#: bundles/policy_wizard.py
+msgid "Condition: variable operator value"
+msgstr "Condizione: variabile operatore valore"
+
+#: bundles/policy_wizard.py
+msgid "Extra: tag (or payer/payee and tag)"
+msgstr "Extra: etichetta (o payer/payee e etichetta)"
+
+#: bundles/policy_wizard.py
+msgid "Prohibited by policy"
+msgstr "Vietato da una politica"
+
+#: bundles/policy_wizard.py
+msgid "Open your own wizard with `/gov policies wizard`."
+msgstr "Apri il tuo assistente con `/governo politiche assistente`."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid ""
+"Applies to: **{scope}**\n"
+"Choose what it does."
+msgstr ""
+"Si applica a: **{scope}**\n"
+"Scegli cosa fa."
+
+#: bundles/policy_wizard.py
+msgid "📑 New policy · step 2 of 3"
+msgstr "📑 Nuova politica · passo 2 di 3"
+
+#: bundles/policy_wizard.py
+msgid "2) What effect?"
+msgstr "2) Quale effetto?"
+
+#: bundles/policy_wizard.py
+msgid "Choose an effect listed for this scope."
+msgstr "Scegli un effetto dall’elenco di questo ambito."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "Policy: {effect} in {scope}"
+msgstr "Politica: {effect} in {scope}"
+
+#: bundles/policy_wizard.py
+msgid "Enter a policy name."
+msgstr "Scrivi il nome della politica."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid ""
+"Preview **{name}** (scope `{scope}`):\n"
+"```json\n"
+"{definition}\n"
+"```Create this policy?"
+msgstr ""
+"Anteprima di **{name}** (ambito `{scope}`):\n"
+"```json\n"
+"{definition}\n"
+"```Creare questa politica?"
+
+#: bundles/policy_wizard.py
+msgid "Create"
+msgstr "Crea"
+
+#: bundles/policy_wizard.py
+msgid "Cancel"
+msgstr "Annulla"
+
+#: bundles/policy_wizard.py
+msgid "📑 Check the policy"
+msgstr "📑 Controlla la politica"
+
+#: bundles/policy_wizard.py
+msgid "This confirmation expired. Open the policy wizard again."
+msgstr "Questa conferma è scaduta. Apri di nuovo l’assistente delle politiche."
+
+#: bundles/policy_wizard.py
+msgid "Cancelled."
+msgstr "Annullato."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` “{name}” created and enabled. Change its priority with `gov policies edit`."
+msgstr "✅ Politica `#{id}` «{name}» creata e attivata. Cambia la sua priorità con `governo politiche modifica`."
+
+#: bundles/policy_wizard.py
+msgid "Choose where the policy applies."
+msgstr "Scegli dove si applica la politica."
+
+#: bundles/policy_wizard.py
+msgid "📑 New policy · step 1 of 3"
+msgstr "📑 Nuova politica · passo 1 di 3"
+
+#: bundles/policy_wizard.py
+msgid "1) Where does it apply?"
+msgstr "1) Dove si applica?"
+
+#: bundles/sector_guide.py
+msgid "starter"
+msgstr "iniziale"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "{points} pts"
+msgstr "{points} pt"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid " (also needs {sectors})"
+msgstr " (serve anche {sectors})"
+
+#: bundles/sector_guide.py
+msgid "**Country development map** · ✅ open · 🔒 locked · 🌱 starter"
+msgstr "**Mappa di sviluppo del paese** · ✅ aperto · 🔒 bloccato · 🌱 iniziale"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid ""
+"\n"
+"**Points:** {points} available. Earned automatically at cycle end from milestones: {rewards}."
+msgstr ""
+"\n"
+"**Punti:** {points} disponibili. Si guadagnano da soli alla fine del ciclo, con questi traguardi: {rewards}."
+
+#: bundles/sector_guide.py
+msgid "nothing"
+msgstr "niente"
+
+#: bundles/sector_guide.py
+msgid "✅ Open for this country"
+msgstr "✅ Aperto per questo paese"
+
+#: bundles/sector_guide.py
+msgid "🔒 Not open yet"
+msgstr "🔒 Non ancora aperto"
+
+#: bundles/sector_guide.py
+msgid "None — this is a starter sector"
+msgstr "Niente: è un settore iniziale"
+
+#: bundles/sector_guide.py
+msgid "This sector is open. The government can give a company permission to use it with `gov sectors license`."
+msgstr "Questo settore è aperto. Il governo può dare a un’azienda il permesso di usarlo con `governo settori licenza`."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "First open: **{sectors}**. Then unlock this sector with `gov sectors unlock`."
+msgstr "Prima apri: **{sectors}**. Poi sblocca questo settore con `governo settori sblocca`."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "The government can unlock it with `gov sectors unlock`. The country has **{points}** points; this costs **{cost}**."
+msgstr "Il governo può sbloccarlo con `governo settori sblocca`. Il paese ha **{points}** punti; questo costa **{cost}**."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid ""
+"## {sector}\n"
+"**{status}** · {cost}\n"
+"\n"
+"**Needs first:** {needs}\n"
+"**Goods:** {goods}\n"
+"\n"
+"**What companies can make**\n"
+"{recipes}\n"
+"\n"
+"**Next step:** {step}"
+msgstr ""
+"## {sector}\n"
+"**{status}** · {cost}\n"
+"\n"
+"**Prima serve:** {needs}\n"
+"**Beni:** {goods}\n"
+"\n"
+"**Cosa possono fabbricare le aziende**\n"
+"{recipes}\n"
+"\n"
+"**Prossimo passo:** {step}"
+
+#: bundles/sector_guide.py
+msgid "Starter sector"
+msgstr "Settore iniziale"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "{points} development points"
+msgstr "{points} punti sviluppo"
+
+#: bundles/sector_guide.py
+msgid "No goods listed"
+msgstr "Nessun bene"
+
+#: bundles/sector_guide.py
+msgid "No recipes listed."
+msgstr "Nessuna ricetta."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "Sector {index} of {total} · `/gov sectors list`"
+msgstr "Settore {index} di {total} · `/governo settori elenco`"
+
+#: bundles/sector_guide.py
+msgid "Unlocked"
+msgstr "Sbloccato"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "Costs {points} points"
+msgstr "Costa {points} punti"
+
+#: bundles/sector_guide.py
+msgid "Pick a sector to see what it unlocks"
+msgstr "Scegli un settore per vedere cosa sblocca"
+
+#: bundles/sector_guide.py
+msgid "Open your own sector guide with `/gov sectors list`."
+msgstr "Apri la tua guida ai settori con `/governo settori elenco`."
+
+#: bundles/sector_guide.py
+msgid "Sector guide closed. Open it again with `/gov sectors list`."
+msgstr "Guida ai settori chiusa. Riaprila con `/governo settori elenco`."
+
+#: core/catalog.py
+msgid "Wheat"
+msgstr "Grano"
+
+#: core/catalog.py
+msgid "Vegetables"
+msgstr "Verdure"
+
+#: core/catalog.py
+msgid "Bread"
+msgstr "Pane"
+
+#: core/catalog.py
+msgid "Timber"
+msgstr "Legname"
+
+#: core/catalog.py
+msgid "Planks"
+msgstr "Assi"
+
+#: core/catalog.py
+msgid "Iron ore"
+msgstr "Minerale di ferro"
+
+#: core/catalog.py
+msgid "Coal"
+msgstr "Carbone"
+
+#: core/catalog.py
+msgid "Iron"
+msgstr "Ferro"
+
+#: core/catalog.py
+msgid "Tools"
+msgstr "Attrezzi"
+
+#: core/catalog.py
+msgid "Fuel"
+msgstr "Carburante"
+
+#: core/catalog.py
+msgid "Components"
+msgstr "Componenti"
+
+#: core/catalog.py
+msgid "Machinery"
+msgstr "Macchinari"
+
+#: core/catalog.py
+msgid "Grow wheat"
+msgstr "Coltivare grano"
+
+#: core/catalog.py
+msgid "Grow vegetables"
+msgstr "Coltivare verdure"
+
+#: core/catalog.py
+msgid "Bake bread"
+msgstr "Cuocere pane"
+
+#: core/catalog.py
+msgid "Harvest timber"
+msgstr "Tagliare legname"
+
+#: core/catalog.py
+msgid "Saw planks"
+msgstr "Segare assi"
+
+#: core/catalog.py
+msgid "Mine iron ore"
+msgstr "Estrarre minerale di ferro"
+
+#: core/catalog.py
+msgid "Mine coal"
+msgstr "Estrarre carbone"
+
+#: core/catalog.py
+msgid "Smelt iron"
+msgstr "Fondere ferro"
+
+#: core/catalog.py
+msgid "Forge tools"
+msgstr "Forgiare attrezzi"
+
+#: core/catalog.py
+msgid "Refine fuel"
+msgstr "Raffinare carburante"
+
+#: core/catalog.py
+msgid "Make components"
+msgstr "Fabbricare componenti"
+
+#: core/catalog.py
+msgid "Assemble machinery"
+msgstr "Assemblare macchinari"
+
+#: core/catalog.py
+msgid "Agriculture"
+msgstr "Agricoltura"
+
+#: core/catalog.py
+msgid "Forestry"
+msgstr "Silvicoltura"
+
+#: core/catalog.py
+msgid "Mining"
+msgstr "Estrazione mineraria"
+
+#: core/catalog.py
+msgid "Energy"
+msgstr "Energia"
+
+#: core/catalog.py
+msgid "Metallurgy"
+msgstr "Metallurgia"
+
+#: core/catalog.py
+msgid "Advanced industry"
+msgstr "Industria avanzata"
+
+#: core/catalog.py
+msgid "Trade port"
+msgstr "Porto commerciale"
+
+#: core/catalog.py
+msgid "Logistics network"
+msgstr "Rete logistica"
+
+#: core/catalog.py
+msgid "Research centre"
+msgstr "Centro di ricerca"
+
+#: core/catalog.py
+msgid "First company founded"
+msgstr "Prima azienda fondata"
+
+#: core/catalog.py
+msgid "Five citizens employed"
+msgstr "Cinque cittadini con un lavoro"
+
+#: core/catalog.py
+msgid "Sales to at least 3 distinct counterparties in one cycle"
+msgstr "Vendite ad almeno 3 acquirenti diversi in un ciclo"
+
+#: core/catalog.py
+msgid "First cross-server trade"
+msgstr "Primo scambio con un altro server"
+
+#: core/catalog.py
+msgid "First domestic project completed"
+msgstr "Primo progetto nazionale completato"
+
+#: core/errors.py
+msgid "Invalid policy:\n"
+msgstr "Politica non valida:\n"
+
+#: core/i18n.py
+msgid "Money issued"
+msgstr "Denaro emesso"
+
+#: core/i18n.py
+msgid "Money withdrawn from circulation"
+msgstr "Denaro ritirato dalla circolazione"
+
+#: core/i18n.py
+msgid "Deposit"
+msgstr "Deposito"
+
+#: core/i18n.py
+msgid "Dividend"
+msgstr "Dividendo"
+
+#: core/i18n.py
+msgid "Fee"
+msgstr "Commissione"
+
+#: core/i18n.py
+msgid "Transport"
+msgstr "Trasporto"
+
+#: core/i18n.py
+msgid "Interest"
+msgstr "Interessi"
+
+#: core/i18n.py
+msgid "Loan received"
+msgstr "Prestito ricevuto"
+
+#: core/i18n.py
+msgid "Loan payment"
+msgstr "Pagamento di un prestito"
+
+#: core/i18n.py
+msgid "Loan recovery"
+msgstr "Recupero di un prestito"
+
+#: core/i18n.py
+msgid "Early loan payment"
+msgstr "Pagamento anticipato di un prestito"
+
+#: core/i18n.py
+msgid "End of the day"
+msgstr "Fine della giornata"
+
+#: core/i18n.py
+msgid "Sale"
+msgstr "Vendita"
+
+#: core/i18n.py
+msgid "Subsidy"
+msgstr "Sussidio"
+
+#: core/i18n.py core/policy_store.py
+msgid "Tariff"
+msgstr "Dazio"
+
+#: core/i18n.py
+msgid "Tax"
+msgstr "Tassa"
+
+#: core/i18n.py
+msgid "Transfer"
+msgstr "Trasferimento"
+
+#: core/i18n.py
+msgid "Wage"
+msgstr "Stipendio"
+
+#: core/i18n.py
+msgid "Withdrawal"
+msgstr "Prelievo"
+
+#: core/i18n.py
+msgid "Currency exchange"
+msgstr "Cambio di valuta"
+
+#: core/i18n.py
+msgid "Appointed"
+msgstr "Nominato"
+
+#: core/i18n.py
+msgid "Elected"
+msgstr "Eletto"
+
+#: core/i18n.py
+msgid "Passed"
+msgstr "Approvato"
+
+#: core/i18n.py
+msgid "Rejected"
+msgstr "Respinto"
+
+#: core/i18n.py
+msgid "Void"
+msgstr "Nullo"
+
+#: core/i18n.py
+msgid "Active"
+msgstr "Attivo"
+
+#: core/i18n.py
+msgid "Repaid"
+msgstr "Rimborsato"
+
+#: core/i18n.py
+msgid "Defaulted"
+msgstr "Insoluto"
+
+#: core/i18n.py
+msgid "Building"
+msgstr "In costruzione"
+
+#: core/i18n.py
+msgid "Done"
+msgstr "Completato"
+
+#: core/i18n.py
+msgid "Prohibit"
+msgstr "Divieto"
+
+#: core/i18n.py
+msgid "Limit"
+msgstr "Limite"
+
+#: core/i18n.py
+msgid "Exempt"
+msgstr "Esenzione"
+
+#: core/i18n.py
+msgid "Voting open"
+msgstr "Votazione aperta"
+
+#: core/i18n.py
+msgid "company creation fee"
+msgstr "commissione di creazione dell’azienda"
+
+#: core/i18n.py
+msgid "issuance"
+msgstr "emissione"
+
+#: core/i18n.py
+msgid "listing fee"
+msgstr "commissione di vendita"
+
+#: core/i18n.py
+msgid "logistics cost"
+msgstr "costo del trasporto"
+
+#: core/i18n.py
+msgid "public funding"
+msgstr "finanziamento pubblico"
+
+#: core/i18n.py
+msgid "starting treasury funds"
+msgstr "fondi iniziali della tesoreria"
+
+#: core/ledger.py
+msgid "An operation must contain at least one ledger entry."
+msgstr "Un’operazione deve avere almeno una registrazione."
+
+#: core/ledger.py
+msgid "Account not found."
+msgstr "Conto non trovato."
+
+#: core/ledger.py
+msgid "Ledger amounts must be positive integers."
+msgstr "Gli importi del libro mastro devono essere interi positivi."
+
+#: core/ledger.py
+msgid "A ledger entry must have a source or destination account."
+msgstr "Una registrazione deve avere un conto di origine o di destinazione."
+
+#: core/ledger.py
+msgid "The source and destination accounts must be different."
+msgstr "I conti di origine e di destinazione devono essere diversi."
+
+#: core/ledger.py
+msgid "Only `mint` entries may omit a source, and only `burn` entries may omit a destination."
+msgstr "Solo le registrazioni `mint` possono non avere un’origine, e solo le `burn` possono non avere una destinazione."
+
+#: core/ledger.py
+msgid "A ledger operation cannot mix currencies; use a currency exchange settlement."
+msgstr "Un’operazione non può mescolare valute; serve un cambio di valuta."
+
+#: core/ledger.py
+msgid "This operation has already been processed."
+msgstr "Questa operazione è già stata eseguita."
+
+#: core/ledger.py
+msgid "Insufficient funds."
+msgstr "Fondi insufficienti."
+
+#: core/ledger.py
+#, python-brace-format
+msgid "Account {id}: balance {balance} ≠ ledger history {expected}"
+msgstr "Conto {id}: saldo {balance} ≠ cronologia {expected}"
+
+#: core/ledger.py
+#, python-brace-format
+msgid "Money supply {supply} ≠ issued {minted} − burned {burned}"
+msgstr "Denaro totale {supply} ≠ emesso {minted} − ritirato {burned}"
+
+#: core/money.py
+#, python-brace-format
+msgid "`{text}` is not a valid number."
+msgstr "`{text}` non è un numero valido."
+
+#: core/money.py
+msgid "The number must be finite."
+msgstr "Il numero deve essere finito."
+
+#: core/money.py
+#, python-brace-format
+msgid "The currency allows at most {decimals} decimal places."
+msgstr "La valuta permette al massimo {decimals} decimali."
+
+#: core/policy_engine.py
+msgid "Domestic market sale"
+msgstr "Vendita nel mercato del paese"
+
+#: core/policy_engine.py
+msgid "Import (buyer country)"
+msgstr "Importazione (paese acquirente)"
+
+#: core/policy_engine.py
+msgid "Export (seller country)"
+msgstr "Esportazione (paese venditore)"
+
+#: core/policy_engine.py
+msgid "Company period closing"
+msgstr "Chiusura del periodo di un’azienda"
+
+#: core/policy_engine.py
+msgid "Wage payment"
+msgstr "Pagamento di uno stipendio"
+
+#: core/policy_engine.py
+msgid "Economic activity (production and company creation)"
+msgstr "Attività economica (produzione e creazione di aziende)"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "• “{name}” (v{version}) applied"
+msgstr "• Applicata «{name}» (v{version})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "  {label} [{kind}] {sign}{amount} (paid by the {payer})"
+msgstr "  {label} [{kind}] {sign}{amount} (lo paga {payer})"
+
+#: core/policy_engine.py
+msgid "recipient"
+msgstr "chi riceve"
+
+#: core/policy_engine.py
+msgid "payer"
+msgstr "chi paga"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "  Exempt: {tag}"
+msgstr "  Esente: {tag}"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown scope `{scope}`. Valid values: {scopes}"
+msgstr "Ambito `{scope}` sconosciuto. Valori validi: {scopes}"
+
+#: core/policy_engine.py
+msgid "it is not a number"
+msgstr "non è un numero"
+
+#: core/policy_engine.py
+msgid "it is not finite"
+msgstr "non è finito"
+
+#: core/policy_engine.py
+msgid "it must be a text of up to 64 characters"
+msgstr "deve essere un testo di massimo 64 caratteri"
+
+#: core/policy_engine.py
+msgid "it must be true or false"
+msgstr "deve essere true o false"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown policy scope `{scope}`"
+msgstr "Ambito di politica `{scope}` sconosciuto"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown variable `{name}` for scope `{scope}`"
+msgstr "Variabile `{name}` sconosciuta per l’ambito `{scope}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Too many conditions (maximum {limit})"
+msgstr "Troppe condizioni (massimo {limit})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: too many levels (maximum {limit})"
+msgstr "{path}: troppi livelli (massimo {limit})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: variable `{variable}` does not exist in this scope"
+msgstr "{path}: la variabile `{variable}` non esiste in questo ambito"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: unknown operator `{operator}`"
+msgstr "{path}: operatore `{operator}` sconosciuto"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: operator `{operator}` is not valid for {type} (valid ones: {valid})"
+msgstr "{path}: l’operatore `{operator}` non vale per {type} (quelli validi: {valid})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: `value` must be a list of 1 to {limit} items"
+msgstr "{path}: `value` deve essere un elenco da 1 a {limit} elementi"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: value {value!r} incompatible with {type} ({reason})"
+msgstr "{path}: il valore {value!r} non è compatibile con {type} ({reason})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: `{name}` is not available in scope `{scope}`"
+msgstr "{path}: `{name}` non è disponibile nell’ambito `{scope}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}.base: `{base}` is not a numeric variable in this scope"
+msgstr "{path}.base: `{base}` non è una variabile numerica di questo ambito"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: this scope has no default base; specify `base`"
+msgstr "{path}: questo ambito non ha una base predefinita; indica `base`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}.var: must be a numeric variable in this scope"
+msgstr "{path}.var: deve essere una variabile numerica di questo ambito"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{name} amount is 0"
+msgstr "{name}: l’importo è 0"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Prohibited by “{name}”"
+msgstr "Vietato da «{name}»"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{variable} exceeds the maximum of {limit} (“{name}”)"
+msgstr "{variable} supera il massimo di {limit} («{name}»)"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{variable} is below the minimum of {limit} (“{name}”)"
+msgstr "{variable} è sotto il minimo di {limit} («{name}»)"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "The definition exceeds {limit} bytes"
+msgstr "La definizione supera {limit} byte"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Policy #{id} does not exist in this country."
+msgstr "La politica #{id} non esiste in questo paese."
+
+#: core/policy_store.py
+msgid "Policy names must be between 3 and 48 characters long."
+msgstr "Il nome di una politica deve avere da 3 a 48 caratteri."
+
+#: core/policy_store.py
+msgid "Priority must be between -1000 and 1000."
+msgstr "La priorità deve essere tra -1000 e 1000."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Maximum of {limit} active policies reached."
+msgstr "Raggiunto il massimo di {limit} politiche attive."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "A policy named “{name}” already exists (#{id})."
+msgstr "Esiste già una politica chiamata «{name}» (#{id})."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Policy #{id} has no version {version}."
+msgstr "La politica #{id} non ha la versione {version}."
+
+#: core/policy_store.py
+msgid "5% VAT on sales, paid by the buyer (tag `vat`)"
+msgstr "IVA del 5% sulle vendite, pagata da chi compra (etichetta `vat`)"
+
+#: core/policy_store.py
+msgid "Exempt food and agricultural products from VAT"
+msgstr "Esenta dall’IVA gli alimenti e i prodotti agricoli"
+
+#: core/policy_store.py
+msgid "Progressive corporate tax (10/20/30%)"
+msgstr "Tassa progressiva sulle aziende (10/20/30%)"
+
+#: core/policy_store.py
+msgid "Require a license to produce in the mining sector"
+msgstr "Richiede una licenza per produrre nel settore minerario"
+
+#: core/policy_store.py
+msgid "General 10% tariff on imports"
+msgstr "Dazio generale del 10% sulle importazioni"
+
+#: core/policy_store.py
+#, python-format
+msgid "3% subsidy for sales of agricultural goods"
+msgstr "Sussidio del 3% sulle vendite di beni agricoli"
+
+#: core/policy_store.py
+msgid "Minimum wage of 5 major currency units per cycle"
+msgstr "Stipendio minimo di 5 unità della valuta per ciclo"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Unknown template. Available templates: {templates}"
+msgstr "Modello sconosciuto. Modelli disponibili: {templates}"
+
+#: core/policy_store.py
+msgid "Corporate tax"
+msgstr "Tassa sulle aziende"
+
+#: core/policy_store.py
+msgid "Mining requires a government license."
+msgstr "L’estrazione mineraria richiede una licenza del governo."
+
+#: core/policy_store.py
+msgid "Agricultural subsidy"
+msgstr "Sussidio agricolo"
+
+#: core/policy_store.py
+msgid "Wage is below the minimum."
+msgstr "Lo stipendio è sotto il minimo."
+
+#: core/rules.py
+msgid "Maximum shifts a worker can work per cycle (day)"
+msgstr "Massimo di turni per lavoratore e ciclo (giorno)"
+
+#: core/rules.py
+msgid "Maximum work hours per worker per day across all jobs (at least 5 hours must be free)"
+msgstr "Massimo di ore di lavoro per persona e giorno tra tutti i lavori (almeno 5 ore devono essere libere)"
+
+#: core/rules.py
+msgid "Maximum shift length in hours"
+msgstr "Durata massima di un turno, in ore"
+
+#: core/rules.py
+msgid "Minimum wage per hour worked"
+msgstr "Stipendio minimo per ora lavorata"
+
+#: core/rules.py
+msgid "Maximum concurrent jobs per citizen"
+msgstr "Massimo di lavori contemporanei per cittadino"
+
+#: core/rules.py
+msgid "Maximum workers per company"
+msgstr "Massimo di lavoratori per azienda"
+
+#: core/rules.py
+msgid "Maximum companies per citizen"
+msgstr "Massimo di aziende per cittadino"
+
+#: core/rules.py
+msgid "Company creation fee (paid to the treasury)"
+msgstr "Commissione per creare un’azienda (va alla tesoreria)"
+
+#: core/rules.py
+msgid "Base production runs per company and cycle"
+msgstr "Lotti di produzione base per azienda e ciclo"
+
+#: core/rules.py
+msgid "Additional production runs per active worker and cycle"
+msgstr "Lotti di produzione extra per lavoratore attivo e ciclo"
+
+#: core/rules.py
+msgid "Maximum open offers per seller"
+msgstr "Massimo di offerte aperte per venditore"
+
+#: core/rules.py
+msgid "Listing fee as a share of the offered value (paid to the treasury)"
+msgstr "Commissione di vendita, in base al valore offerto (va alla tesoreria)"
+
+#: core/rules.py
+msgid "Allow cross-server trade"
+msgstr "Permetti il commercio tra server"
+
+#: core/rules.py
+msgid "Server IDs (countries) this country cannot trade with"
+msgstr "ID dei server (paesi) con cui non si può commerciare"
+
+#: core/rules.py
+msgid "Import logistics cost as a share of value (paid to the treasury)"
+msgstr "Costo del trasporto delle importazioni, in base al valore (va alla tesoreria)"
+
+#: core/rules.py
+msgid "Allow new citizen registrations"
+msgstr "Permetti l’ingresso di nuovi cittadini"
+
+#: core/rules.py
+msgid "Term duration in cycles when the government is elected"
+msgstr "Durata del mandato in cicli, se il governo è eletto"
+
+#: core/rules.py
+msgid "Election duration in cycles"
+msgstr "Durata delle elezioni, in cicli"
+
+#: core/rules.py
+msgid "Referendum duration in cycles"
+msgstr "Durata dei referendum, in cicli"
+
+#: core/rules.py
+msgid "Minimum participation in a referendum"
+msgstr "Partecipazione minima a un referendum"
+
+#: core/rules.py
+msgid "Required share of yes votes (strictly more than this threshold)"
+msgstr "Voti a favore necessari (strettamente più di questa percentuale)"
+
+#: core/rules.py
+msgid "Share of cycle revenue allocated to debts in default"
+msgstr "Parte delle entrate del ciclo che paga i debiti insoluti"
+
+#: core/rules.py core/rules_store.py
+msgid "Unknown decree. Use `gov decrees list` to see the list."
+msgstr "Decreto sconosciuto. Usa `governo decreti elenco` per vedere l’elenco."
+
+#: core/rules.py
+msgid "Use yes/no."
+msgstr "Usa sì o no."
+
+#: core/rules.py
+msgid "Non-finite value."
+msgstr "Il valore non è finito."
+
+#: core/rules.py
+msgid "Maximum 50 items."
+msgstr "Massimo 50 elementi."
+
+#: core/rules.py
+msgid "Unknown decree type."
+msgstr "Tipo di decreto sconosciuto."
+
+#: core/rules.py
+#, python-brace-format
+msgid "Invalid value for `{key}`."
+msgstr "Valore non valido per `{key}`."
+
+#: core/rules.py
+#, python-brace-format
+msgid "`{key}` must be between {min} and {max} (platform limit)."
+msgstr "`{key}` deve essere tra {min} e {max} (limite della piattaforma)."
+
+#: core/rules_store.py
+msgid "Another change to this decree is already in progress."
+msgstr "È già in corso un’altra modifica di questo decreto."
+
+#: core/runtime.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "Il database non è ancora disponibile. Riprova tra qualche secondo."
+
+#: core/runtime.py
+msgid "You need the Manage Server permission."
+msgstr "Ti serve il permesso Gestisci server."
+
+#: core/runtime.py
+msgid "Only the bot owner can do this."
+msgstr "Può farlo solo il proprietario del bot."
+
+#: domain/bank.py
+msgid "There are defaulted loans; no new credit can be issued."
+msgstr "Ci sono prestiti insoluti; non si può concedere altro credito."
+
+#: domain/bank.py
+#, python-brace-format
+msgid "The number of installments must be between 1 and {limit}."
+msgstr "Il numero di rate deve essere tra 1 e {limit}."
+
+#: domain/bank.py
+#, python-brace-format
+msgid "Maximum amount currently available: {available} (credit limit: {limit}, outstanding debt: {debt})."
+msgstr "Massimo disponibile adesso: {available} (limite di credito: {limit}, debito in corso: {debt})."
+
+#: domain/bank.py
+msgid "Loan not found or inactive."
+msgstr "Prestito non trovato o non attivo."
+
+#: domain/bank.py
+msgid "Only defaulted loans can be restructured."
+msgstr "Si possono ristrutturare solo i prestiti insoluti."
+
+#: domain/bank.py
+msgid "This loan has already been restructured once."
+msgstr "Questo prestito è già stato ristrutturato una volta."
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown sector. Valid keys: {sectors}"
+msgstr "Settore sconosciuto. Chiavi valide: {sectors}"
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown recipe. Valid keys: {recipes}"
+msgstr "Ricetta sconosciuta. Chiavi valide: {recipes}"
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown project. Valid keys: {projects}"
+msgstr "Progetto sconosciuto. Chiavi valide: {projects}"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Company #{id} does not exist in this country."
+msgstr "L’azienda #{id} non esiste in questo paese."
+
+#: domain/companies.py
+msgid "Public companies are managed by the country's representative."
+msgstr "Le aziende pubbliche sono gestite dal leader del paese."
+
+#: domain/companies.py
+msgid "Only a company controller (owner, majority shareholder, or partner) can do this."
+msgstr "Può farlo solo chi controlla l’azienda (proprietario, azionista di maggioranza o socio)."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Invalid company type. Choose one of: {types}."
+msgstr "Tipo di azienda non valido. Scegline uno: {types}."
+
+#: domain/companies.py
+msgid "Company names must be between 3 and 40 characters long."
+msgstr "Il nome di un’azienda deve avere da 3 a 40 caratteri."
+
+#: domain/companies.py
+msgid "That sector has not been unlocked for this country."
+msgstr "Quel settore non è sbloccato in questo paese."
+
+#: domain/companies.py
+msgid "A registered citizen must own the company."
+msgstr "L’azienda deve essere di un cittadino registrato."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: each citizen may found at most {limit} companies."
+msgstr "Decreto attuale: ogni cittadino può fondare al massimo {limit} aziende."
+
+#: domain/companies.py
+msgid "A company with that name already exists."
+msgstr "Esiste già un’azienda con quel nome."
+
+#: domain/companies.py
+msgid "This company has multiple shareholders. Use `company dividend` to distribute funds according to their shares."
+msgstr "Questa azienda ha più azionisti. Usa `azienda dividendo` per distribuire il denaro in base alle loro quote."
+
+#: domain/companies.py
+msgid "This company has no active shareholders."
+msgstr "Questa azienda non ha azionisti attivi."
+
+#: domain/companies.py
+msgid "The amount is too small to distribute."
+msgstr "L’importo è troppo piccolo per distribuirlo."
+
+#: domain/companies.py
+msgid "Shares can only be transferred in private companies."
+msgstr "Si possono trasferire solo quote di aziende private."
+
+#: domain/companies.py
+msgid "Invalid quantity or recipient."
+msgstr "Quantità o destinatario non validi."
+
+#: domain/companies.py
+msgid "The recipient is not an active citizen."
+msgstr "Il destinatario non è un cittadino attivo."
+
+#: domain/companies.py
+msgid "You do not own that many shares."
+msgstr "Non hai così tante quote."
+
+#: domain/companies.py
+msgid "A concurrent operation changed these shares."
+msgstr "Un’altra operazione ha cambiato queste quote nello stesso momento."
+
+#: domain/companies.py
+msgid "Only cooperatives can add shareholders by invitation."
+msgstr "Solo le cooperative possono aggiungere soci su invito."
+
+#: domain/companies.py
+msgid "This citizen is already a partner."
+msgstr "Questo cittadino è già socio."
+
+#: domain/companies.py
+msgid "Job titles must be 3 to 48 characters long, with 1 to 50 openings."
+msgstr "Il nome di un lavoro deve avere da 3 a 48 caratteri, con 1-50 posti."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: shifts can be at most {limit} hours long."
+msgstr "Decreto attuale: i turni possono durare al massimo {limit} ore."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: maximum {limit} shifts per cycle."
+msgstr "Decreto attuale: massimo {limit} turni per ciclo."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "This job asks for {hours} work hours per day. The limit is {limit}, leaving at least 5 hours free."
+msgstr "Questo lavoro chiede {hours} ore al giorno. Il limite è {limit}, per lasciare almeno 5 ore libere."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current minimum wage is {wage}/h → at least {minimum} for this position."
+msgstr "Lo stipendio minimo attuale è {wage}/h → almeno {minimum} per questo posto."
+
+#: domain/companies.py
+msgid "Job offer not found."
+msgstr "Offerta di lavoro non trovata."
+
+#: domain/companies.py
+msgid "You cannot work for a company in which you are a shareholder."
+msgstr "Non puoi lavorare per un’azienda di cui sei azionista."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: the maximum is {limit} concurrent jobs."
+msgstr "Decreto attuale: massimo {limit} lavori contemporanei."
+
+#: domain/companies.py
+msgid "The company has reached the maximum number of workers allowed by decree."
+msgstr "L’azienda ha raggiunto il massimo di lavoratori permesso dal decreto."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "You would need {shifts} shifts per day across your jobs, but the limit is {limit}."
+msgstr "Ti servirebbero {shifts} turni al giorno tra tutti i tuoi lavori, ma il limite è {limit}."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "You would need {hours} work hours per day across your jobs, but the limit is {limit} (with 5 hours kept free)."
+msgstr "Ti servirebbero {hours} ore di lavoro al giorno tra tutti i tuoi lavori, ma il limite è {limit} (con 5 ore libere)."
+
+#: domain/companies.py
+msgid "This offer has no openings remaining."
+msgstr "Questa offerta non ha più posti."
+
+#: domain/companies.py
+msgid "You already work for this company."
+msgstr "Lavori già per questa azienda."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Your last shift is still in progress. Try again in about {minutes} minute(s)."
+msgstr "Il tuo ultimo turno è ancora in corso. Riprova tra circa {minutes} min."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "legal limit of {limit} shifts per cycle reached"
+msgstr "raggiunto il limite legale di {limit} turni per ciclo"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "legal limit of {limit} hours per cycle reached"
+msgstr "raggiunto il limite legale di {limit} ore per ciclo"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "🛠️ **{company}**: {done} of {required} shifts, {hours} h each{note}"
+msgstr "🛠️ **{company}**: {done} di {required} turni, {hours} h ciascuno{note}"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Today: {shifts} of {max_shifts} shifts and {hours} of {max_hours} hours allowed"
+msgstr "Oggi: {shifts} di {max_shifts} turni e {hours} di {max_hours} ore permesse"
+
+#: domain/companies.py
+msgid "This accounting period is already closed."
+msgstr "Questo periodo contabile è già chiuso."
+
+#: domain/countries.py
+msgid "The amount must be positive."
+msgstr "L’importo deve essere positivo."
+
+#: domain/countries.py
+msgid "This server has no economy yet. An administrator can set it up with `eco menu` or `gov admin found`."
+msgstr "Questo server non ha ancora un’economia. Un amministratore può configurarla con `eco menu` o `governo admin fonda`."
+
+#: domain/countries.py
+msgid "Country names must be between 3 and 32 characters long."
+msgstr "Il nome di un paese deve avere da 3 a 32 caratteri."
+
+#: domain/countries.py
+msgid "The currency code must contain 2 to 5 uppercase letters."
+msgstr "Il codice della valuta deve avere da 2 a 5 lettere maiuscole."
+
+#: domain/countries.py
+msgid "The symbol must be 1 to 4 characters long, with 0 to 4 decimal places."
+msgstr "Il simbolo deve avere da 1 a 4 caratteri, con 0-4 decimali."
+
+#: domain/countries.py
+#, python-brace-format
+msgid "Cycle length must be between {min} and {max} hours."
+msgstr "Il ciclo deve durare tra {min} e {max} ore."
+
+#: domain/countries.py
+msgid "This server already has an economy."
+msgstr "Questo server ha già un’economia."
+
+#: domain/countries.py
+msgid "A country with that name already exists on the server network."
+msgstr "Esiste già un paese con quel nome nella rete di server."
+
+#: domain/countries.py
+msgid "A currency with that code already exists."
+msgstr "Esiste già una valuta con quel codice."
+
+#: domain/countries.py
+msgid "You are already registered as a citizen."
+msgstr "Sei già cittadino."
+
+#: domain/countries.py
+msgid "The government has closed registration for new citizens."
+msgstr "Il governo ha chiuso l’ingresso a nuovi cittadini."
+
+#: domain/countries.py
+msgid "You have not joined this economy yet."
+msgstr "Non sei ancora in questa economia."
+
+#: domain/countries.py
+#, python-brace-format
+msgid "Issuance limit per cycle: {limit} (already issued: {issued})."
+msgstr "Limite di emissione per ciclo: {limit} (già emessi: {issued})."
+
+#: domain/government.py
+msgid "Only the country's representative can do this."
+msgstr "Può farlo solo il leader del paese."
+
+#: domain/government.py
+msgid "The representative must be a registered, active citizen."
+msgstr "Il leader deve essere un cittadino registrato e attivo."
+
+#: domain/government.py
+msgid "Only public companies can receive government funding."
+msgstr "Solo le aziende pubbliche possono ricevere fondi dal governo."
+
+#: domain/government.py
+msgid "Not enough development points."
+msgstr "Punti sviluppo insufficienti."
+
+#: domain/government.py
+msgid "The sector is already unlocked."
+msgstr "Il settore è già sbloccato."
+
+#: domain/government.py
+#, python-brace-format
+msgid "Unlock these sectors first: {sectors}."
+msgstr "Prima sblocca questi settori: {sectors}."
+
+#: domain/government.py
+msgid "Company not found in this country."
+msgstr "Azienda non trovata in questo paese."
+
+#: domain/government.py
+msgid "The sector is not unlocked for the country yet."
+msgstr "Il settore non è ancora sbloccato per il paese."
+
+#: domain/government.py
+msgid "The company already has that licence."
+msgstr "L’azienda ha già quella licenza."
+
+#: domain/government.py
+msgid "That project has already been started."
+msgstr "Quel progetto è già stato avviato."
+
+#: domain/inventory.py
+#, python-brace-format
+msgid "The good `{key}` does not exist. Check the catalogue with `eco market goods`."
+msgstr "Il bene `{key}` non esiste. Guarda il catalogo con `eco mercato beni`."
+
+#: domain/inventory.py domain/market.py domain/trade.py
+msgid "The quantity must be positive."
+msgstr "La quantità deve essere positiva."
+
+#: domain/inventory.py
+msgid "Not enough stock."
+msgstr "Scorte insufficienti."
+
+#: domain/market.py
+msgid "Quantity and price must be positive."
+msgstr "Quantità e prezzo devono essere positivi."
+
+#: domain/market.py domain/trade.py
+msgid "The current decree suspends cross-server trade."
+msgstr "Il decreto attuale sospende il commercio tra server."
+
+#: domain/market.py
+#, python-brace-format
+msgid "Current decree: maximum {limit} offers open per seller."
+msgstr "Decreto attuale: massimo {limit} offerte aperte per venditore."
+
+#: domain/market.py
+msgid "Offer not found, already closed, or owned by someone else."
+msgstr "Offerta non trovata, già chiusa o di un’altra persona."
+
+#: domain/market.py
+msgid "The offer has already been modified."
+msgstr "L’offerta è già cambiata."
+
+#: domain/market.py
+msgid "The offer does not have that quantity available."
+msgstr "L’offerta non ha così tante unità disponibili."
+
+#: domain/market.py
+msgid "Offer not found or already closed."
+msgstr "Offerta non trovata o già chiusa."
+
+#: domain/market.py
+msgid "That offer belongs to another country; use `eco trade buy`."
+msgstr "Quell’offerta è di un altro paese; usa `eco commercio compra`."
+
+#: domain/market.py
+msgid "You cannot buy your own offer."
+msgstr "Non puoi comprare la tua stessa offerta."
+
+#: domain/market.py
+msgid "Self-trading between accounts owned by the same person is not allowed."
+msgstr "Non è permesso commerciare tra conti della stessa persona."
+
+#: domain/market.py domain/trade.py
+msgid "Buyer or seller account not found."
+msgstr "Conto dell’acquirente o del venditore non trovato."
+
+#: domain/politics.py
+msgid "Government types are `appointed` or `elected`."
+msgstr "I tipi di governo sono `appointed` (nominato) o `elected` (eletto)."
+
+#: domain/politics.py
+msgid "Elections are only available under an `elected` government."
+msgstr "Le elezioni ci sono solo con un governo `elected` (eletto)."
+
+#: domain/politics.py
+msgid "An election is already in progress."
+msgstr "C’è già un’elezione in corso."
+
+#: domain/politics.py
+msgid "There is no open election."
+msgstr "Non ci sono elezioni aperte."
+
+#: domain/politics.py
+msgid "You are already a candidate."
+msgstr "Sei già un candidato."
+
+#: domain/politics.py
+msgid "That person is not a candidate."
+msgstr "Quella persona non è candidata."
+
+#: domain/politics.py
+msgid "You have already voted in this election. Votes are final and cannot be changed."
+msgstr "Hai già votato in questa elezione. I voti sono definitivi e non si possono cambiare."
+
+#: domain/politics.py
+msgid "There are no open elections."
+msgstr "Nessuna elezione aperta."
+
+#: domain/politics.py
+#, python-brace-format
+msgid "Election #{id} until cycle {cycle}"
+msgstr "Elezione #{id} fino al ciclo {cycle}"
+
+#: domain/politics.py
+msgid "Proposal types: decree or policy_toggle."
+msgstr "Tipi di proposta: decree o policy_toggle."
+
+#: domain/politics.py
+msgid "Both policy_id and active are required."
+msgstr "Servono sia policy_id che active."
+
+#: domain/politics.py
+msgid "Proposal not found or already closed."
+msgstr "Proposta non trovata o già chiusa."
+
+#: domain/politics.py
+msgid "You have already voted on this proposal."
+msgstr "Hai già votato questa proposta."
+
+#: domain/production.py
+msgid "The number of runs must be between 1 and 100."
+msgstr "Il numero di lotti deve essere tra 1 e 100."
+
+#: domain/production.py
+#, python-brace-format
+msgid "Your company is in the {sector} sector, but this recipe belongs to {other}."
+msgstr "La tua azienda è del settore {sector}, ma questa ricetta è di {other}."
+
+#: domain/production.py
+msgid "This sector has not been unlocked for the country."
+msgstr "Questo settore non è sbloccato per il paese."
+
+#: domain/production.py
+#, python-brace-format
+msgid "Cycle production capacity exhausted: {used}/{cap} runs (hire workers, develop infrastructure, or change the decree)."
+msgstr "Capacità di produzione del ciclo esaurita: {used}/{cap} lotti (assumi lavoratori, sviluppa le infrastrutture o cambia il decreto)."
+
+#: domain/production.py
+#, python-brace-format
+msgid "You made {goods}. Batches used today: {used} of {total}."
+msgstr "Hai fabbricato {goods}. Lotti usati oggi: {used} di {total}."
+
+#: domain/settlement.py
+msgid "Operation not allowed:\n"
+msgstr "Operazione non permessa:\n"
+
+#: domain/settlement.py
+msgid "Charges assigned to the recipient exceed the transaction amount."
+msgstr "I costi a carico di chi riceve superano l’importo della transazione."
+
+#: domain/stats.py
+msgid "GDP"
+msgstr "PIL"
+
+#: domain/stats.py
+msgid "GDP growth (%)"
+msgstr "Crescita del PIL (%)"
+
+#: domain/stats.py
+msgid "Productivity (GDP per employee)"
+msgstr "Produttività (PIL per dipendente)"
+
+#: domain/stats.py
+msgid "Price stability (lower |inflation| is better)"
+msgstr "Stabilità dei prezzi (meglio se l’|inflazione| è bassa)"
+
+#: domain/stats.py
+msgid "Lower unemployment (%)"
+msgstr "Disoccupazione più bassa (%)"
+
+#: domain/stats.py
+msgid "Solvency (treasury − debt)"
+msgstr "Solvibilità (tesoreria − debito)"
+
+#: domain/stats.py
+msgid "Cross-border trade volume"
+msgstr "Volume di commercio con altri paesi"
+
+#: domain/stats.py
+msgid "Variety of goods produced"
+msgstr "Varietà dei beni prodotti"
+
+#: domain/stats.py
+#, python-brace-format
+msgid "Valid ranking metrics: {metrics}"
+msgstr "Criteri validi: {metrics}"
+
+#: domain/trade.py
+msgid "The current decree imposes a trade embargo on that country."
+msgstr "Il decreto attuale impone un embargo commerciale a quel paese."
+
+#: domain/trade.py
+msgid "The reference value must be positive."
+msgstr "Il valore di riferimento deve essere positivo."
+
+#: domain/trade.py
+msgid "The exchange rate was changed recently; try again later."
+msgstr "Il tasso di cambio è stato modificato da poco; riprova più tardi."
+
+#: domain/trade.py
+#, python-brace-format
+msgid "The maximum exchange-rate change per interval is ±{limit:.1f}%."
+msgstr "La variazione massima del valore per intervallo è ±{limit:.1f}%."
+
+#: domain/trade.py
+msgid "Cross-server offer not found or already closed."
+msgstr "Offerta di un altro server non trovata o già chiusa."
+
+#: domain/trade.py
+msgid "This is a domestic offer; use `eco market buy`."
+msgstr "Questa offerta è del paese; usa `eco mercato compra`."
+
+#: domain/trade.py
+#, python-brace-format
+msgid "{country} needs a trade port to trade internationally."
+msgstr "{country} ha bisogno di un porto commerciale per commerciare con altri paesi."
+
+#: domain/trade.py
+msgid "The buyer has insufficient funds (price + duties + logistics), or the seller country's clearing house lacks liquidity."
+msgstr "Chi compra non ha fondi sufficienti (prezzo + dazi + trasporto), o alla camera di compensazione del paese venditore manca liquidità."
+

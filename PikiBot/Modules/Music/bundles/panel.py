@@ -12,6 +12,7 @@ import rcrd
 
 from ..core import views
 from ..core.errors import NOTHING, Problem
+from ..core.i18n import tr
 from ..core.polls import Action
 from ..core.service import VOLUME_STEP, is_link
 from ..core.views import COMPONENTS_V2, NO_PINGS, Parts
@@ -30,7 +31,7 @@ class PanelBundle(MusicBundle, name="Music panel"):
             await interaction.edit_original_response(
                 components=views.ended(), flags=COMPONENTS_V2, allowed_mentions=NO_PINGS
             )
-            raise Problem(NOTHING)
+            raise Problem(tr(NOTHING))
         return await self.control(interaction)
 
     async def _run_or_vote(
@@ -51,7 +52,7 @@ class PanelBundle(MusicBundle, name="Music panel"):
             )
 
         if not await self.polls.ask(player, member, action, send):
-            await tell(interaction, views.card("🗳️ You voted yes."))
+            await tell(interaction, views.card(tr("🗳️ You voted yes.")))
 
     @rcrd.component_listener("mu:vote:{poll_id}:{answer}")
     @answered
@@ -139,12 +140,12 @@ class PanelBundle(MusicBundle, name="Music panel"):
         # Forms have to be the first answer, so this cannot defer.
         await interaction.send_modal(
             "mu:add",
-            "Add a song",
+            tr("Add a song"),
             [
                 rcrd.Label(
-                    "What do you want to listen to?",
+                    tr("What do you want to listen to?"),
                     rcrd.TextInput("song", max_length=500),
-                    description="The name of a song, or a link to a song or a playlist",
+                    description=tr("The name of a song, or a link to a song or a playlist"),
                 )
             ],
         )
@@ -173,7 +174,7 @@ class PanelBundle(MusicBundle, name="Music panel"):
         assert author is not None
         if author.id != user_id:
             # With a prefix, the results cannot be private.
-            raise Problem("Only who searched can choose. Search with `/music play`.")
+            raise Problem(tr("Only who searched can choose. Search with `/music play`."))
         result = await self.music.play(interaction.guild_id, author.id, interaction.values[0])
         player = self.music.get(interaction.guild_id)
         parts = views.added(result)
@@ -242,5 +243,5 @@ class PanelBundle(MusicBundle, name="Music panel"):
         player = await self.control(interaction)
         track = player.queue.remove_at(self._chosen(player, interaction))
         self.panels.refresh(player)
-        notice = f"🗑️ Removed {views.link(track)}"
+        notice = tr("🗑️ Removed {song}.", song=views.link(track))
         await self._show(interaction, views.queue_page(player, page, notice))

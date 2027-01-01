@@ -164,4 +164,8 @@ def describe_commands(bot: PikiBot) -> dict[str, Any]:
             },
         )
         section["commands"].append(_describe(command))
-    return {"prefix": bot.prefixes.default_text, "sections": list(sections.values())}
+    return {
+        "prefix": bot.prefixes.default_text,
+        "languages": list(bot.available_locales),
+        "sections": list(sections.values()),
+    }

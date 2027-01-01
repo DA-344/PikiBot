@@ -14,12 +14,13 @@ from rcrd.commands import Choice
 from PikiBot.API import Context, group
 
 from ..core.errors import InvalidInput
+from ..core.i18n import N_, tr
 from ..core.rules_store import set_rule
 from ..domain import catalog, government, inventory, market, stats, trade
 from .base import EcoBundle, matching_id_choices, private, quiet, reply, taxes
 from .panels import open_page
 
-MARKET = ("market", "Open market")
+MARKET = ("market", N_("Open market"))
 
 
 class MarketBundle(EcoBundle, name="Market"):
@@ -28,7 +29,13 @@ class MarketBundle(EcoBundle, name="Market"):
     @group("market", "Buy and sell in the country", fallback="offers")
     @private
     async def market(self, ctx: Context, good: str | None = None) -> None:
-        """See what is for sale, and buy or sell with buttons."""
+        """See what is for sale, and buy or sell with buttons.
+
+        Parameters
+        ----------
+        good:
+            Only show this good
+        """
         await open_page(self.eco, ctx, f"market.{good}" if good else "market")
 
     @market.autocomplete("good")
@@ -41,17 +48,22 @@ class MarketBundle(EcoBundle, name="Market"):
     async def goods(self, ctx: Context) -> None:
         async with self.eco.session(ctx) as s:
             goods = await catalog.get_goods(s)
+            sectors = await catalog.get_sectors(s)
         by_sector: dict[str, list[catalog.GoodData]] = {}
         for good in goods.values():
             by_sector.setdefault(good.sector, []).append(good)
         sections = []
         for sector, items in sorted(by_sector.items()):
-            sections.append(f"### {sector.title()}")
+            sections.append(f"### {sectors[sector].name}")
             sections.extend(
-                f"**{good.name}** · usual price {float(good.ref_price):g}"
+                tr(
+                    "**{name}** · usual price {price:g}",
+                    name=good.name,
+                    price=float(good.ref_price),
+                )
                 for good in sorted(items, key=lambda item: item.name.casefold())
             )
-        await reply(ctx, "\n".join(sections), title="🛒 Goods", page=MARKET)
+        await reply(ctx, "\n".join(sections), title=tr("🛒 Goods"), page=MARKET)
 
     @market.duet(
         name="prices",
@@ -65,7 +77,7 @@ class MarketBundle(EcoBundle, name="Market"):
         await reply(
             ctx,
             "\n".join(f"**{goods[k].name}** · {info.fmt(v)}" for k, v in table.items()),
-            title="🏷️ Prices",
+            title=tr("🏷️ Prices"),
             page=MARKET,
         )
 
@@ -77,8 +89,8 @@ class MarketBundle(EcoBundle, name="Market"):
             rows = await inventory.listing(s, "citizen", cid)
         await reply(
             ctx,
-            "\n".join(f"{q:,} × {n}" for _, n, q in rows) or "You have no goods.",
-            title="📦 Your goods",
+            "\n".join(f"{q:,} × {n}" for _, n, q in rows) or tr("You have no goods."),
+            title=tr("📦 Your goods"),
             page=MARKET,
         )
 
@@ -95,6 +107,20 @@ class MarketBundle(EcoBundle, name="Market"):
         company_id: int = 0,
         export: bool = False,
     ) -> None:
+        """
+        Parameters
+        ----------
+        good:
+            What to sell
+        quantity:
+            How many units
+        unit_price:
+            The price of each unit
+        company_id:
+            Your company, or empty for yourself
+        export:
+            Also sell it to other countries
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             kind, oid, acc, label = await self.acting_party(s, info, ctx, company_id)
@@ -113,7 +139,12 @@ class MarketBundle(EcoBundle, name="Market"):
             )
         await reply(
             ctx,
-            f"🏷️ {quantity:,} units are for sale by {label}{', also in other countries' if export else ''}. They are set aside until they sell.",
+            tr(
+                "🏷️ {quantity:,} units are for sale by {seller}{export}. They are set aside until they sell.",
+                quantity=quantity,
+                seller=label,
+                export=tr(", also in other countries") if export else "",
+            ),
             page=MARKET,
         )
 
@@ -127,6 +158,16 @@ class MarketBundle(EcoBundle, name="Market"):
     async def buy(
         self, ctx: Context, offer_id: int, quantity: int, company_id: int = 0
     ) -> None:
+        """
+        Parameters
+        ----------
+        offer_id:
+            The offer or its ID
+        quantity:
+            How many units
+        company_id:
+            Your company, or empty for yourself
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             kind, oid, _, _ = await self.acting_party(s, info, ctx, company_id)
@@ -140,19 +181,35 @@ class MarketBundle(EcoBundle, name="Market"):
                 key=self.eco.key(ctx, "buy"),
                 actor_id=ctx.author.id,
             )
-            msg = f"🛒 Bought {r.quantity}× {r.good_name} for {info.fmt(r.amount)}.{taxes(r.explanation)}"
+            msg = tr(
+                "🛒 Bought {quantity}× {good} for {amount}.{taxes}",
+                quantity=r.quantity,
+                good=r.good_name,
+                amount=info.fmt(r.amount),
+                taxes=taxes(r.explanation),
+            )
         await reply(ctx, msg, page=MARKET)
 
     @market.duet(
         name="cancel", description="Cancel one of your offers and recover the stock"
     )
     async def cancel(self, ctx: Context, offer_id: int, company_id: int = 0) -> None:
+        """
+        Parameters
+        ----------
+        offer_id:
+            The offer or its ID
+        company_id:
+            The company that made it, if any
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             kind, oid, _, _ = await self.acting_party(s, info, ctx, company_id)
             back = await market.cancel_offer(s, offer_id, kind, oid)
         await reply(
-            ctx, f"✅ Offer cancelled. You got {back:,} units back.", page=MARKET
+            ctx,
+            tr("✅ Offer cancelled. You got {quantity:,} units back.", quantity=back),
+            page=MARKET,
         )
 
     # ---- trade with other countries
@@ -169,6 +226,16 @@ class MarketBundle(EcoBundle, name="Market"):
     async def trade_buy(
         self, ctx: Context, offer_id: int, quantity: int, company_id: int = 0
     ) -> None:
+        """
+        Parameters
+        ----------
+        offer_id:
+            The offer or its ID
+        quantity:
+            How many units
+        company_id:
+            Your company, or empty for yourself
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rules = await self.eco.rules(s, info)
@@ -185,7 +252,13 @@ class MarketBundle(EcoBundle, name="Market"):
                 key=self.eco.key(ctx, "imp"),
                 actor_id=ctx.author.id,
             )
-            msg = f"🚢 Imported {r.quantity}× {r.good_name}; paid {info.fmt(r.amount)} plus duties and logistics.{taxes(r.explanation)}"
+            msg = tr(
+                "🚢 Imported {quantity}× {good}; paid {amount} plus duties and logistics.{taxes}",
+                quantity=r.quantity,
+                good=r.good_name,
+                amount=info.fmt(r.amount),
+                taxes=taxes(r.explanation),
+            )
         await reply(ctx, msg)
 
     async def _company_id_autocomplete(
@@ -208,7 +281,13 @@ class MarketBundle(EcoBundle, name="Market"):
             current,
             (
                 (
-                    f"{offer.good_name} · {offer.quantity:,} at {info.fmt(offer.unit_price)} (#{offer.id})",
+                    tr(
+                        "{good} · {quantity:,} at {price} (#{id})",
+                        good=offer.good_name,
+                        quantity=offer.quantity,
+                        price=info.fmt(offer.unit_price),
+                        id=offer.id,
+                    ),
                     offer.id,
                 )
                 for offer in offers
@@ -259,27 +338,41 @@ class MarketBundle(EcoBundle, name="Market"):
                 lines.append(
                     f"1 {info.code} = {await trade.rate_between(s, info, other):.6f} {other.code} ({other.name}, id {other.guild_id})"
                 )
-        await reply(ctx, "\n".join(lines) or "There are no other currencies.")
+        await reply(ctx, "\n".join(lines) or tr("There are no other currencies."))
 
     @rate.duet(
         name="set", description="Set the reference value of the currency (leader)"
     )
     async def set_rate(self, ctx: Context, value: str) -> None:
+        """
+        Parameters
+        ----------
+        value:
+            The new value, more than 0
+        """
         try:
             new = Decimal(value)
         except Exception:
-            raise InvalidInput("Invalid value.") from None
+            raise InvalidInput(tr("Invalid value.")) from None
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             await trade.set_reference_rate(s, self.eco.settings, info, new)
-        await reply(ctx, f"✅ Reference value for {info.code}: {new}")
+        await reply(
+            ctx, tr("✅ Reference value for {code}: {value}", code=info.code, value=new)
+        )
 
     @trade.duet(
         name="deposit",
         description="Add money from the treasury to pay for exports (leader)",
     )
     async def deposit(self, ctx: Context, amount: str) -> None:
+        """
+        Parameters
+        ----------
+        amount:
+            How much to add
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -289,7 +382,10 @@ class MarketBundle(EcoBundle, name="Market"):
             )
         await reply(
             ctx,
-            f"✅ Added {info.fmt(value)} to the clearing house (required to pay for exports).",
+            tr(
+                "✅ Added {amount} to the clearing house (required to pay for exports).",
+                amount=info.fmt(value),
+            ),
         )
 
     @trade.duet(
@@ -297,6 +393,12 @@ class MarketBundle(EcoBundle, name="Market"):
         description="Embargo another country by server ID, or 0 to end them all (leader)",
     )
     async def embargo(self, ctx: Context, guild_id: int) -> None:
+        """
+        Parameters
+        ----------
+        guild_id:
+            Its server ID (again to end it), or 0 to end all
+        """
         from ..core.rules import parse_rule
 
         async with self.eco.session(ctx) as s:
@@ -317,4 +419,10 @@ class MarketBundle(EcoBundle, name="Market"):
                 author_id=ctx.author.id,
                 cycle=info.cycle_now(),
             )
-        await reply(ctx, f"📜 Current embargoes: {sorted(current) or 'none'}")
+        await reply(
+            ctx,
+            tr(
+                "📜 Current embargoes: {countries}",
+                countries=sorted(current) or tr("none"),
+            ),
+        )

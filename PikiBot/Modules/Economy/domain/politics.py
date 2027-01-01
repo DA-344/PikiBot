@@ -19,6 +19,7 @@ from ..core import (
 )
 from ..core.enums import ElectionStatus, GovernmentType, ProposalKind, ProposalStatus
 from ..core.errors import InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.models import (
     Ballot,
     Candidate,
@@ -51,7 +52,9 @@ async def set_government_type(
     try:
         gtype = GovernmentType(gtype)
     except ValueError:
-        raise InvalidInput("Government types are `appointed` or `elected`.") from None
+        raise InvalidInput(
+            tr("Government types are `appointed` or `elected`.")
+        ) from None
     term = (
         info.cycle_now() + rules["gov.term_cycles"]
         if gtype is GovernmentType.ELECTED
@@ -67,7 +70,7 @@ async def set_government_type(
 async def start_election(session: AsyncSession, info: CountryInfo, rules: Rules) -> int:
     if info.government_type is not GovernmentType.ELECTED:
         raise PermissionDenied(
-            "Elections are only available under an `elected` government."
+            tr("Elections are only available under an `elected` government.")
         )
     if (
         await session.execute(
@@ -76,7 +79,7 @@ async def start_election(session: AsyncSession, info: CountryInfo, rules: Rules)
             )
         )
     ).first():
-        raise InvalidInput("An election is already in progress.")
+        raise InvalidInput(tr("An election is already in progress."))
     cycle = info.cycle_now()
     e = Election(
         country_id=info.id,
@@ -98,7 +101,7 @@ async def _open_election(session: AsyncSession, country_id: int) -> Election:
         )
     ).scalar_one_or_none()
     if e is None:
-        raise NotFound("There is no open election.")
+        raise NotFound(tr("There is no open election."))
     return e
 
 
@@ -111,7 +114,7 @@ async def register_candidate(
             session.add(Candidate(election_id=e.id, citizen_id=citizen_id))
             await session.flush()
     except IntegrityError:
-        raise InvalidInput("You are already a candidate.") from None
+        raise InvalidInput(tr("You are already a candidate.")) from None
 
 
 async def vote_candidate(
@@ -132,7 +135,7 @@ async def vote_candidate(
         )
     ).scalar_one_or_none()
     if cand is None:
-        raise NotFound("That person is not a candidate.")
+        raise NotFound(tr("That person is not a candidate."))
     try:
         async with session.begin_nested():
             session.add(
@@ -145,7 +148,9 @@ async def vote_candidate(
             await session.flush()
     except IntegrityError:
         raise InvalidInput(
-            "You have already voted in this election. Votes are final and cannot be changed."
+            tr(
+                "You have already voted in this election. Votes are final and cannot be changed."
+            )
         ) from None
 
 
@@ -159,7 +164,7 @@ async def election_lines(session: AsyncSession, country_id: int) -> list[str]:
         )
     ).scalar_one_or_none()
     if e is None:
-        return ["There are no open elections."]
+        return [tr("There are no open elections.")]
     rows = (
         await session.execute(
             select(Citizen.discord_id, func.count(Ballot.id))
@@ -170,9 +175,9 @@ async def election_lines(session: AsyncSession, country_id: int) -> list[str]:
             .group_by(Citizen.discord_id)
         )
     ).all()
-    return [f"Election #{e.id} until el cycle {e.ends_cycle}"] + [
+    return [tr("Election #{id} until cycle {cycle}", id=e.id, cycle=e.ends_cycle)] + [
         f"<@{d}>" for d, _ in rows
-    ]  # count hidden until el close
+    ]  # the count is hidden until it closes
 
 
 async def close_elections(
@@ -260,7 +265,7 @@ async def create_proposal(
     try:
         kind = ProposalKind(kind)
     except ValueError:
-        raise InvalidInput("Proposal types: decree or policy_toggle.") from None
+        raise InvalidInput(tr("Proposal types: decree or policy_toggle.")) from None
     payload: sc.DecreeProposal | sc.PolicyToggleProposal
     if kind is ProposalKind.DECREE:
         spec = rules.spec(str(key))
@@ -271,10 +276,10 @@ async def create_proposal(
         )  # Validate before voting.
     elif kind is ProposalKind.POLICY_TOGGLE:
         if policy_id is None or active is None:
-            raise InvalidInput("Both policy_id and active are required.")
+            raise InvalidInput(tr("Both policy_id and active are required."))
         payload = sc.PolicyToggleProposal(policy_id=policy_id, active=active)
     else:
-        raise InvalidInput("Proposal types: decree or policy_toggle.")
+        raise InvalidInput(tr("Proposal types: decree or policy_toggle."))
     p = Proposal(
         country_id=info.id,
         kind=kind.value,
@@ -305,7 +310,7 @@ async def vote_proposal(
         )
     ).first()
     if p is None:
-        raise NotFound("Proposal not found or already closed.")
+        raise NotFound(tr("Proposal not found or already closed."))
     try:
         async with session.begin_nested():
             session.add(
@@ -315,7 +320,7 @@ async def vote_proposal(
             )
             await session.flush()
     except IntegrityError:
-        raise InvalidInput("You have already voted on this proposal.") from None
+        raise InvalidInput(tr("You have already voted on this proposal.")) from None
 
 
 async def close_proposals(

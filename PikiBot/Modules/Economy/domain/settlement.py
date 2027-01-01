@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.enums import ChargeBearer, LedgerEntryKind, PolicyEffect, PolicyScope
 from ..core.errors import PolicyDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg, PostResult
 from ..core.policy_engine import Evaluation
 from ..core.policy_store import log_application
@@ -20,7 +21,7 @@ __all__ = ("require_allowed", "settle")
 def require_allowed(ev: Evaluation) -> None:
     if not ev.allowed:
         raise PolicyDenied(
-            "Operation no allowed:\n" + "\n".join(f"- {d}" for d in ev.denials)
+            tr("Operation not allowed:\n") + "\n".join(f"- {d}" for d in ev.denials)
         )
 
 
@@ -81,7 +82,7 @@ async def settle(
             )
     if payee_cost > amount:
         raise PolicyDenied(
-            "Charges assigned to the recipient exceed the transaction amount."
+            tr("Charges assigned to the recipient exceed the transaction amount.")
         )
     if subsidy_to is not None:
         available = await Ledger.balance(session, treasury)

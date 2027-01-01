@@ -25,6 +25,7 @@ This is the table of the keys it must have:
 | dependencies? | dict of dependencies | The dependencies that must be installed to use the plugin |
 | migrations? | string | The folder with the database migrations, relative to the plugin's folder. Defaults to ``migrations`` |
 | always_enabled? | bool | Whether servers cannot turn the extension off in the dashboard. Defaults to ``false`` |
+| locales? | string or locales object | The folder with the translations. See [Translations](#translations) |
 | extras | dict | Extra plugin information |
 
 ### Entrypoint object
@@ -50,6 +51,129 @@ This is the table of the keys it must have:
 | name | string | The canonical name of the package the plugin depends on |
 | version | string | The versions the dependency is under, follows pip version specifier (``>=3.0``, ``>3,<4``, etc.) |
 
+### Locales object
+
+``locales: locales`` is the same as an object with only the ``path``.
+
+| Field name | Field type | Description |
+| :--------: | :--------: | :---------: |
+| path? | string | The folder with the translations, relative to the plugin's folder. Defaults to ``locales`` |
+| catalog? | string | The catalog used when nothing else is chosen. Defaults to ``messages`` |
+| commands? | bool | Whether the commands are translated: their names, descriptions, options and help. Defaults to ``true`` |
+
+## Translations
+
+Every plugin and module has its own translations, in the folder that ``locales`` says:
+
+```yaml
+locales: locales
+```
+
+```
+MyPlugin/
+├── extension.yml
+└── locales/
+    ├── es/LC_MESSAGES/messages.po
+    └── pt-BR/LC_MESSAGES/messages.po
+```
+
+They are [gettext](https://docs.python.org/3/library/gettext.html) catalogs, whose keys are the texts of the code. There is
+no need to compile them. ``reload_extension`` reads them again.
+
+```po
+msgid "play"
+msgstr "reproducir"
+
+msgid "The queue is empty"
+msgstr "La cola está vacía"
+```
+
+The names of the folders are the ones of the languages of Discord, or only their first part: ``es`` is used for both ``es-ES``
+and ``es-419``. What is not translated is shown as it is in the code.
+
+**Commands** are translated without doing anything else. Sync them after changing their translations. Names have to follow the
+rules of Discord, and the ones that do not are ignored with a warning. To keep the commands as they are, and only translate the
+answers:
+
+```yaml
+locales:
+  path: locales
+  commands: false
+```
+
+A single command, group or bundle can do something else with ``localize=True`` or ``localize=False``.
+
+The **name and the description** of ``extension.yml`` are translated too, in the help command and when the plugin is turned off.
+
+**Everything else** is translated when it is sent, in the language of the server:
+
+```python
+await ctx.respond(await ctx.translate("The queue is empty"))
+
+# Without a context, such as in a loop or a button
+text = await bot.translate("The giveaway ended", __name__, guild_id=guild_id)
+```
+
+Both accept strings, embeds, components and lists of components. Translate texts with values before adding them, as in
+``(await ctx.translate("Playing {song}")).format(song=song)``.
+
+When there are many texts, or they are in functions that do not have the context, such as the ones that raise errors, use
+``Texts``. It does not have to be awaited, and it knows the language of the command, button or form that is being answered:
+
+```python
+from PikiBot.API import N_, Texts
+
+tr = Texts(__name__)
+TITLES = {"queue": N_("Queue")}  # N_ marks a text that is translated later, with tr(TITLES["queue"])
+
+raise PlayerError(tr("{song} is already playing", song=song))
+```
+
+In a loop, set the language first: ``with bot.use_locale(await bot.languages.resolve(guild_id)):``. Tasks
+start with the language of the command that created them, so the ones that last longer also need it. With ``None``, texts are
+not translated. Do not name it ``_`` in
+functions that also use ``_`` for the values they ignore, as in ``_, account = ...``.
+
+**The errors of rcrd**, such as the one of a missing option, are always in English, and so are the logs. ``explain_error``
+translates them when they are shown:
+
+```python
+@rcrd.error_handler
+async def on_command_error(self, ctx, error):
+    if not isinstance(error, UsageError):
+        raise error
+    await ctx.respond(explain_error(error, ctx), ephemeral=True)
+```
+
+**The catalogs** do not have to be written by hand. This adds the texts of the commands and the ones inside ``tr``, ``_``,
+``N_`` and ``translate``, removes the ones that no longer exist, and keeps what is already translated. ``LOCALES`` is only
+needed to add languages:
+
+```sh
+make i18n-extract EXTENSION=PikiBot/Plugins/MyPlugin LOCALES=es,fr
+```
+
+Discord allows 8000 characters in each command with its subcommands, options and choices, counting the longest translation of
+each text. Split the biggest groups before translating them.
+
+**The help command** and the other texts of the bot itself are in ``PikiBot/Core/locales``, and are updated with
+``EXTENSION=PikiBot/Core``. To change any of them without touching the bot, translate it in the ``locales_path`` of
+``PikiBot``, which goes first. The texts given to a help command, such as its ``no_category``, are translated there too.
+
+**Catalogs** split the translations of a language in several files. Each text uses the ``catalog`` of ``extension.yml``, unless
+it has one of its own:
+
+```python
+@group("radio", "Listen to the radio", localization_domain="radio")  # its commands use it too
+async def radio(ctx: Context) -> None:
+    await ctx.respond(await ctx.translate("Nothing is playing", domain="radio"))
+```
+
+### The language of a server
+
+Each server can choose its language in the dashboard. If it does not, it is the one it has in Discord, and otherwise the
+``default_locale`` of the bot, which is English. ``ctx.locale`` has it in a command, and ``await bot.languages.resolve(guild_id)``
+anywhere else. The names of the slash commands are different: Discord shows them in the language of each person.
 
 ## Database migrations
 

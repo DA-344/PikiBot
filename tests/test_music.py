@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import signal
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from functools import wraps
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -23,9 +25,11 @@ import rcrd
 from aiohttp import web
 from sqlalchemy import delete, event, insert, select, update
 
-from PikiBot.API import Database, PikiBot
+from PikiBot.API import Database, PikiBot, Translator
 from PikiBot.Core.database import create_engine
+from PikiBot.Core.i18n import answering
 from PikiBot.Modules.Music import main
+from PikiBot.Modules.Music.bundles.base import error_text
 from PikiBot.Modules.Music.bundles.panel import PanelBundle
 from PikiBot.Modules.Music.bundles.playback import PlaybackBundle
 from PikiBot.Modules.Music.bundles.queue import QueueBundle
@@ -79,6 +83,7 @@ from PikiBot.Modules.Music.wrapper import (
 from PikiBot.Modules.Music.wrapper.cache import SLRUCache
 
 GUILD, CHANNEL, ME, USER = 100, 200, 1, 10
+LOCALES = Path(main.__file__).parent / "locales"
 MODEL: Any = MusicPlayerSnapshot
 GUILD_MODEL: Any = MusicGuild
 
@@ -184,7 +189,13 @@ class Node:
             await self.gate.wait()
         if self.fails:
             return web.json_response(
-                {"timestamp": 0, "status": 500, "error": "no", "message": "no", "path": "/"},
+                {
+                    "timestamp": 0,
+                    "status": 500,
+                    "error": "no",
+                    "message": "no",
+                    "path": "/",
+                },
                 status=500,
             )
         self.players.setdefault(guild, {}).update(data)
@@ -210,13 +221,21 @@ class World:
     def __init__(self) -> None:
         self.nodes = [Node("a"), Node("b")]
         self.states: list[Any] = [
-            listener(user, bot=bot)
-            for user, bot in ((ME, True), (USER, False))
+            listener(user, bot=bot) for user, bot in ((ME, True), (USER, False))
         ]
         cache = SimpleNamespace(
             voice_states=lambda _: self.states, member=lambda *_: None
         )
         self.bot: Any = SimpleNamespace(user=SimpleNamespace(id=ME), cache=cache)
+        self.locale = "en"
+        self.translator: Any = None
+
+        async def resolve(_: int) -> str:
+            return self.locale
+
+        self.bot.languages = SimpleNamespace(resolve=resolve)
+        self.bot.use_locale = lambda locale: answering(self.bot, locale)
+        self.bot.translator_for = lambda _: self.translator
         self.left = 0
 
     async def join(self) -> VoiceClient:
@@ -241,7 +260,11 @@ class World:
 
 def listener(user: int, channel: int = CHANNEL, *, bot: bool = False) -> Any:
     return SimpleNamespace(
-        user_id=user, channel_id=channel, member=member(bot), deaf=False, self_deaf=False
+        user_id=user,
+        channel_id=channel,
+        member=member(bot),
+        deaf=False,
+        self_deaf=False,
     )
 
 
@@ -409,7 +432,8 @@ async def test_a_broken_track_is_not_repeated(it: World):
 async def heard(it: World, player: Player, position: int) -> None:
     """The node says how much of the song was played."""
     await it.of(player).send(
-        op="playerUpdate", state={"time": 0, "position": position, "connected": True, "ping": 1}
+        op="playerUpdate",
+        state={"time": 0, "position": position, "connected": True, "ping": 1},
     )
     await until(lambda: position <= player._last_position < position + 1000)
 
@@ -425,7 +449,8 @@ def test_a_cut_song_continues_in_another_node(kind: str):
         await heard(it, player, 40_000)
         # The node forgets the position when the song ends, but it was played.
         await first.send(
-            op="playerUpdate", state={"time": 0, "position": 0, "connected": True, "ping": 1}
+            op="playerUpdate",
+            state={"time": 0, "position": 0, "connected": True, "ping": 1},
         )
         if kind == "stuck":
             await first.event("TrackStuckEvent", thresholdMs=10_000)
@@ -493,9 +518,16 @@ async def test_a_late_failure_does_not_skip_the_new_song(it: World):
 
 @in_world
 async def test_searches_try_other_nodes(it: World):
-    best = next(node for node in it.nodes if node.name == it.client.get_best_node().name)
+    best = next(
+        node for node in it.nodes if node.name == it.client.get_best_node().name
+    )
     other = next(node for node in it.nodes if node is not best)
-    failure = {"message": "no", "severity": "common", "cause": "x", "causeStackTrace": ""}
+    failure = {
+        "message": "no",
+        "severity": "common",
+        "cause": "x",
+        "causeStackTrace": "",
+    }
     best.results["https://x/a"] = {"loadType": "error", "data": failure}
     other.results["https://x/a"] = {"loadType": "track", "data": raw("a")}
     assert names((await it.client.search("https://x/a")).tracks) == ["a"]
@@ -939,7 +971,10 @@ async def test_players_continue_after_a_restart(it: World):
     assert player is not None
     check_filled(player)
     assert it.of(player).playing == "encoded-a"
-    assert (sessions.options["self_mute"], sessions.options["self_deaf"]) == (False, True)
+    assert (sessions.options["self_mute"], sessions.options["self_deaf"]) == (
+        False,
+        True,
+    )
     # The row stays while there is music, in case the bot is killed.
     assert await stored() == [GUILD]
     await player.stop(clear_queue=True)
@@ -994,7 +1029,9 @@ async def test_the_bot_does_not_join_an_empty_channel(it: World):
 @in_database
 async def test_an_invalid_snapshot_is_deleted(it: World):
     async with Database.acquire() as session:
-        await session.execute(insert(MODEL).values(guild_id=GUILD, data=b"{}", position=0))
+        await session.execute(
+            insert(MODEL).values(guild_id=GUILD, data=b"{}", position=0)
+        )
     await Sessions(it).finish()
     assert await stored() == []
 
@@ -1015,7 +1052,9 @@ async def test_a_new_player_is_not_replaced(it: World):
 
 async def row() -> Any:
     async with Database.acquire() as session:
-        return (await session.execute(select(MODEL.data, MODEL.position, MODEL.updated_at))).one()
+        return (
+            await session.execute(select(MODEL.data, MODEL.position, MODEL.updated_at))
+        ).one()
 
 
 def watch() -> list[str]:
@@ -1147,7 +1186,9 @@ def test_the_bot_closes_when_the_process_is_terminated(monkeypatch: pytest.Monke
         handlers: dict[int, Callable[[], None]] = {}
         loop: Any = asyncio.get_running_loop()
         # Windows cannot receive this signal.
-        monkeypatch.setattr(loop, "add_signal_handler", handlers.__setitem__, raising=False)
+        monkeypatch.setattr(
+            loop, "add_signal_handler", handlers.__setitem__, raising=False
+        )
         monkeypatch.setattr(loop, "remove_signal_handler", handlers.pop, raising=False)
         bot = PikiBot(prefix="!", intents=rcrd.default_intents())
         task = asyncio.create_task(bot.start("token", log_level=None))
@@ -1204,7 +1245,11 @@ class Chat:
         return SimpleNamespace(edit=edit, delete=delete)
 
     def use(
-        self, user: int = USER, message_id: int | None = None, values: Any = (), flags: int = 0
+        self,
+        user: int = USER,
+        message_id: int | None = None,
+        values: Any = (),
+        flags: int = 0,
     ) -> Any:
         """A command, or a button if there is a message."""
 
@@ -1224,15 +1269,25 @@ class Chat:
         async def remove() -> None:
             self.messages.pop(message_id or 0, None)
 
-        shown = SimpleNamespace(id=message_id, channel_id=5, flags=flags) if message_id else None
+        shown = (
+            SimpleNamespace(id=message_id, channel_id=5, flags=flags)
+            if message_id
+            else None
+        )
         return SimpleNamespace(
-            guild_id=GUILD, author=SimpleNamespace(id=user), message=shown, values=values,
+            guild_id=GUILD,
+            author=SimpleNamespace(id=user),
+            message=shown,
+            values=values,
             member=SimpleNamespace(
                 id=user,
                 roles=self.roles.get(user, []),
                 permissions=rcrd.Permissions(1 << 5 if user in self.admins else 0),
             ),
-            respond=respond, followup=respond, defer=defer, edit_original_response=edit,
+            respond=respond,
+            followup=respond,
+            defer=defer,
+            edit_original_response=edit,
             delete_original_response=remove,
         )
 
@@ -1289,10 +1344,16 @@ def with_chat(test: Callable[[Chat], Awaitable[None]]) -> Callable[[], None]:
     return run
 
 
-def results(it: World, query: str, *found: str, kind: str = "search", **info: Any) -> None:
+def results(
+    it: World, query: str, *found: str, kind: str = "search", **info: Any
+) -> None:
     items: Any = [raw(name, **info) for name in found]
     if kind == "playlist":
-        items = {"info": {"name": "My list", "selectedTrack": 1}, "pluginInfo": {}, "tracks": items}
+        items = {
+            "info": {"name": "My list", "selectedTrack": 1},
+            "pluginInfo": {},
+            "tracks": items,
+        }
     for node in it.nodes:
         node.results[query] = {"loadType": kind, "data": items}
 
@@ -1321,7 +1382,9 @@ async def test_play_joins_and_shows_the_panel(chat: Chat):
     # The next ones are announced, and the panel is updated by itself.
     await play(chat, "some song")
     assert "Number 1 in the queue" in chat.text(2)
-    await until(lambda: any(b["custom_id"] == "mu:jump" for b in buttons(chat.messages[1])))
+    await until(
+        lambda: any(b["custom_id"] == "mu:jump" for b in buttons(chat.messages[1]))
+    )
     await player.skip()
     await until(lambda: "mu:jump" not in str(buttons(chat.messages[1])))
 
@@ -1379,7 +1442,9 @@ async def test_every_button_works(chat: Chat):
     async def press(name: str, **options: Any) -> None:
         listener = getattr(PanelBundle, name)
         arguments = [None] if options else []
-        await listener.callback(chat.panel, chat.use(message_id=1, **options), *arguments)
+        await listener.callback(
+            chat.panel, chat.use(message_id=1, **options), *arguments
+        )
 
     await press("pause")
     assert player.paused
@@ -1455,12 +1520,21 @@ async def test_only_the_last_suggestions_are_searched(chat: Chat):
     )
     assert [len(answer) for answer in answers] == [0, 0, 1]
     assert answers[2][0].value == "https://x/a"
-    assert [query for node in chat.it.nodes for query in node.searches] == ["ytmsearch:hello"]
+    assert [query for node in chat.it.nodes for query in node.searches] == [
+        "ytmsearch:hello"
+    ]
 
 
 @with_chat
 async def test_a_search_shows_what_to_choose(chat: Chat):
-    results(chat.it, "ytmsearch:some song", "a", "a", uri="https://x/a", artworkUrl="https://x/y.png")
+    results(
+        chat.it,
+        "ytmsearch:some song",
+        "a",
+        "a",
+        uri="https://x/a",
+        artworkUrl="https://x/y.png",
+    )
     results(chat.it, "https://x/a", "a", kind="track")
     for node in chat.it.nodes:
         node.results["https://x/a"]["data"] = raw("a", uri="https://x/a")
@@ -1481,7 +1555,9 @@ async def test_a_search_shows_what_to_choose(chat: Chat):
     assert "### [a]" in chat.text(1) and "Added" in chat.text(50)
     # The next ones are announced. From the panel, they are not.
     await pick(chat.panel, chat.use(USER, 50, chosen, private), None, USER, "play")
-    assert 50 not in chat.messages and "Number 1 in the queue" in chat.text(max(chat.messages))
+    assert 50 not in chat.messages and "Number 1 in the queue" in chat.text(
+        max(chat.messages)
+    )
     count = len(chat.messages)
     await pick(chat.panel, chat.use(USER, 60, chosen, private), None, USER, "panel")
     assert len(chat.messages) == count + 1 and "Number 2" in chat.text(60)
@@ -1541,10 +1617,16 @@ def test_messages_fit_in_discord(count: int):
     async def run(it: World) -> None:
         player = (await it.join()).player
         name = "[x](https://evil) **@everyone** " * 30
-        info = {"author": name, "uri": "https://x/" + "a" * 150, "artworkUrl": "https://x/y.png"}
+        info = {
+            "author": name,
+            "uri": "https://x/" + "a" * 150,
+            "artworkUrl": "https://x/y.png",
+        }
         if count:
             await player.play(track("a" * 300, title=name, **info))
-            player.queue.put([track(str(n), title=name, **info) for n in range(count - 1)])
+            player.queue.put(
+                [track(str(n), title=name, **info) for n in range(count - 1)]
+            )
         bot = PikiBot(prefix="!", intents=rcrd.default_intents())
         no: Any = None
         bot.add(PanelBundle(no, no, no))
@@ -1553,7 +1635,14 @@ def test_messages_fit_in_discord(count: int):
             views.player_panel(player, "⚠️ notice"),
             views.queue_page(player, 0),
             views.queue_page(player, 99),
-            views.choices([track("a", title=name, **info | {"uri": "https://x/" + str(n)}) for n in range(9)], 2**63, "panel"),
+            views.choices(
+                [
+                    track("a", title=name, **info | {"uri": "https://x/" + str(n)})
+                    for n in range(9)
+                ],
+                2**63,
+                "panel",
+            ),
             views.settings(GuildOptions(skip_votes="7"), admin=True),
             views.player_panel(player, None, PanelOptions(artwork=Artwork.LARGE)),
         ):
@@ -1601,7 +1690,11 @@ def test_the_module_can_be_loaded_again(monkeypatch: pytest.MonkeyPatch):
         node = Node("default-node-1")
         await node.start()
         monkeypatch.setenv("LAVALINK_NODE_COUNT", "1")
-        for name, value in (("HOST", "127.0.0.1"), ("PORT", node.port), ("PASSWORD", "pw")):
+        for name, value in (
+            ("HOST", "127.0.0.1"),
+            ("PORT", node.port),
+            ("PASSWORD", "pw"),
+        ):
             monkeypatch.setenv(f"LAVALINK_NODE_1_SERVER_{name}", str(value))
         monkeypatch.setattr(PikiBot, "user", SimpleNamespace(id=ME))
         bot = PikiBot(prefix="!", intents=rcrd.default_intents())
@@ -1649,7 +1742,9 @@ async def crowd(chat: Chat, count: int = 4) -> Player:
     return player
 
 
-async def press(chat: Chat, name: str, user: int = USER, message: int = 1, *args: Any) -> None:
+async def press(
+    chat: Chat, name: str, user: int = USER, message: int = 1, *args: Any
+) -> None:
     listener = getattr(PanelBundle, name)
     await listener.callback(chat.panel, chat.use(user, message), *args)
 
@@ -1784,7 +1879,9 @@ async def test_settings_can_be_changed(it: World):
             if name == "dj":
                 await SettingsBundle.set_djs.callback(chat.configuration, use, None)
             else:
-                await SettingsBundle.change.callback(chat.configuration, use, None, name)
+                await SettingsBundle.change.callback(
+                    chat.configuration, use, None, name
+                )
 
         await change("skip", "off")
         assert "Only the DJs" in chat.private.pop()
@@ -1870,7 +1967,9 @@ def test_custom_emojis(monkeypatch: pytest.MonkeyPatch, tmp_path: Any):
         created.append(name)
         return SimpleNamespace(name=name, id=1 + len(created))
 
-    http = SimpleNamespace(fetch_application_emojis=fetch, create_application_emoji=create)
+    http = SimpleNamespace(
+        fetch_application_emojis=fetch, create_application_emoji=create
+    )
     bot: Any = SimpleNamespace(http=http)
     asyncio.run(icons.load(bot))
     assert icons.icon("pause") == "⏸️"
@@ -1883,7 +1982,9 @@ def test_custom_emojis(monkeypatch: pytest.MonkeyPatch, tmp_path: Any):
     assert len(created) == len(icons.BAR)
 
     def bar(done: float) -> list[str]:
-        return [part.split(":")[1][10:] for part in icons.progress(done).split(">")[:-1]]
+        return [
+            part.split(":")[1][10:] for part in icons.progress(done).split(">")[:-1]
+        ]
 
     assert bar(0) == ["start", *["middle_empty"] * 10, "end_empty"]
     assert bar(0.5)[5:8] == ["middle", "middle_half", "middle_empty"]
@@ -1898,7 +1999,9 @@ ACTION: Any = MusicAction
 
 async def live() -> Any:
     async with Database.acquire() as session:
-        query = select(LIVE.data, LIVE.position, LIVE.updated_at).where(LIVE.guild_id == GUILD)
+        query = select(LIVE.data, LIVE.position, LIVE.updated_at).where(
+            LIVE.guild_id == GUILD
+        )
         return (await session.execute(query)).first()
 
 
@@ -1924,7 +2027,9 @@ async def ask(remote: Remote, kind: str, user: int = USER, **data: Any) -> str |
     return None
 
 
-def with_remote(test: Callable[[Chat, Remote], Awaitable[None]]) -> Callable[[str], None]:
+def with_remote(
+    test: Callable[[Chat, Remote], Awaitable[None]],
+) -> Callable[[str], None]:
     async def in_it(it: World) -> None:
         @with_chat_in(it)
         async def run(chat: Chat) -> None:
@@ -1936,8 +2041,12 @@ def with_remote(test: Callable[[Chat, Remote], Awaitable[None]]) -> Callable[[st
             async with Database.acquire() as session:
                 # What a bot that was killed would leave.
                 await session.execute(delete(LIVE))
-                await session.execute(insert(LIVE).values(guild_id=5, data={}, position=0))
-                await session.execute(insert(ACTION).values(guild_id=5, actor_id=1, kind="stop"))
+                await session.execute(
+                    insert(LIVE).values(guild_id=5, data={}, position=0)
+                )
+                await session.execute(
+                    insert(ACTION).values(guild_id=5, actor_id=1, kind="stop")
+                )
             remote = Remote(it.bot, it.client, chat.music, chat.panels, chat.polls)
             Database.events.start(os.environ["TEST_DATABASE_URL"])
             remote.start()
@@ -1963,11 +2072,20 @@ async def test_the_dashboard_controls_the_music(chat: Chat, remote: Remote):
     results(chat.it, "ytmsearch:x", "a", artworkUrl="https://x/y.png")
     # Without a player, the bot has to know where to go.
     assert "voice channel" in (await ask(remote, "add", 999, query="x") or "")
-    assert await ask(remote, "pause", value=True) == "Nothing is playing. Start with `/music play`."
+    assert (
+        await ask(remote, "pause", value=True)
+        == "Nothing is playing. Start with `/music play`."
+    )
     assert await ask(remote, "add", query="x") is None
     row = await live()
-    assert row.data["track"]["title"] == "a" and row.data["track"]["requester"] == "Alex"
-    assert (row.data["channel"], row.data["queue"], row.data["paused"]) == ("Lounge", [], False)
+    assert (
+        row.data["track"]["title"] == "a" and row.data["track"]["requester"] == "Alex"
+    )
+    assert (row.data["channel"], row.data["queue"], row.data["paused"]) == (
+        "Lounge",
+        [],
+        False,
+    )
 
     # With one, whoever asks does not have to be there.
     for name in ("b", "c", "d"):
@@ -1983,8 +2101,11 @@ async def test_the_dashboard_controls_the_music(chat: Chat, remote: Remote):
         "That song is not in the queue anymore."
     )
     for kind, value, name in (
-        ("pause", True, "paused"), ("volume", 40, "volume"), ("shuffle", True, "shuffle"),
-        ("loop", "loop_all", "loop"), ("autoplay", True, "autoplay"),
+        ("pause", True, "paused"),
+        ("volume", 40, "volume"),
+        ("shuffle", True, "shuffle"),
+        ("loop", "loop_all", "loop"),
+        ("autoplay", True, "autoplay"),
     ):
         value = QueueMode.LOOP_ALL.value if kind == "loop" else value
         assert await ask(remote, kind, value=value) is None
@@ -1993,18 +2114,32 @@ async def test_the_dashboard_controls_the_music(chat: Chat, remote: Remote):
 
     assert await ask(remote, "skip", song="a") is None
     assert (await live()).data["track"]["id"] == "d"
+    # It translates the errors by itself, so the language of the server does not change them.
+    chat.it.translator, chat.it.locale = (
+        Translator(path=LOCALES, default_locale="es"),
+        "es",
+    )
     assert await ask(remote, "skip", song="a") == "The song has already changed."
+    assert "no está en la cola" not in (
+        await ask(remote, "jump", position=1, song="gone") or ""
+    )
     assert await ask(remote, "jump", position=1, song="c") is None
     assert names([player.current]) == ["c"]
     assert await ask(remote, "clear") is None
-    assert await ask(remote, "nonsense") == await ask(remote, "move") == "That cannot be done."
+    assert (
+        await ask(remote, "nonsense")
+        == await ask(remote, "move")
+        == "That cannot be done."
+    )
     assert await ask(remote, "stop") is None
     assert await live() is None
 
 
 @with_remote
 async def test_the_dashboard_searches(chat: Chat, remote: Remote):
-    results(chat.it, "ytmsearch:x", "a", uri="https://x/a", artworkUrl="https://x/y.png")
+    results(
+        chat.it, "ytmsearch:x", "a", uri="https://x/a", artworkUrl="https://x/y.png"
+    )
     # Not in a channel, as nothing is played yet.
     async with Database.acquire() as session:
         action_id = await session.scalar(
@@ -2018,7 +2153,9 @@ async def test_the_dashboard_searches(chat: Chat, remote: Remote):
             await asyncio.sleep(0.02)
             async with Database.acquire() as session:
                 query = select(ACTION.status, ACTION.data, ACTION.result)
-                found = (await session.execute(query.where(ACTION.id == action_id))).first()
+                found = (
+                    await session.execute(query.where(ACTION.id == action_id))
+                ).first()
     assert found.data == {}
     assert [(song["title"], song["url"], song["artwork"]) for song in found.result] == [
         ("a", "https://x/a", "https://x/y.png")
@@ -2057,8 +2194,166 @@ async def test_late_actions_are_not_done(chat: Chat, remote: Remote):
     async with Database.acquire() as session:
         await session.execute(
             insert(ACTION).values(
-                guild_id=GUILD, actor_id=USER, kind="stop", created_at=datetime(2026, 1, 1, tzinfo=UTC)
+                guild_id=GUILD,
+                actor_id=USER,
+                kind="stop",
+                created_at=datetime(2026, 1, 1, tzinfo=UTC),
             )
         )
     await asyncio.sleep(0.5)
     assert chat.it.client.player_manager.get(GUILD) is not None
+
+
+# ---- languages ---------------------------------------------------------------------------------
+
+
+def shown(data: Any) -> list[str]:
+    """Every text that people see, also the ones of the buttons and the menus."""
+    if isinstance(data, list):
+        return [text for item in data for text in shown(item)]
+    if not isinstance(data, dict):
+        return []
+    found = [
+        data[key]
+        for key in ("content", "label", "placeholder", "description", "title")
+        if isinstance(data.get(key), str)
+    ]
+    return found + [text for value in data.values() for text in shown(value)]
+
+
+@pytest.mark.parametrize("locale", [None, *sorted(p.name for p in LOCALES.iterdir())])
+def test_everything_is_translated(locale: str | None) -> None:
+    """Without a language, every translation is marked, to find the texts that do not have one."""
+
+    @with_chat
+    async def run(chat: Chat) -> None:
+        it = chat.it
+        it.locale = locale or "marked"
+        it.translator = (
+            Translator(path=LOCALES, default_locale="en")
+            if locale
+            else SimpleNamespace(translate_sync=lambda text, *_, **__: f"«{text}»")
+        )
+        seen: list[str] = []
+
+        def look(parts: Any) -> None:
+            data = [part.to_dict() for part in parts]
+            assert sum(map(count_components, data)) <= 40
+            for item in buttons(parts):
+                assert len(item.get("label") or "") <= 80
+                assert len(item.get("placeholder") or "") <= 150
+                for option in item.get("options", []):
+                    assert len(option["label"]) <= 100
+            seen.extend(shown(data))
+
+        def everything() -> str:
+            return "\n".join(text_of(parts) for parts in chat.messages.values())
+
+        def look_around() -> None:
+            for parts in chat.messages.values():
+                look(parts)
+            seen.extend(chat.private)
+            chat.private.clear()
+
+        async def use(call: Any) -> None:
+            """Like the bot does, which sets the language of the commands and the buttons."""
+            with it.bot.use_locale(it.locale):
+                try:
+                    await call
+                except Exception as error:
+                    seen.append(error_text(error))
+            look_around()
+
+        queue, panel, own = chat.queue, chat.panel, chat.playback
+        results(it, "ytmsearch:x", "a", "b", kind="playlist")
+        await use(PanelBundle.pause.callback(panel, chat.use(USER, 9)))
+        await use(own.play_link(chat.use(), "x"))
+        player = chat.music.get(GUILD)
+        await use(own.play_link(chat.use(), "x"))
+        results(it, "ytmsearch:y", "c")
+        await use(own.play_link(chat.use(), "y"))
+        await use(QueueBundle.shuffle.callback(queue, chat.use(), True))
+        await use(QueueBundle.autoplay.callback(queue, chat.use(), True))
+        for mode in QueueMode:
+            await use(QueueBundle.loop.callback(queue, chat.use(), mode.value))
+        await use(QueueBundle.autoplay.callback(queue, chat.use(), False))
+        await use(QueueBundle.move.callback(queue, chat.use(), 1, 2))
+        await use(QueueBundle.move.callback(queue, chat.use(), 99, 2))
+        await use(PlaybackBundle.pause.callback(own, chat.use()))
+        await use(PlaybackBundle.resume.callback(own, chat.use()))
+        await use(PlaybackBundle.volume.callback(own, chat.use(), 50))
+        await use(PlaybackBundle.join.callback(own, chat.use()))
+        await use(PlaybackBundle.join.callback(own, chat.use(99)))
+        await use(SettingsBundle.settings.callback(chat.configuration, chat.use()))
+
+        forms: list[Any] = []
+
+        async def send_modal(_: str, title: str, fields: Any) -> None:
+            forms.append(title)
+            for field in map(rcrd.Label.to_dict, fields):
+                assert len(field["label"]) <= 45
+                forms.extend(shown(field))
+
+        await use(
+            PanelBundle.add.callback(panel, SimpleNamespace(send_modal=send_modal))
+        )
+        assert len(forms) >= 3 and len(forms[0]) <= 45
+        seen += forms
+
+        with it.bot.use_locale(it.locale):
+            live = track("live", isStream=True)
+            look(views.queue_page(player, 0))
+            look(views.choices([live], USER, "panel"))
+            look(views.settings(GuildOptions(skip_votes="7"), admin=False))
+
+        # Nobody uses anything from here: the bot changes the messages by itself.
+        chat.panels._notices[GUILD] = ("a", panels_module.monotonic())
+        player.queue.clear()
+        player.queue.put([live])
+        await player.skip()
+        text = "«⚠️ {song} could not be played.»"
+        wanted = (
+            text if locale is None else it.translator.translate_sync(text[1:-1], locale)
+        )
+        await until(lambda: wanted.format(song="a") in everything())
+        look_around()
+
+        it.states += [listener(USER + number) for number in range(1, 4)]
+        player.queue.put([track("b")])
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(polls_module, "DURATION", 0.1)
+            for bundle, command in (
+                (own, PlaybackBundle.skip),
+                (own, PlaybackBundle.previous),
+                (own, PlaybackBundle.stop),
+            ):
+                await use(command.callback(bundle, chat.use()))
+                await until(lambda: not chat.polls._polls)
+                await asyncio.sleep(0.05)
+                look_around()
+            await use(QueueBundle.jump.callback(queue, chat.use(), 1))
+            await until(lambda: not chat.polls._polls)
+        await use(PlaybackBundle.skip.callback(own, chat.use()))
+        it.states[1:] = [listener(USER)]  # the vote is decided because the others leave
+        await chat.polls.recheck(GUILD)
+        look_around()
+        await chat.music.stop(player)
+        ended = "⏹️"
+        await until(lambda: ended in everything())
+        look_around()
+
+        if locale is None:
+            for text in seen:
+                left = re.sub(
+                    r"<[^>]*>|\b(someone|My list|live|a|b|c)\b(?![^«]*»)", "", text
+                )
+                while left != (left := re.sub(r"«[^«»]*»", "", left)):
+                    pass
+                assert not re.search(r"[^\W\d_]{2}", left), text
+        else:
+            catalog = it.translator.load_catalog(locale, "messages")
+            assert seen and catalog.gettext("Queue") != "Queue"
+            for text in seen:
+                assert "{" not in text
+
+    run()

@@ -12,6 +12,7 @@ from PikiBot.API import Database, PikiBundle
 
 from ..core import store, views
 from ..core.errors import GiveawayError
+from ..core.i18n import tr
 from ..core.runtime import Giveaways
 from ..core.views import PEOPLE_SIZE
 from .base import answered, show, tell
@@ -21,7 +22,7 @@ __all__ = ("MemberBundle",)
 
 def _place(interaction: rcrd.Interaction) -> tuple[int, rcrd.Member]:
     if interaction.guild_id is None or interaction.member is None:
-        raise GiveawayError("Giveaways only work in servers.")
+        raise GiveawayError(tr("Giveaways only work in servers."))
     return interaction.guild_id, interaction.member
 
 
@@ -47,19 +48,13 @@ class MemberBundle(PikiBundle, name="Giveaways for members"):
         left = await store.leave(giveaway_id, member.id)
         if left:
             self.giveaways.recount(giveaway_id)
-        await show(
-            interaction,
-            [
-                *views.card("🚪 You left the giveaway.", info.options.color),
-                rcrd.ActionRow(
-                    [
-                        views.button(
-                            "enter", giveaway_id, "Enter again", info.options.emoji
-                        )
-                    ]
-                ),
-            ],
-        )
+        parts = views.card(tr("🚪 You left the giveaway."), info.options.color)
+        if not info.closed:
+            again = views.button(
+                "enter", giveaway_id, tr("Enter again"), info.options.emoji
+            )
+            parts.append(rcrd.ActionRow([again]))
+        await show(interaction, parts)
 
     @rcrd.component_listener("gw:claim:{giveaway_id}")
     @answered(new=True)
@@ -89,7 +84,9 @@ class MemberBundle(PikiBundle, name="Giveaways for members"):
             and not author.bot
             and message.webhook_id is None
         ):
-            self.giveaways.count_message(message.guild_id, author.id)
+            self.giveaways.count_message(
+                message.guild_id, message.channel_id, author.id
+            )
 
     @rcrd.listen("MESSAGE_DELETE")
     async def on_message_delete(self, message: rcrd.MessageDelete) -> None:

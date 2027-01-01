@@ -1,0 +1,663 @@
+# German translations of the Support module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Support 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:47+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: de\n"
+"Language-Team: German\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+msgid "Support Desk"
+msgstr "Support"
+
+#. Description of the module
+msgid "Support tickets in private threads, managed from Discord and from the dashboard."
+msgstr "Support-Tickets in privaten Threads, verwaltet über Discord und die Website."
+
+#. Title of a group of commands
+#: core/views.py
+msgid "Support"
+msgstr "Support"
+
+#. Description of a group of commands
+msgid "Open tickets, and manage them from their thread."
+msgstr "Öffne Tickets und verwalte sie in ihrem Thread."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ticket"
+msgstr "ticket"
+
+#. /ticket, up to 100 characters
+msgid "Get help from the team of this server"
+msgstr "Hol dir Hilfe vom Team dieses Servers"
+
+#. Help of ticket
+#. /ticket open, up to 100 characters
+#. Help of ticket open
+msgid "Open a ticket, or find the ones you already have."
+msgstr "Öffne ein Ticket oder finde die, die du schon hast."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "open"
+msgstr "öffnen"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "manage"
+msgstr "verwalten"
+
+#. /ticket manage, up to 100 characters
+#. Help of ticket manage
+msgid "Change the status, the priority or the agent of this ticket."
+msgstr "Ändere den Status, die Priorität oder den Agenten dieses Tickets."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "close"
+msgstr "schließen"
+
+#. /ticket close, up to 100 characters
+#. Help of ticket close
+msgid "Close this ticket."
+msgstr "Schließe dieses Ticket."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "add"
+msgstr "hinzufügen"
+
+#. /ticket add, up to 100 characters
+#. Help of ticket add
+msgid "Add someone to this ticket."
+msgstr "Füge jemanden zu diesem Ticket hinzu."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "member"
+msgstr "mitglied"
+
+#. /ticket add member, up to 100
+msgid "Who will be able to read it and write in it"
+msgstr "Wer es lesen und darin schreiben können soll"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "remove"
+msgstr "entfernen"
+
+#. /ticket remove, up to 100 characters
+#. Help of ticket remove
+msgid "Remove someone who was added to this ticket."
+msgstr "Entferne jemanden, der zu diesem Ticket hinzugefügt wurde."
+
+#. /ticket remove member, up to 100
+msgid "Who will not see it anymore"
+msgstr "Wer es nicht mehr sehen soll"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "team"
+msgstr "team"
+
+#. /ticket team, up to 100 characters
+#. Help of ticket team
+msgid "Choose who is in the support team without needing a role."
+msgstr "Lege fest, wer auch ohne Rolle zum Support-Team gehört."
+
+#: bundles/base.py
+msgid "❌ Discord does not let me do it. Tell the team of the server to check my permissions."
+msgstr "❌ Discord lässt mich das nicht tun. Bitte das Team des Servers, meine Berechtigungen zu prüfen."
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Etwas ist schiefgelaufen. Der Fehler wurde protokolliert."
+
+#: bundles/tickets.py
+msgid "Tickets only work in servers."
+msgstr "Tickets funktionieren nur auf Servern."
+
+#: bundles/tickets.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "Die Datenbank ist noch nicht verfügbar. Versuch es in ein paar Sekunden erneut."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "Answer “{question}”."
+msgstr "Beantworte „{question}“."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "Choose one of the answers of “{question}”."
+msgstr "Wähle eine der Antworten von „{question}“."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "The answer to “{question}” needs between {minimum} and {maximum} characters."
+msgstr "Die Antwort auf „{question}“ braucht zwischen {minimum} und {maximum} Zeichen."
+
+#: bundles/tickets.py
+msgid "Use this inside the thread of an open ticket."
+msgstr "Benutze das im Thread eines offenen Tickets."
+
+#: bundles/tickets.py core/runtime.py core/store.py
+msgid "Only the support team can do this."
+msgstr "Das kann nur das Support-Team."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🔒 {ticket} is closed."
+msgstr "🔒 {ticket} ist geschlossen."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {user} can see it now."
+msgstr "✅ {user} kann es jetzt sehen."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {user} cannot see it anymore."
+msgstr "✅ {user} kann es nicht mehr sehen."
+
+#: bundles/tickets.py core/store.py
+msgid "You need the Manage Server permission to do this."
+msgstr "Dafür brauchst du die Berechtigung „Server verwalten“."
+
+#: bundles/tickets.py
+msgid "Create a department in the dashboard first."
+msgstr "Erstelle zuerst eine Abteilung auf der Website."
+
+#: bundles/tickets.py
+msgid "✅ Saved."
+msgstr "✅ Gespeichert."
+
+#: bundles/tickets.py
+msgid "You cannot open tickets for this anymore."
+msgstr "Dafür kannst du keine Tickets mehr öffnen."
+
+#: bundles/tickets.py
+msgid "The questions have just changed. Open the ticket again to see the new ones."
+msgstr "Die Fragen haben sich gerade geändert. Öffne das Ticket noch einmal, um die neuen zu sehen."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "The subject needs between {minimum} and {maximum} characters."
+msgstr "Der Betreff braucht zwischen {minimum} und {maximum} Zeichen."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🙋 {ticket} is yours now."
+msgstr "🙋 {ticket} gehört jetzt dir."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ You are in {channel}."
+msgstr "✅ Du bist in {channel}."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {ticket} is resolved."
+msgstr "✅ {ticket} ist gelöst."
+
+#: bundles/tickets.py
+msgid "↩️ The team will look at it again. Tell them more here."
+msgstr "↩️ Das Team sieht es sich noch einmal an. Schreib hier, was noch fehlt."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🔓 {ticket} is open again"
+msgstr "🔓 {ticket} ist wieder offen"
+
+#: bundles/tickets.py
+msgid "✅ Moved."
+msgstr "✅ Verschoben."
+
+#: core/runtime.py
+msgid "View Channel"
+msgstr "Kanal ansehen"
+
+#: core/runtime.py
+msgid "Read Message History"
+msgstr "Nachrichtenverlauf anzeigen"
+
+#: core/runtime.py
+msgid "Create Private Threads"
+msgstr "Private Threads erstellen"
+
+#: core/runtime.py
+msgid "Send Messages in Threads"
+msgstr "Nachrichten in Threads senden"
+
+#: core/runtime.py
+msgid "Manage Threads"
+msgstr "Threads verwalten"
+
+#: core/runtime.py
+msgid "Discord does not let me do it. Check my permissions in the channel of the department."
+msgstr "Discord lässt mich das nicht tun. Prüfe meine Berechtigungen im Kanal der Abteilung."
+
+#: core/runtime.py
+msgid "It does not exist in Discord anymore."
+msgstr "Das gibt es in Discord nicht mehr."
+
+#: core/runtime.py
+msgid "Discord did not accept it."
+msgstr "Discord hat es nicht akzeptiert."
+
+#: core/runtime.py
+msgid "The thread of this ticket was deleted. It can be created again in the dashboard."
+msgstr "Der Thread dieses Tickets wurde gelöscht. Er kann auf der Website neu erstellt werden."
+
+#: core/runtime.py
+msgid "That person is not in the server."
+msgstr "Diese Person ist nicht auf dem Server."
+
+#: core/runtime.py
+msgid "I cannot see the channel, or it does not exist anymore."
+msgstr "Ich kann den Kanal nicht sehen, oder er existiert nicht mehr."
+
+#: core/runtime.py
+msgid "It has to be a normal text channel of this server."
+msgstr "Es muss ein normaler Textkanal dieses Servers sein."
+
+#: core/runtime.py
+msgid "Choose at least one department that is enabled."
+msgstr "Wähle mindestens eine aktive Abteilung."
+
+#: core/runtime.py
+msgid "You cannot open tickets for this right now."
+msgstr "Dafür kannst du gerade keine Tickets öffnen."
+
+#: core/runtime.py
+msgid "You cannot open tickets here."
+msgstr "Du kannst hier keine Tickets öffnen."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You need the role {role} to open this ticket."
+msgstr "Du brauchst die Rolle {role}, um dieses Ticket zu öffnen."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You need one of these roles to open this ticket: {roles}."
+msgstr "Du brauchst eine dieser Rollen, um dieses Ticket zu öffnen: {roles}."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "I need these permissions in {channel}: {permissions}."
+msgstr "Ich brauche diese Berechtigungen in {channel}: {permissions}."
+
+#: core/runtime.py
+#, python-brace-format
+msgid ""
+"Tickets cannot be opened here right now. Tell the team of the server:\n"
+"> {problem}"
+msgstr ""
+"Hier können gerade keine Tickets geöffnet werden. Sag dem Team des Servers Bescheid:\n"
+"> {problem}"
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You could not write in the ticket, because you do not have access to {channel}. Tell the team of the server."
+msgstr "Du könntest im Ticket nicht schreiben, weil du keinen Zugriff auf {channel} hast. Sag dem Team des Servers Bescheid."
+
+#: core/runtime.py
+msgid "Discord did not create a private thread. Try again."
+msgstr "Discord hat keinen privaten Thread erstellt. Versuch es noch einmal."
+
+#: core/runtime.py
+msgid "Discord is not working well."
+msgstr "Discord funktioniert gerade nicht richtig."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "The ticket could not be opened. {problem} Try again in a moment."
+msgstr "Das Ticket konnte nicht geöffnet werden. {problem} Versuch es gleich noch einmal."
+
+#: core/runtime.py core/store.py
+msgid "This ticket already has a thread."
+msgstr "Dieses Ticket hat schon einen Thread."
+
+#: core/runtime.py core/store.py
+msgid "This ticket is closed. Reopen it first."
+msgstr "Dieses Ticket ist geschlossen. Öffne es zuerst wieder."
+
+#: core/runtime.py
+msgid "Move the ticket to a department first."
+msgstr "Verschiebe das Ticket zuerst in eine Abteilung."
+
+#: core/runtime.py core/store.py
+msgid "That ticket does not exist anymore."
+msgstr "Dieses Ticket existiert nicht mehr."
+
+#: core/runtime.py core/store.py
+msgid "That cannot be done."
+msgstr "Das ist nicht möglich."
+
+#: core/runtime.py
+msgid "That person opened the ticket."
+msgstr "Diese Person hat das Ticket geöffnet."
+
+#: core/runtime.py
+msgid "Bots cannot be added."
+msgstr "Bots können nicht hinzugefügt werden."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "That person cannot see {channel}."
+msgstr "Diese Person kann {channel} nicht sehen."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "Write an answer of {n} characters at most."
+msgstr "Schreib eine Antwort mit höchstens {n} Zeichen."
+
+#: core/runtime.py
+msgid "Only answers from the dashboard can be deleted here."
+msgstr "Hier können nur Antworten gelöscht werden, die über die Website gesendet wurden."
+
+#: core/runtime.py core/store.py
+msgid "Only whoever wrote it can do this."
+msgstr "Das kann nur, wer es geschrieben hat."
+
+#: core/runtime.py
+msgid "It was tried many times, but it did not work."
+msgstr "Es wurde oft versucht, hat aber nicht geklappt."
+
+#: core/store.py
+msgid "That department does not exist anymore."
+msgstr "Diese Abteilung existiert nicht mehr."
+
+#: core/store.py
+msgid "That ticket was already created."
+msgstr "Dieses Ticket wurde schon erstellt."
+
+#: core/store.py
+msgid "You already have an open ticket about this. Use `/ticket open` to find it."
+msgstr "Du hast dazu schon ein offenes Ticket. Mit `/ticket öffnen` findest du es."
+
+#: core/store.py
+msgid "The conversation of this ticket was already deleted. Open a new one."
+msgstr "Die Unterhaltung dieses Tickets wurde schon gelöscht. Öffne ein neues."
+
+#: core/store.py
+msgid "That person is not an agent of this department."
+msgstr "Diese Person gehört nicht zum Team dieser Abteilung."
+
+#: core/store.py
+msgid "This ticket is already yours."
+msgstr "Dieses Ticket gehört dir schon."
+
+#: core/store.py
+msgid "Someone else has already claimed this ticket. It can still be assigned to you."
+msgstr "Jemand anderes hat dieses Ticket schon übernommen. Es kann dir trotzdem zugewiesen werden."
+
+#: core/store.py
+msgid "That department is not available."
+msgstr "Diese Abteilung ist nicht verfügbar."
+
+#: core/store.py
+msgid "A ticket can have 10 tags at most."
+msgstr "Ein Ticket kann höchstens 10 Tags haben."
+
+#: core/store.py
+msgid "There are too many people in this ticket."
+msgstr "In diesem Ticket sind zu viele Personen."
+
+#: core/store.py
+msgid "That person was not added to this ticket."
+msgstr "Diese Person wurde diesem Ticket nicht hinzugefügt."
+
+#: core/store.py
+msgid "Write a note of 4000 characters at most."
+msgstr "Schreib eine Notiz mit höchstens 4000 Zeichen."
+
+#: core/store.py
+msgid "That note does not exist anymore."
+msgstr "Diese Notiz existiert nicht mehr."
+
+#: core/store.py
+msgid "Close the ticket first."
+msgstr "Schließe zuerst das Ticket."
+
+#: core/views.py
+msgid "Open"
+msgstr "Offen"
+
+#: core/views.py
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#: core/views.py
+msgid "Waiting for the requester"
+msgstr "Wartet auf die anfragende Person"
+
+#: core/views.py
+msgid "Waiting for support"
+msgstr "Wartet auf den Support"
+
+#: core/views.py
+msgid "Escalated"
+msgstr "Eskaliert"
+
+#: core/views.py
+msgid "Resolved"
+msgstr "Gelöst"
+
+#: core/views.py
+msgid "Closed"
+msgstr "Geschlossen"
+
+#: core/views.py
+msgid "Low"
+msgstr "Niedrig"
+
+#: core/views.py
+msgid "Normal"
+msgstr "Normal"
+
+#: core/views.py
+msgid "High"
+msgstr "Hoch"
+
+#: core/views.py
+msgid "Urgent"
+msgstr "Dringend"
+
+#: core/views.py
+msgid "Low priority"
+msgstr "Niedrige Priorität"
+
+#: core/views.py
+msgid "Normal priority"
+msgstr "Normale Priorität"
+
+#: core/views.py
+msgid "High priority"
+msgstr "Hohe Priorität"
+
+#: core/views.py
+msgid "Urgent priority"
+msgstr "Dringende Priorität"
+
+#: core/views.py
+msgid "What do you need help with?"
+msgstr "Wobei brauchst du Hilfe?"
+
+#: core/views.py
+msgid "Subject"
+msgstr "Betreff"
+
+#: core/views.py
+msgid "What it is about, in a few words"
+msgstr "Worum es geht, in wenigen Worten"
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## 🎫 Ticket {ticket}\n"
+"Your private conversation with the team is ready: {channel}"
+msgstr ""
+"## 🎫 Ticket {ticket}\n"
+"Dein privates Gespräch mit dem Team ist bereit: {channel}"
+
+#: core/views.py
+msgid "Go to the ticket"
+msgstr "Zum Ticket"
+
+#: core/views.py
+msgid "Choose what you need help with. Only you and the team will see it."
+msgstr "Wähle, wobei du Hilfe brauchst. Nur du und das Team sehen es."
+
+#: core/views.py
+msgid "There is nothing to open tickets for yet. It is set up in the dashboard."
+msgstr "Es gibt noch nichts, wofür du Tickets öffnen kannst. Das wird auf der Website eingerichtet."
+
+#: core/views.py
+msgid "### Your tickets"
+msgstr "### Deine Tickets"
+
+#: core/views.py
+msgid "Reopen"
+msgstr "Wieder öffnen"
+
+#: core/views.py
+msgid "View"
+msgstr "Ansehen"
+
+#: core/views.py
+#, python-brace-format
+msgid "👤 {user} · opened {when}"
+msgstr "👤 {user} · geöffnet {when}"
+
+#: core/views.py
+msgid "No department"
+msgstr "Keine Abteilung"
+
+#: core/views.py
+msgid "Nobody yet"
+msgstr "Noch niemand"
+
+#: core/views.py
+msgid "The rest is in the dashboard."
+msgstr "Der Rest steht auf der Website."
+
+#: core/views.py
+msgid "Claim"
+msgstr "Übernehmen"
+
+#: core/views.py
+msgid "It is not solved"
+msgstr "Nicht gelöst"
+
+#: core/views.py
+msgid "Resolve"
+msgstr "Lösen"
+
+#: core/views.py
+msgid "Close"
+msgstr "Schließen"
+
+#: core/views.py
+msgid "Manage"
+msgstr "Verwalten"
+
+#: core/views.py
+msgid "Only the people of this thread, and whoever can manage the threads of this server, can read it. The team also sees it in the dashboard."
+msgstr "Nur die Personen in diesem Thread und wer die Threads dieses Servers verwalten kann, können mitlesen. Das Team sieht es auch auf der Website."
+
+#: core/views.py
+#, python-brace-format
+msgid "✅ {user}, this ticket was marked as **resolved**. If you still need help, write here."
+msgstr "✅ {user}, dieses Ticket wurde als **gelöst** markiert. Wenn du noch Hilfe brauchst, schreib hier."
+
+#: core/views.py
+msgid "🔒 This ticket is **closed**. Use `/ticket open` to reopen it."
+msgstr "🔒 Dieses Ticket ist **geschlossen**. Mit `/ticket öffnen` kannst du es wieder öffnen."
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## Close {ticket}?\n"
+"Nobody will be able to write in this thread until it is reopened."
+msgstr ""
+"## {ticket} schließen?\n"
+"Niemand kann in diesem Thread schreiben, bis es wieder geöffnet wird."
+
+#: core/views.py
+msgid "Close the ticket"
+msgstr "Ticket schließen"
+
+#: core/views.py
+msgid "**Assigned to**"
+msgstr "**Zugewiesen an**"
+
+#: core/views.py
+msgid "Nobody"
+msgstr "Niemand"
+
+#: core/views.py
+msgid "**Department**"
+msgstr "**Abteilung**"
+
+#: core/views.py
+msgid "Move it to another one"
+msgstr "In eine andere verschieben"
+
+#: core/views.py
+msgid "**Add or remove someone else**"
+msgstr "**Jemand anderen hinzufügen oder entfernen**"
+
+#: core/views.py
+msgid "Choose someone"
+msgstr "Wähle jemanden"
+
+#: core/views.py
+msgid "The support team"
+msgstr "Das Support-Team"
+
+#: core/views.py
+msgid "The roles of each department are chosen in the dashboard. Here you can add people without them."
+msgstr "Die Rollen jeder Abteilung werden auf der Website ausgewählt. Hier kannst du Personen ohne diese Rollen hinzufügen."
+
+#: core/views.py
+msgid "Choose a department"
+msgstr "Wähle eine Abteilung"
+
+#: core/views.py
+msgid "no roles"
+msgstr "keine Rollen"
+
+#: core/views.py
+msgid "Nobody without a role"
+msgstr "Niemand ohne Rolle"
+
+#: core/views.py
+msgid "🎫 New ticket"
+msgstr "🎫 Neues Ticket"
+
+#: core/views.py
+msgid "🔴 Escalated"
+msgstr "🔴 Eskaliert"
+
+#: core/views.py
+msgid "🚨 Urgent"
+msgstr "🚨 Dringend"
+
+#: core/views.py
+msgid "⏰ Nobody has answered in time"
+msgstr "⏰ Niemand hat rechtzeitig geantwortet"
+
+#: core/views.py
+msgid "⏰ Not solved in time"
+msgstr "⏰ Nicht rechtzeitig gelöst"
+
+#: core/views.py
+msgid "🔒 Closed"
+msgstr "🔒 Geschlossen"
+
+#: core/views.py
+msgid "Join"
+msgstr "Beitreten"
+

@@ -15,6 +15,7 @@ from rcrd.commands import Choice, Option
 from PikiBot.API import Context, group
 
 from ..core import views
+from ..core.i18n import tr
 from ..core.panels import Panels
 from ..core.polls import Polls
 from ..core.service import MAX_VOLUME, Music, is_link
@@ -119,14 +120,14 @@ class PlaybackBundle(MusicBundle, name="Music", contexts=[rcrd.InteractionContex
         """Pause the music."""
         player = await self.start(ctx)
         await self.music.pause(player, True)
-        await self.done(ctx, player, "⏸️ Paused.")
+        await self.done(ctx, player, tr("⏸️ Paused."))
 
     @music_group.duet(name="resume")
     async def resume(self, ctx: Context) -> None:
         """Continue the music after pausing it."""
         player = await self.start(ctx)
         await self.music.pause(player, False)
-        await self.done(ctx, player, "▶️ Playing.")
+        await self.done(ctx, player, tr("▶️ Playing."))
 
     @music_group.duet(name="skip", aliases=("next",))
     async def skip(self, ctx: Context) -> None:
@@ -152,14 +153,15 @@ class PlaybackBundle(MusicBundle, name="Music", contexts=[rcrd.InteractionContex
             From 0 to 200. The normal one is 100
         """
         player = await self.start(ctx)
-        await self.done(ctx, player, f"🔊 Volume: {await self.music.set_volume(player, level)}%.")
+        value = await self.music.set_volume(player, level)
+        await self.done(ctx, player, tr("🔊 Volume: {value}%.", value=value))
 
     @music_group.duet(name="join")
     async def join(self, ctx: Context) -> None:
         """Bring the bot to your voice channel."""
         await ctx.defer(ephemeral=True)
         player = await self.music.join(ctx.guild_id, ctx.author.id)
-        await self.done(ctx, player, f"👋 I am in <#{player.channel_id}>.")
+        await self.done(ctx, player, tr("👋 I am in <#{channel}>.", channel=player.channel_id))
 
     @music_group.duet(name="stop", aliases=("leave", "disconnect"))
     async def stop(self, ctx: Context) -> None:

@@ -19,10 +19,11 @@ import rcrd
 from rcrd import commands
 from rcrd.commands import Choice
 
-from PikiBot.API import Context, PikiBundle
+from PikiBot.API import Context, PikiBundle, explain_error
 
 from ..core.enums import AccountKind
 from ..core.errors import EconomyError, InvalidInput, NoEconomy, NotCitizen
+from ..core.i18n import N_, tr
 from ..core.runtime import Economy
 from ..domain import catalog, companies, countries
 
@@ -61,7 +62,7 @@ COMPONENTS_V2 = rcrd.MessageFlags.IS_COMPONENTS_V2
 ACCENT_COLOR = 0x11806A
 ERROR_COLOR = 0xD83C3E
 # Text displays notify the users they mention, unlike embeds.
-NO_POLICY = "No applicable policy."
+NO_POLICY = N_("No applicable policy.")
 NO_PINGS: dict[str, Any] = {"parse": []}
 # The commands with a public loading message, which would make their errors public too.
 _public_loading: WeakSet[Context] = WeakSet()
@@ -108,7 +109,7 @@ async def component_state(interaction: rcrd.Interaction, denied: str) -> dict | 
     data = await interaction.get_cached_data()
     if data is None or data["expires"] < time():
         await interaction.respond(
-            "This card expired. Open it again with the original command.",
+            tr("This card expired. Open it again with the original command."),
             ephemeral=True,
         )
         return None
@@ -123,7 +124,7 @@ def navigation_row(prefix: str, data: dict, index: int, last: int) -> rcrd.Actio
         [
             rcrd.Button(
                 custom_id=f"{prefix}:previous",
-                label="Previous",
+                label=tr("Previous"),
                 emoji="◀️",
                 style=rcrd.ButtonStyle.SECONDARY,
                 disabled=index == 0,
@@ -131,7 +132,7 @@ def navigation_row(prefix: str, data: dict, index: int, last: int) -> rcrd.Actio
             ),
             rcrd.Button(
                 custom_id=f"{prefix}:next",
-                label="Next",
+                label=tr("Next"),
                 emoji="▶️",
                 style=rcrd.ButtonStyle.PRIMARY,
                 disabled=index == last,
@@ -139,7 +140,7 @@ def navigation_row(prefix: str, data: dict, index: int, last: int) -> rcrd.Actio
             ),
             rcrd.Button(
                 custom_id=f"{prefix}:close",
-                label="Close",
+                label=tr("Close"),
                 emoji="✖️",
                 style=rcrd.ButtonStyle.SECONDARY,
                 cache_data=data,
@@ -153,18 +154,18 @@ async def reply(
     text: str,
     *,
     title: str | None = None,
-    page: tuple[str, str] = ("home", "Open menu"),
+    page: tuple[str, str] = ("home", N_("Open menu")),
     **kwargs: Any,
 ) -> None:
     """Respond with a card and a button that opens the page of the menu where the user can continue.
 
-    ``page`` has the page and the label of the button.
+    ``page`` has the page and the label of the button, which is translated here.
     """
     value, label = page
     await ctx.respond(
         components=[
             *economy_card(text, title=title),
-            rcrd.ActionRow([button("open", ctx.author.id, value, label, "💠")]),
+            rcrd.ActionRow([button("open", ctx.author.id, value, tr(label), "💠")]),
         ],
         flags=COMPONENTS_V2,
         allowed_mentions=NO_PINGS,
@@ -231,14 +232,16 @@ async def respond_error(
     owner, primary = source.author.id, rcrd.ButtonStyle.PRIMARY
     row: list[rcrd.Button] = []
     if isinstance(error, NoEconomy):
-        row = [button("open", owner, "home", "Set up the economy", "🏛️", style=primary)]
+        row = [
+            button("open", owner, "home", tr("Set up the economy"), "🏛️", style=primary)
+        ]
     elif isinstance(error, NotCitizen):
-        row = [button("do", owner, "join", "Join the economy", "👋", style=primary)]
+        row = [button("do", owner, "join", tr("Join the economy"), "👋", style=primary)]
     if isinstance(error, EconomyError):
         text = f"❌ {error}"
     else:
         _log.error("Unexpected economy error", exc_info=error)
-        text = "❌ Something went wrong. The error has been logged."
+        text = tr("❌ Something went wrong. The error has been logged.")
     components = economy_card(text, color=ERROR_COLOR)
     if row:
         components.append(rcrd.ActionRow(row))
@@ -261,7 +264,7 @@ async def respond_error(
 
 def taxes(explanation: str) -> str:
     """The policies that changed a price, on their own line, or nothing if there are none."""
-    return "" if explanation == NO_POLICY else f"\n{explanation}"
+    return "" if explanation == tr(NO_POLICY) else f"\n{explanation}"
 
 
 def matching_choices(current: str, entries: Iterable[tuple[str, str]]) -> list[Choice]:
@@ -306,7 +309,7 @@ def parse_json(text: str) -> Any:
     try:
         return msgspec.json.decode(cleaned, type=dict[str, Any])
     except (msgspec.DecodeError, msgspec.ValidationError) as exc:
-        raise InvalidInput(f"Invalid JSON: {exc}") from None
+        raise InvalidInput(tr("Invalid JSON: {error}", error=exc)) from None
 
 
 class EcoBundle(PikiBundle):
@@ -333,7 +336,7 @@ class EcoBundle(PikiBundle):
     @rcrd.error_handler
     async def bundle_command_error(self, ctx: Context, error: Exception) -> None:
         if isinstance(error, commands.UsageError):
-            await ctx.respond(str(error), ephemeral=True)
+            await ctx.respond(explain_error(error, ctx), ephemeral=True)
             return
         await respond_error(ctx, error)
 
@@ -429,7 +432,7 @@ class EcoBundle(PikiBundle):
             or query.casefold() in name.casefold()
         ]
         if include_personal and (not current or "personal" in query.casefold()):
-            choices.insert(0, Choice(name="Personal inventory (#0)", value=0))
+            choices.insert(0, Choice(name=tr("Personal inventory (#0)"), value=0))
         return choices[:25]
 
     async def actor(
@@ -446,7 +449,10 @@ class EcoBundle(PikiBundle):
             return await countries.get_citizen(s, info, member.id)
         except NotCitizen:
             raise InvalidInput(
-                f"{member.display_name} has not joined the economy yet."
+                tr(
+                    "{member} has not joined the economy yet.",
+                    member=member.display_name,
+                )
             ) from None
 
     async def acting_party(
@@ -459,7 +465,7 @@ class EcoBundle(PikiBundle):
         assert ctx.author is not None
         cid, acc = await self.actor(s, info, ctx)
         if not company_id:
-            return AccountKind.CITIZEN, cid, acc, "you"
+            return AccountKind.CITIZEN, cid, acc, tr("you")
         company = await companies.get_company(s, info, company_id)
         companies.assert_can_manage(info, company, cid, ctx.author.id)
         return AccountKind.COMPANY, company.id, company.account_id, company.name

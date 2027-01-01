@@ -16,6 +16,7 @@ from PikiBot.API import Bot, Database, PikiBundle, PikiGroup
 
 from ..core import store, views
 from ..core.errors import PikitError
+from ..core.i18n import tr
 from ..core.runtime import Pikit
 
 __all__ = ("ProposalBundle",)
@@ -135,7 +136,7 @@ class ProposalBundle(
     ) -> None:
         await self._safely(
             interaction,
-            self._act(interaction, "approve", proposal_id, edit, "Approved."),
+            self._act(interaction, "approve", proposal_id, edit, tr("Approved.")),
         )
 
     @rcrd.component_listener("pk:apply:{proposal_id}:{edit}")
@@ -144,7 +145,7 @@ class ProposalBundle(
     ) -> None:
         await self._safely(
             interaction,
-            self._act(interaction, "apply", proposal_id, edit, "Applying it now."),
+            self._act(interaction, "apply", proposal_id, edit, tr("Applying it now.")),
         )
 
     @rcrd.component_listener("pk:changes:{proposal_id}:{edit}")
@@ -159,8 +160,8 @@ class ProposalBundle(
         )
         await interaction.send_modal(
             f"pk:changes:{proposal_id}:{edit}",
-            "Ask for changes",
-            [rcrd.Label("What has to change?", text)],
+            tr("Ask for changes"),
+            [rcrd.Label(tr("What has to change?"), text)],
         )
 
     @rcrd.modal_listener("pk:changes:{proposal_id}:{edit}")
@@ -170,7 +171,7 @@ class ProposalBundle(
         data = {"text": str(interaction.modal_values.get("text") or "")}
         await self._safely(
             interaction,
-            self._act(interaction, "changes", proposal_id, edit, "Sent.", data),
+            self._act(interaction, "changes", proposal_id, edit, tr("Sent."), data),
         )
 
     async def _safely(

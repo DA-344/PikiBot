@@ -29,6 +29,7 @@ from ..wrapper.player import has_listeners, resolve
 from ..wrapper.settings import InactivitySettings
 from . import views
 from .errors import NOT_FOUND, NOTHING, Problem
+from .i18n import N_, tr
 from .polls import Action
 
 if TYPE_CHECKING:
@@ -82,16 +83,16 @@ class Music:
         """Get the player of a server."""
         player = self.client.player_manager.get(guild_id) if guild_id is not None else None
         if player is None:
-            raise Problem(NOTHING)
+            raise Problem(tr(NOTHING))
         return player
 
     async def channel_of(self, guild_id: int | None, user_id: int) -> int:
         """Get the voice channel of a user, who has to be in one."""
         if guild_id is None:
-            raise Problem("Music only works in servers.")
+            raise Problem(tr("Music only works in servers."))
         state: Any = await resolve(self.bot.cache.voice_state(guild_id, user_id))
         if state is None or state.channel_id is None:
-            raise Problem("Join a voice channel first.")
+            raise Problem(tr("Join a voice channel first."))
         return state.channel_id
 
     async def control(self, guild_id: int | None, user_id: int) -> Player:
@@ -99,7 +100,9 @@ class Music:
         player = self.get(guild_id)
         state: Any = await resolve(self.bot.cache.voice_state(player.guild_id, user_id))
         if state is None or state.channel_id != player.channel_id:
-            raise Problem(f"Join <#{player.channel_id}> to control the music.")
+            raise Problem(
+                tr("Join <#{channel}> to control the music.", channel=player.channel_id)
+            )
         return player
 
     # ---- joining ----------------------------------------------------------------------------
@@ -117,7 +120,10 @@ class Music:
                     self.bot, guild_id, player.channel_id, InactivitySettings()
                 ):
                     raise Problem(
-                        f"I am already playing for other people in <#{player.channel_id}>."
+                        tr(
+                            "I am already playing for other people in <#{channel}>.",
+                            channel=player.channel_id,
+                        )
                     )
                 if player.voice is not None:
                     await player.voice.leave()
@@ -127,21 +133,29 @@ class Music:
         self.client.get_best_node()  # there is no point in joining without one
         channel: Any = await resolve(self.bot.cache.channel(channel_id))
         if not isinstance(channel, (rcrd.VoiceChannel, rcrd.StageChannel)):
-            raise Problem("I cannot see your voice channel.")
+            raise Problem(tr("I cannot see your voice channel."))
         assert self.bot.user is not None
         allowed = await channel.fetch_permissions_for(self.bot.user.id)
         if not allowed & _P.ADMINISTRATOR:
             for permission, name in (
-                (_P.VIEW_CHANNEL, "View Channel"),
-                (_P.CONNECT, "Connect"),
-                (_P.SPEAK, "Speak"),
+                (_P.VIEW_CHANNEL, N_("View Channel")),
+                (_P.CONNECT, N_("Connect")),
+                (_P.SPEAK, N_("Speak")),
             ):
                 if not allowed & permission:
-                    raise Problem(f"I need the **{name}** permission in <#{channel_id}>.")
+                    raise Problem(
+                        tr(
+                            "I need the **{permission}** permission in <#{channel}>.",
+                            permission=tr(name),
+                            channel=channel_id,
+                        )
+                    )
         try:
             voice = await channel.connect(cls=VoiceClient, self_deaf=True)
         except TimeoutError as error:
-            raise Problem(f"I could not join <#{channel_id}>. It may be full.") from error
+            raise Problem(
+                tr("I could not join <#{channel}>. It may be full.", channel=channel_id)
+            ) from error
         return voice.player
 
     # ---- songs ------------------------------------------------------------------------------
@@ -163,13 +177,13 @@ class Music:
     async def _load(self, query: str) -> lavalink.LoadResult:
         """The same as :meth:`search`, but there is always something in the result."""
         if not query.strip():
-            raise Problem("Write the name of a song, or paste a link.")
+            raise Problem(tr("Write the name of a song, or paste a link."))
         result = await self.search(query)
         if result.error is not None:
             _log.info("Could not load %r: %s", query, result.error.message)
-            raise Problem("That song could not be loaded. Try another one.")
+            raise Problem(tr("That song could not be loaded. Try another one."))
         if not result.tracks:
-            raise Problem(NOT_FOUND)
+            raise Problem(tr(NOT_FOUND))
         return result
 
     async def find(self, query: str, limit: int) -> list[lavalink.AudioTrack]:
@@ -179,7 +193,7 @@ class Music:
             if track.uri and is_link(track.uri) and len(track.uri) <= MAX_LINK:
                 found.setdefault(track.uri, track)
         if not found:
-            raise Problem(NOT_FOUND)
+            raise Problem(tr(NOT_FOUND))
         return list(found.values())[:limit]
 
     async def _find(
@@ -188,7 +202,7 @@ class Music:
         result = await self._load(query)
         tracks, playlist = list(result.tracks), None
         if result.load_type is lavalink.LoadType.PLAYLIST:
-            playlist = result.playlist_info.name or "Playlist"
+            playlist = result.playlist_info.name or tr("Playlist")
             # The link of a song inside of a playlist starts from that song.
             tracks = tracks[max(result.playlist_info.selected_track, 0) :]
         else:
@@ -216,7 +230,7 @@ class Music:
     ) -> Added:
         room = MAX_QUEUE - len(player.queue)
         if room <= 0:
-            raise Problem(f"The queue is full. It can have up to {MAX_QUEUE} songs.")
+            raise Problem(tr("The queue is full. It can have up to {n} songs.", n=MAX_QUEUE))
         kept = tracks[:room]
         index = len(player.queue)
         wait = player.remaining + player.queue.duration_until(index)
@@ -257,7 +271,7 @@ class Music:
         change = self.goes_back(player) if change is None else change
         if current is not None and not change:
             if not current.is_seekable:
-                raise Problem("This song cannot be restarted.")
+                raise Problem(tr("This song cannot be restarted."))
             await player.seek(0)
             return current
         player.paused = False
@@ -277,7 +291,7 @@ class Music:
     @staticmethod
     def _require_track(player: Player) -> lavalink.AudioTrack:
         if player.current is None:
-            raise Problem(NOTHING)
+            raise Problem(tr(NOTHING))
         return player.current
 
     # ---- what may need votes ----------------------------------------------------------------
@@ -287,20 +301,26 @@ class Music:
 
         async def run() -> str:
             new = await self.skip(player)
-            return f"⏭️ Playing {views.link(new)}." if new else "⏭️ There are no more songs."
+            if new is None:
+                return tr("⏭️ There are no more songs.")
+            return tr("⏭️ Playing {song}.", song=views.link(new))
 
-        return Action("skip", "skip", f"skip {views.link(track)}", run)
+        return Action("skip", "skip", tr("skip {song}", song=views.link(track)), run)
 
     def previous_action(self, player: Player) -> Action:
         change, history = self.goes_back(player), player.queue.history
         if change and not history:
-            raise Problem("There are no songs before this one.")
+            raise Problem(tr("There are no songs before this one."))
 
         async def run() -> str:
             track = await self.previous(player, change=change)
-            return f"⏮️ Playing {views.link(track)}."
+            return tr("⏮️ Playing {song}.", song=views.link(track))
 
-        title = f"go back to {views.link(history[-1])}" if change else "restart the song"
+        title = (
+            tr("go back to {song}", song=views.link(history[-1]))
+            if change
+            else tr("restart the song")
+        )
         return Action(f"previous:{change}", "previous", title, run)
 
     def jump_action(self, player: Player, index: int) -> Action:
@@ -310,17 +330,18 @@ class Music:
             # The queue may have changed during the vote.
             found = next((i for i, other in enumerate(player.queue) if other is track), None)
             if found is None:
-                raise Problem("That song is not in the queue anymore.")
-            return f"▶️ Playing {views.link(await self.jump(player, found))}."
+                raise Problem(tr("That song is not in the queue anymore."))
+            return tr("▶️ Playing {song}.", song=views.link(await self.jump(player, found)))
 
-        return Action(f"jump:{id(track)}", "skip", f"play {views.link(track)} now", run)
+        title = tr("play {song} now", song=views.link(track))
+        return Action(f"jump:{id(track)}", "skip", title, run)
 
     def stop_action(self, player: Player) -> Action:
         async def run() -> str:
             await self.stop(player)
-            return "⏹️ The music ended."
+            return tr("⏹️ The music ended.")
 
-        return Action("stop", "skip", "stop the music", run)
+        return Action("stop", "skip", tr("stop the music"), run)
 
     # ---- queue ------------------------------------------------------------------------------
 
@@ -333,13 +354,15 @@ class Music:
         if identifier is None:
             if 0 <= index < len(queue):
                 return index
-            raise Problem(f"There is no song number {position} in the queue.")
+            raise Problem(
+                tr("There is no song number {position} in the queue.", position=position)
+            )
         if 0 <= index < len(queue) and queue[index].identifier.startswith(identifier):
             return index
         for other, track in enumerate(queue):
             if track.identifier.startswith(identifier):
                 return other
-        raise Problem("That song is not in the queue anymore.")
+        raise Problem(tr("That song is not in the queue anymore."))
 
     async def jump(self, player: Player, index: int) -> lavalink.AudioTrack:
         """Play a song of the queue now. The others stay."""

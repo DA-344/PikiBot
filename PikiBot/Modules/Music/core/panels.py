@@ -24,6 +24,7 @@ from ..wrapper import (
     TrackSkippedEvent,
 )
 from . import messages, views
+from .i18n import language_of, tr
 from .store import Settings
 from .views import COMPONENTS_V2, NO_PINGS, Parts
 
@@ -55,6 +56,7 @@ class Panels:
         self._tasks: dict[int, asyncio.Task[None]] = {}
         self._shown: dict[int, list[Any]] = {}
         self._notices: dict[int, tuple[str, float]] = {}
+        """The song that could not be played in each server, and when."""
         self._songs: dict[int, str] = {}
         self._stopped = False
         self.on_refresh: Callable[[int], None] | None = None
@@ -127,7 +129,7 @@ class Panels:
 
     async def _on_failure(self, event: TrackSkippedEvent) -> None:
         title = views.escape(views.cut(event.track.title, 80))
-        self._notices[event.player.guild_id] = (f"⚠️ {title} could not be played.", monotonic())
+        self._notices[event.player.guild_id] = (title, monotonic())
         self.refresh(event.player)
 
     async def _on_close(self, event: PlayerClosedEvent) -> None:
@@ -139,16 +141,21 @@ class Panels:
         if (task := self._tasks.pop(event.guild_id, None)) is not None:
             task.cancel()
         if event.panel is not None:
-            await self._edit(event.panel, views.ended())
+            with await language_of(self.bot, event.guild_id):
+                parts = views.ended()
+            await self._edit(event.panel, parts)
 
     # ---- showing ----------------------------------------------------------------------------
 
     async def build(self, player: Player) -> Parts:
         """Create the content of the panel, which is considered to be shown."""
-        text, since = self._notices.get(player.guild_id, ("", 0.0))
-        notice = text if text and monotonic() - since < NOTICE_TIME else None
+        title, since = self._notices.get(player.guild_id, ("", 0.0))
         options = (await self.settings.get(player.guild_id)).panel
-        parts = views.player_panel(player, notice, options)
+        with await language_of(self.bot, player.guild_id):
+            notice = None
+            if title and monotonic() - since < NOTICE_TIME:
+                notice = tr("⚠️ {song} could not be played.", song=title)
+            parts = views.player_panel(player, notice, options)
         self._shown[player.guild_id] = _data(parts)
         return parts
 

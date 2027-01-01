@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from .i18n import tr
+
 __all__ = (
     "DuplicateOperation",
     "EconomyError",
@@ -68,4 +70,6 @@ class PolicyValidationError(EconomyError):
 
     def __init__(self, errors: Sequence[str]) -> None:
         self.errors: list[str] = list(errors)
-        super().__init__("Invalid policy:\n" + "\n".join(f"- {e}" for e in self.errors))
+        super().__init__(
+            tr("Invalid policy:\n") + "\n".join(f"- {e}" for e in self.errors)
+        )

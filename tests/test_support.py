@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -37,7 +39,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from PikiBot.API import AutomationSignal, Database
-from PikiBot.Modules.Support.bundles.tickets import _answers
+from PikiBot.Core.i18n import Translator
+from PikiBot.Modules.Support.bundles.tickets import TicketBundle, _answers
 from PikiBot.Modules.Support.core import runtime, store, views
 from PikiBot.Modules.Support.core.automations import register
 from PikiBot.Modules.Support.core.errors import SupportError
@@ -46,6 +49,7 @@ from PikiBot.Modules.Support.core.runtime import SupportDesk
 from PikiBot.Modules.Support.core.store import Actor, Status, TicketInfo
 
 SALES, BILLING = 1, 2
+LOCALES = Path(runtime.__file__).parents[1] / "locales"
 
 
 async def sql(query: str, **values: Any) -> list[Any]:
@@ -1049,3 +1053,239 @@ def test_turning_the_module_off_and_on(play: Any) -> None:
         world.discord.switches.attach(None)
 
     play(scenario)
+
+
+# -- languages
+
+
+def _shown(data: Any) -> list[str]:
+    """Every text that people see, also the ones of the buttons and the menus."""
+    if isinstance(data, list):
+        return [found for item in data for found in _shown(item)]
+    if not isinstance(data, dict):
+        return []
+    found = [
+        data[key]
+        for key in ("content", "label", "placeholder", "description")
+        if isinstance(data.get(key), str)
+    ]
+    return found + [item for value in data.values() for item in _shown(value)]
+
+
+def _check_limits(data: Any) -> int:
+    """Check what Discord allows. Returns the number of components."""
+    if isinstance(data, list):
+        return sum(map(_check_limits, data))
+    if not isinstance(data, dict):
+        return 0
+    assert len(data.get("placeholder") or "") <= 150
+    if data.get("type") == 2:
+        assert len(data.get("label") or "") <= 80
+    if data.get("type") == 18:
+        assert len(data["label"]) <= 45 and len(data.get("description") or "") <= 100
+    for option in data.get("options") or []:
+        assert len(option["label"]) <= 100
+    return ("type" in data) + sum(map(_check_limits, data.values()))
+
+
+def _translator(locale: str | None) -> Any:
+    """Without a language, every translation is marked, to find the texts that do not have one."""
+    if locale is not None:
+        return Translator(path=LOCALES, default_locale="en")
+    return SimpleNamespace(translate_sync=lambda text, *_, **__: f"«{text}»")
+
+
+class Person:
+    """Someone who uses the commands and the buttons. Keeps everything that is answered."""
+
+    def __init__(self, world: World, user_id: int, channel_id: int | None) -> None:
+        self.seen: list[str] = []
+        self.world = world
+        self.guild_id, self.channel_id = GUILD, channel_id
+        self.member = world.discord.members[user_id]
+        self.user = self.member
+        self.interaction = self
+        self.message = None
+        self.values: list[str] = []
+        self.modal_values: dict[str, Any] = {}
+        self.id = world.discord.new_id()
+
+    async def defer(self, **_: Any) -> None: ...
+
+    async def respond(self, *, components: Any, **_: Any) -> None:
+        data = [part.to_dict() for part in components]
+        assert _check_limits(data) <= 40
+        self.seen += _shown(data)
+
+    followup = respond
+
+    async def send_modal(self, _: str, title: str, fields: Any) -> None:
+        data = [field.to_dict() for field in fields]
+        _check_limits(data)
+        self.seen += _shown(data)
+
+    async def use(self, listener: Any, *args: Any, **values: Any) -> None:
+        """Like the bot does, which sets the language and explains the errors."""
+        for name, value in values.items():
+            setattr(self, name, value)
+        bundle = TicketBundle(self.world.desk)
+        with self.world.discord.use_locale(self.world.discord.locale):
+            try:
+                await listener.callback(bundle, self, *args)
+            except SupportError as error:
+                await TicketBundle.on_command_error.callback(bundle, self, error)
+        await self.world.settle()
+
+
+@pytest.mark.parametrize("locale", [None, *sorted(p.name for p in LOCALES.iterdir())])
+def test_everything_is_translated(play: Any, locale: str | None) -> None:
+    async def scenario(world: World) -> None:
+        discord, bundle = world.discord, TicketBundle
+        discord.locale = locale or "marked"
+        discord.translator = _translator(locale)
+        discord.threads |= discord.channels
+        everything: list[str] = []
+
+        def look_around() -> None:
+            for thread in {**discord.threads, **discord.channels}.values():
+                for message in thread.messages.values():
+                    everything.append(message.content)
+                    data = [p.to_dict() for p in message.kwargs.get("components", ())]
+                    assert _check_limits(data) <= 40
+                    everything.extend(_shown(data))
+
+        await world.configure(
+            notify_channel=STAFF_CHANNEL,
+            notify=["new", "escalated", "urgent", "overdue", "closed"],
+            targets={"normal": {"response": 5}},
+            fields=[{"label": "0", "min_length": 3}],
+        )
+        user = Person(world, USER, None)
+        await user.use(bundle.ticket.callback_command)
+        await user.use(bundle.close_command)
+        await user.use(bundle.team_command)
+        await user.use(bundle.open, SALES)
+        await user.use(bundle.open, 99)
+        versions = {
+            item.id: views.form_version(item.options)
+            for item in await store.departments(GUILD)
+        }
+        form = versions[SALES]
+        await user.use(bundle.on_form, SALES, "old")
+        for answers in (
+            {"subject": "1"},
+            {"subject": "123"},
+            {"subject": "123", "f0": "1"},
+        ):
+            await user.use(bundle.on_form, SALES, form, modal_values=answers)
+        good = {"subject": "123", "f0": "123"}
+        discord.channels[CHANNEL].permissions[ME] = rcrd.Permissions.VIEW_CHANNEL
+        await user.use(bundle.on_form, SALES, form, modal_values=good)
+        [(problem,)] = await sql("SELECT problem FROM support_department WHERE id = 1")
+        assert problem == (
+            f"I need these permissions in <#{CHANNEL}>: Read Message History, "
+            "Create Private Threads, Send Messages in Threads, Manage Threads."
+        )
+        del discord.channels[CHANNEL].permissions[ME]
+        discord.failures["create_thread"] = [error(403)]
+        await user.use(bundle.on_form, SALES, form, modal_values=good)
+        await user.use(bundle.on_form, SALES, form, modal_values=good)
+        [(ticket_id,)] = await sql("SELECT id FROM support_ticket")
+        info = await store.get(ticket_id)
+        await user.use(bundle.ticket.callback_command)
+        await user.use(bundle.manage, ticket_id)
+
+        agent = Person(world, AGENT, info.thread_id)
+        await agent.use(bundle.manage_command)
+        for _ in range(2):
+            await agent.use(bundle.claim, ticket_id)
+        await agent.use(bundle.join, ticket_id)
+        await agent.use(bundle.set_priority, ticket_id, values=["urgent"])
+        await agent.use(bundle.set_status, ticket_id, values=["escalated"])
+        for _ in range(2):
+            await agent.use(bundle.people, ticket_id, values=[str(OTHER_AGENT)])
+        other = discord.members[OTHER_AGENT]
+        other.mention = f"<@{OTHER_AGENT}>"
+        for command in (bundle.add_command, bundle.remove_command):
+            await agent.use(command, other)
+        await agent.use(bundle.transfer, ticket_id, values=[str(BILLING)])
+        await agent.use(bundle.manage, ticket_id)
+        admin = Person(world, ADMIN, info.thread_id)
+        await admin.use(bundle.transfer, ticket_id, values=[str(SALES)])
+        await admin.use(bundle.team_command)
+        await admin.use(bundle.choose_team, values=[str(SALES)])
+        await admin.use(bundle.set_team, SALES, values=[])
+        assert await world.ask(AGENT, info, "reply", text="123") is None
+        await sql(
+            "UPDATE support_ticket SET response_due = now() - interval '1 second'"
+        )
+        await world.desk._tick()
+        await agent.use(bundle.resolve, ticket_id)
+        look_around()
+        await user.use(bundle.unsolved, ticket_id)
+        await user.use(bundle.close, ticket_id)
+        await user.use(bundle.closing, ticket_id)
+        look_around()
+        # The dashboard translates what it reads, so it has to be in English.
+        closed = "This ticket is closed. Reopen it first."
+        assert await world.ask(AGENT, info, "claim") == closed
+        await user.use(bundle.ticket.callback_command)
+        await user.use(bundle.reopen, ticket_id)
+        await sql(
+            "INSERT INTO support_panel (id, guild_id, name, channel_id, title, color, departments, menu) "
+            "VALUES (1, :g, 'x', :c, '1', 1, '{1,2}', true)",
+            g=GUILD,
+            c=CHANNEL,
+        )
+        await world.settle()
+        look_around()
+
+        everything += user.seen + agent.seen + admin.seen
+        text_ = "\n".join(everything)
+        assert "{" not in text_
+        if locale is None:
+            # Names, mentions, numbers and the commands are not translated.
+            for item in everything:
+                left = re.sub(r"«[^«»]*»|«[^»]*«[^»]*»[^»]*»", "", item)
+                left = re.sub(r"<[^>]*>|user\\?\d+|Sales|Billing", "", left)
+                assert not re.search(r"[A-Za-z]{2}", left), item
+        else:
+            for english in (
+                "Your tickets",
+                "The team",
+                "Only the",
+                "can see it",
+                "Nobody",
+                "Saved",
+                "View Channel",
+                "Read Message History",
+                "Discord does not",
+                "**resolved**",
+            ):
+                assert english not in text_
+
+    play(scenario)
+
+
+def test_every_error_has_its_translations() -> None:
+    """What is saved is in English, and what is shown is in the language of the server."""
+    missing = SupportError(
+        "I need these permissions in {channel}: {permissions}.",
+        channel="<#1>",
+        permissions=["View Channel", "Manage Threads"],
+    )
+    whole = SupportError(
+        "Tickets cannot be opened here right now. Tell the team of the server:\n> {problem}",
+        problem=missing,
+    )
+    assert str(whole).endswith(
+        "> I need these permissions in <#1>: View Channel, Manage Threads."
+    )
+    discord = Discord()
+    discord.translator = _translator("es")
+    with discord.use_locale("es"):
+        assert whole.translated().endswith(
+            "> Necesito estos permisos en <#1>: Ver canal, Gestionar hilos."
+        )
+        # The names of people can have braces.
+        assert SupportError("{not a value}").translated() == "{not a value}"

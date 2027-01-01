@@ -21,6 +21,7 @@ from PikiBot.API import Context, Database, group
 from ..core.catalog import COMPANY_TYPES
 from ..core.enums import CompanyType
 from ..core.errors import InvalidInput
+from ..core.i18n import N_, tr, tr_value
 from ..core.models import Citizen, Share
 from ..domain import catalog, companies, government, production
 from .base import (
@@ -121,6 +122,16 @@ class BusinessBundle(EcoBundle, name="Business"):
     async def create(
         self, ctx: Context, name: str, sector: str, company_type: str = "private"
     ) -> None:
+        """
+        Parameters
+        ----------
+        name:
+            The name of the company
+        sector:
+            What the company works in
+        company_type:
+            Private, cooperative or public (leader only)
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rules = await self.eco.rules(s, info)
@@ -142,8 +153,8 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"🎉 **{name}** is ready.",
-            page=(f"company.{new_id}", "Open company"),
+            tr("🎉 **{name}** is ready.", name=name),
+            page=(f"company.{new_id}", N_("Open company")),
         )
 
     @create.autocomplete("sector")
@@ -157,11 +168,19 @@ class BusinessBundle(EcoBundle, name="Business"):
         self, interaction: rcrd.Interaction, current: str
     ) -> list[Choice]:
         return matching_choices(
-            current, ((value.title(), value) for value in COMPANY_TYPES)
+            current, ((tr_value(value), value) for value in COMPANY_TYPES)
         )
 
     @company.duet(name="deposit", description="Deposit money into a company")
     async def deposit(self, ctx: Context, company_id: int, amount: str) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        amount:
+            How much to deposit
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, acc = await self.actor(s, info, ctx)
@@ -174,8 +193,12 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"✅ Deposited {info.fmt(value)} into “{comp.name}”.",
-            page=(f"company.{company_id}", "Open company"),
+            tr(
+                "✅ Deposited {amount} into “{company}”.",
+                amount=info.fmt(value),
+                company=comp.name,
+            ),
+            page=(f"company.{company_id}", N_("Open company")),
         )
 
     @company.duet(
@@ -183,6 +206,14 @@ class BusinessBundle(EcoBundle, name="Business"):
         description="Withdraw money (sole owner, or the treasury for a public company)",
     )
     async def withdraw(self, ctx: Context, company_id: int, amount: str) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        amount:
+            How much to withdraw
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, acc = await self.actor(s, info, ctx)
@@ -199,14 +230,26 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"✅ Withdrew {info.fmt(value)} from “{comp.name}”.",
-            page=(f"company.{company_id}", "Open company"),
+            tr(
+                "✅ Withdrew {amount} from “{company}”.",
+                amount=info.fmt(value),
+                company=comp.name,
+            ),
+            page=(f"company.{company_id}", N_("Open company")),
         )
 
     @company.duet(
         name="fund", description="Fund a public company from the treasury (leader)"
     )
     async def fund(self, ctx: Context, company_id: int, *, amount: str) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The public company or its ID
+        amount:
+            How much to transfer
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -217,7 +260,11 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"✅ Transferred {info.fmt(value)} from the treasury to “{company.name}”.",
+            tr(
+                "✅ Transferred {amount} from the treasury to “{company}”.",
+                amount=info.fmt(value),
+                company=company.name,
+            ),
         )
 
     @company.duet(
@@ -225,6 +272,14 @@ class BusinessBundle(EcoBundle, name="Business"):
         description="Distribute dividends among shareholders according to their shares",
     )
     async def dividend(self, ctx: Context, company_id: int, amount: str) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        amount:
+            The total to distribute
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
@@ -234,11 +289,24 @@ class BusinessBundle(EcoBundle, name="Business"):
             n = await companies.pay_dividends(
                 s, info, comp, value, self.eco.key(ctx, "div"), ctx.author.id
             )
-        await reply(ctx, f"💸 Distributed {info.fmt(value)} among {n} shareholders.")
+        await reply(
+            ctx,
+            tr(
+                "💸 Distributed {amount} among {count} shareholders.",
+                amount=info.fmt(value),
+                count=n,
+            ),
+        )
 
-    @group("shares", "Who owns every company", fallback="list")
+    @company.group("shares", "Who owns every company", fallback="list")
     async def shares(self, ctx: Context, company_id: int) -> None:
-        """See who owns a company, and how many shares they have."""
+        """See who owns a company, and how many shares they have.
+
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             comp = await companies.get_company(s, info, company_id)
@@ -252,10 +320,10 @@ class BusinessBundle(EcoBundle, name="Business"):
             ).all()
         await reply(
             ctx,
-            f"**{comp.name}** ({comp.company_type})\n"
+            f"**{comp.name}** ({tr_value(comp.company_type)})\n"
             + (
                 "\n".join(f"<@{d}>: {q}" for d, q in rows)
-                or "No shareholders (public company)."
+                or tr("No shareholders (public company).")
             ),
         )
 
@@ -271,6 +339,18 @@ class BusinessBundle(EcoBundle, name="Business"):
         quantity: int,
         price: str = "0",
     ) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        member:
+            Who receives the shares
+        quantity:
+            How many shares
+        price:
+            The total price (default: free)
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             me, _ = await self.actor(s, info, ctx)
@@ -290,11 +370,24 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"✅ Transferred {quantity} shares of “{comp.name}” to {member.display_name}.",
+            tr(
+                "✅ Transferred {quantity} shares of “{company}” to {member}.",
+                quantity=quantity,
+                company=comp.name,
+                member=member.display_name,
+            ),
         )
 
     @company.duet(name="partner", description="Add a partner to your cooperative")
     async def partner(self, ctx: Context, company_id: int, member: rcrd.Member) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The cooperative or its ID
+        member:
+            Who becomes a partner
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             me, _ = await self.actor(s, info, ctx)
@@ -302,11 +395,24 @@ class BusinessBundle(EcoBundle, name="Business"):
             companies.assert_can_manage(info, comp, me, ctx.author.id)
             new, _ = await self.other_citizen(s, info, member)
             await companies.coop_add_member(s, comp, new)
-        await reply(ctx, f"🤝 {member.display_name} is now a partner in “{comp.name}”.")
+        await reply(
+            ctx,
+            tr(
+                "🤝 {member} is now a partner in “{company}”.",
+                member=member.display_name,
+                company=comp.name,
+            ),
+        )
 
     @company.duet(name="info", description="Company cash, inventory, and capacity")
     @private
     async def info_cmd(self, ctx: Context, company_id: int) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        """
         await open_page(self.eco, ctx, f"company.{company_id}")
 
     @company.duet(name="recipes", description="Production recipes")
@@ -331,14 +437,24 @@ class BusinessBundle(EcoBundle, name="Business"):
                 f"### {sector}\n" + "\n".join(lines)
                 for sector, lines in by_sector.items()
             ),
-            title="⚙️ Recipes",
-            page=("companies", "Open companies"),
+            title=tr("⚙️ Recipes"),
+            page=("companies", N_("Open companies")),
         )
 
     @company.duet(name="produce", description="Run a production recipe")
     async def produce(
         self, ctx: Context, company_id: int, recipe: str, runs: int = 1
     ) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        recipe:
+            A recipe of its sector
+        runs:
+            How many times, up to 100
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
@@ -347,7 +463,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             msg = await production.produce(
                 s, info, await self.eco.rules(s, info), comp, recipe, runs
             )
-        await reply(ctx, f"⚙️ {msg}", page=(f"company.{company_id}", "Open company"))
+        await reply(ctx, f"⚙️ {msg}", page=(f"company.{company_id}", N_("Open company")))
 
     @produce.autocomplete("recipe")
     async def recipe_autocomplete(
@@ -355,7 +471,7 @@ class BusinessBundle(EcoBundle, name="Business"):
     ) -> list[Choice]:
         return await self.catalog_choices(interaction, current, "recipes")
 
-    @group("job", "Find a job and work", fallback="mine")
+    @company.group("job", "Find a job and work", fallback="mine")
     @private
     async def job(self, ctx: Context) -> None:
         """Your jobs, with buttons to work and to find another one."""
@@ -375,6 +491,22 @@ class BusinessBundle(EcoBundle, name="Business"):
         hours: int = 4,
         slots: int = 1,
     ) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        title:
+            The name of the job
+        wage:
+            Pay per day
+        shifts:
+            Shifts per day
+        hours:
+            Hours per shift
+        slots:
+            How many people to hire, up to 50
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
@@ -393,8 +525,14 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"📢 **{title}** is open: {info.fmt(info.parse(wage))} per day for {shifts} × {hours} h. Wages are paid when the day ends.",
-            page=("openings", "See open jobs"),
+            tr(
+                "📢 **{title}** is open: {wage} per day for {shifts} × {hours} h. Wages are paid when the day ends.",
+                title=title,
+                wage=info.fmt(info.parse(wage)),
+                shifts=shifts,
+                hours=hours,
+            ),
+            page=("openings", N_("See open jobs")),
         )
 
     async def _company_id_autocomplete(
@@ -424,6 +562,12 @@ class BusinessBundle(EcoBundle, name="Business"):
 
     @job.duet(name="take", description="Accept a job offer")
     async def job_take(self, ctx: Context, job_id: int) -> None:
+        """
+        Parameters
+        ----------
+        job_id:
+            The job offer or its ID
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
@@ -432,8 +576,11 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         await reply(
             ctx,
-            f"🤝 You got the job: **{title}**. Work your shifts every day to get paid.",
-            page=("jobs", "Start working"),
+            tr(
+                "🤝 You got the job: **{title}**. Work your shifts every day to get paid.",
+                title=title,
+            ),
+            page=("jobs", N_("Start working")),
         )
 
     @job_take.autocomplete("job_id")
@@ -447,7 +594,15 @@ class BusinessBundle(EcoBundle, name="Business"):
         return matching_id_choices(
             current,
             (
-                (f"{title} at {company} · {info.fmt(wage)} per day", job_id)
+                (
+                    tr(
+                        "{title} at {company} · {wage} per day",
+                        title=title,
+                        company=company,
+                        wage=info.fmt(wage),
+                    ),
+                    job_id,
+                )
                 for job_id, title, company, wage, *_ in rows
             ),
         )
@@ -458,7 +613,7 @@ class BusinessBundle(EcoBundle, name="Business"):
     )
     async def work(self, ctx: Context) -> None:
         lines = await self.record_shift(ctx)
-        await reply(ctx, "\n".join(lines), page=("jobs", "See my jobs"))
+        await reply(ctx, "\n".join(lines), page=("jobs", N_("See my jobs")))
 
     async def record_shift(self, source: Source) -> list[str]:
         """Record a shift for the user, and return the lines that explain the result."""
@@ -479,7 +634,7 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
         if not result.lines:
             raise InvalidInput(
-                "You do not have a job yet. Find one with `eco job list`."
+                tr("You do not have a job yet. Find one with `company job list`.")
             )
         lines = result.lines
         if result.last_worked_at is not None and result.cooldown is not None:
@@ -489,19 +644,28 @@ class BusinessBundle(EcoBundle, name="Business"):
             )
             end = int((result.last_worked_at + result.cooldown).timestamp())
             lines.append(
-                f"-# This shift ends <t:{end}:R>. You are paid when the day ends."
+                tr(
+                    "-# This shift ends <t:{end}:R>. You are paid when the day ends.",
+                    end=end,
+                )
             )
         return lines
 
     @job.duet(name="quit", description="Quit a job (job ID)")
     async def job_quit(self, ctx: Context, employment_id: int) -> None:
+        """
+        Parameters
+        ----------
+        employment_id:
+            The job or its ID
+        """
         if employment_id <= 0:
-            raise InvalidInput("Invalid ID.")
+            raise InvalidInput(tr("Invalid ID."))
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             await companies.quit_job(s, cid, employment_id)
-        await reply(ctx, "✅ You have quit the job.")
+        await reply(ctx, tr("✅ You have quit the job."))
 
     @job_quit.autocomplete("employment_id")
     @quiet

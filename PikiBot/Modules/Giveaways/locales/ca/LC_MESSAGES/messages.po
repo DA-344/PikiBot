@@ -1,0 +1,1544 @@
+# Catalan translations of the Giveaways module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Giveaways 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:14+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: ca\n"
+"Language-Team: Catalan\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Giveaways"
+msgstr "Sortejos"
+
+#. Description of the module
+msgid "Giveaways with requirements, extra entries, prize claiming and rerolls, managed without copying IDs."
+msgstr "Sortejos amb requisits, entrades extra, premis per reclamar i nous guanyadors, sense copiar IDs."
+
+#. Description of a group of commands
+msgid "Create giveaways and manage them, without having to copy any ID."
+msgstr "Crea sortejos i gestiona'ls, sense haver de copiar cap ID."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "giveaway"
+msgstr "giveaway"
+
+#. /giveaway, up to 100 characters
+msgid "Giveaways of this server"
+msgstr "Sortejos d'aquest servidor"
+
+#. Help of giveaway
+#. /giveaway panel, up to 100 characters
+#. Help of giveaway panel
+msgid "Open the panel of the giveaways, where everything can be done."
+msgstr "Obre el tauler dels sortejos, on es pot fer tot."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "panel"
+msgstr "panel"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "start"
+msgstr "start"
+
+#. /giveaway start, up to 100 characters
+msgid "Start a simple giveaway right away."
+msgstr "Inicia un sorteig senzill ara mateix."
+
+#. Help of giveaway start
+msgid ""
+"Start a simple giveaway right away.\n"
+"\n"
+"In a message, the number of winners can go before the prize:\n"
+"``giveaway start 2h 3 Discord Nitro``"
+msgstr ""
+"Inicia un sorteig senzill ara mateix.\n"
+"\n"
+"En un missatge, el nombre de guanyadors pot anar abans del premi:\n"
+"``giveaway start 2h 3 Discord Nitro``"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "duration"
+msgstr "durada"
+
+#. /giveaway start duration, up to 100
+msgid "How long it lasts, like 30m, 2h or 3 days"
+msgstr "Quant dura, com 30m, 2h o 3 dies"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "prize"
+msgstr "premi"
+
+#. /giveaway start prize, up to 100
+msgid "What the winners get"
+msgstr "El que s'emporten els guanyadors"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "winners"
+msgstr "guanyadors"
+
+#. /giveaway start winners, up to 100
+msgid "How many people win. It is one by default"
+msgstr "Quantes persones guanyen. Per defecte, una"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "channel"
+msgstr "canal"
+
+#. /giveaway start channel, up to 100
+msgid "Where people enter. It is this channel by default"
+msgstr "On es participa. Per defecte, en aquest canal"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "create"
+msgstr "create"
+
+#. /giveaway create, up to 100 characters
+#. Help of giveaway create
+msgid "Build a giveaway step by step: requirements, extra tickets, look and more."
+msgstr "Munta un sorteig pas a pas: requisits, butlletes extra, aspecte i més."
+
+#. Manage giveaway
+msgid "Manage giveaway"
+msgstr "Gestiona el sorteig"
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Alguna cosa ha anat malament. L'error ha quedat registrat."
+
+#: bundles/forms.py
+msgid "Gold"
+msgstr "Daurat"
+
+#: bundles/forms.py
+msgid "Blurple"
+msgstr "Blau Discord"
+
+#: bundles/forms.py
+msgid "Purple"
+msgstr "Morat"
+
+#: bundles/forms.py
+msgid "Pink"
+msgstr "Rosa"
+
+#: bundles/forms.py
+msgid "Red"
+msgstr "Vermell"
+
+#: bundles/forms.py
+msgid "Orange"
+msgstr "Taronja"
+
+#: bundles/forms.py
+msgid "Yellow"
+msgstr "Groc"
+
+#: bundles/forms.py
+msgid "Green"
+msgstr "Verd"
+
+#: bundles/forms.py
+msgid "Turquoise"
+msgstr "Turquesa"
+
+#: bundles/forms.py
+msgid "White"
+msgstr "Blanc"
+
+#: bundles/forms.py
+msgid "Gray"
+msgstr "Gris"
+
+#: bundles/forms.py
+msgid "What is the prize?"
+msgstr "Quin és el premi?"
+
+#: bundles/forms.py
+msgid "How many winners?"
+msgstr "Quants guanyadors?"
+
+#: bundles/forms.py
+msgid "From 1 to 50"
+msgstr "D'1 a 50"
+
+#: bundles/forms.py
+msgid "Description"
+msgstr "Descripció"
+
+#: bundles/forms.py
+msgid "Optional. Details of the prize, or how it will be given"
+msgstr "Opcional. Detalls del premi, o com es lliurarà"
+
+#: bundles/forms.py
+msgid "Who wins?"
+msgstr "Qui guanya?"
+
+#: bundles/forms.py
+msgid "Drawn at the end"
+msgstr "Se sorteja al final"
+
+#: bundles/forms.py
+msgid "Everybody can enter until it ends"
+msgstr "Tothom pot participar fins que acabi"
+
+#: bundles/forms.py
+msgid "The fastest ones"
+msgstr "Els més ràpids"
+
+#: bundles/forms.py
+msgid "The first ones to press the button win right away"
+msgstr "Els primers a prémer el botó guanyen a l'instant"
+
+#: bundles/forms.py core/views.py
+msgid "Prize"
+msgstr "Premi"
+
+#: bundles/forms.py
+msgid "How long can people join?"
+msgstr "Durant quant de temps s'hi pot participar?"
+
+#: bundles/forms.py
+msgid "Until it ends"
+msgstr "Fins que acabi"
+
+#: bundles/forms.py
+msgid "Optional. To stop earlier, and choose the winners later"
+msgstr "Opcional. Per tancar-lo abans i triar els guanyadors més tard"
+
+#: bundles/forms.py
+msgid "For example: 30m, 2h 30m, 3 days"
+msgstr "Per exemple: 30m, 2h 30m, 3 dies"
+
+#: bundles/forms.py
+msgid "How long does it last?"
+msgstr "Quant dura?"
+
+#: bundles/forms.py
+msgid "When does it start?"
+msgstr "Quan comença?"
+
+#: bundles/forms.py
+msgid "Right away"
+msgstr "Ara mateix"
+
+#: bundles/forms.py
+msgid "How long from now. Leave it empty to start it yourself"
+msgstr "Quant falta des d'ara. Deixa-ho buit per iniciar-lo tu"
+
+#: bundles/forms.py
+msgid "How long until it ends?"
+msgstr "Quant falta perquè acabi?"
+
+#: bundles/forms.py
+msgid "Empty: until it ends. 0: nobody else can join from now on"
+msgstr "Buit: fins que acabi. 0: ningú més hi pot participar des d'ara"
+
+#: bundles/forms.py
+msgid "Do it again by itself?"
+msgstr "Es repeteix sol?"
+
+#: bundles/forms.py
+msgid "Counted since this one starts"
+msgstr "Es compta des que comença aquest"
+
+#: bundles/forms.py core/views.py
+msgid "Time"
+msgstr "Temps"
+
+#: bundles/forms.py
+msgid "Current"
+msgstr "Actual"
+
+#: bundles/forms.py core/views.py
+msgid "Look"
+msgstr "Aspecte"
+
+#: bundles/forms.py
+msgid "Color"
+msgstr "Color"
+
+#: bundles/forms.py
+msgid "Emoji"
+msgstr "Emoji"
+
+#: bundles/forms.py
+msgid "A normal one, or one of this server written like <:name:id>"
+msgstr "Un de normal, o un d'aquest servidor escrit com <:nom:id>"
+
+#: bundles/forms.py
+msgid "Image"
+msgstr "Imatge"
+
+#: bundles/forms.py
+msgid "Optional. The link of an image"
+msgstr "Opcional. L'enllaç d'una imatge"
+
+#: bundles/forms.py
+msgid "Role to notify"
+msgstr "Rol a avisar"
+
+#: bundles/forms.py
+msgid "Optional. It is mentioned when the giveaway starts"
+msgstr "Opcional. Es menciona quan comença el sorteig"
+
+#: bundles/forms.py
+msgid "Which roles?"
+msgstr "Quins rols?"
+
+#: bundles/forms.py
+msgid "If you choose several"
+msgstr "Si en tries uns quants"
+
+#: bundles/forms.py
+msgid "Any of them is enough"
+msgstr "N'hi ha prou amb qualsevol d'ells"
+
+#: bundles/forms.py
+msgid "All of them are needed"
+msgstr "Calen tots"
+
+#: bundles/forms.py core/views.py
+msgid "Members with any of these roles cannot enter"
+msgstr "Els membres amb qualsevol d'aquests rols no poden participar"
+
+#: bundles/forms.py
+msgid "How many messages?"
+msgstr "Quants missatges?"
+
+#: bundles/forms.py
+msgid "Counted since the giveaway starts"
+msgstr "Es compten des que comença el sorteig"
+
+#: bundles/forms.py
+msgid "In which channels?"
+msgstr "En quins canals?"
+
+#: bundles/forms.py
+msgid "Optional. Without any, they count in the whole server"
+msgstr "Opcional. Si no en tries cap, compten a tot el servidor"
+
+#: bundles/forms.py
+msgid "How many minutes?"
+msgstr "Quants minuts?"
+
+#: bundles/forms.py
+msgid "Counted since the giveaway starts, while there is someone else"
+msgstr "Es compten des que comença el sorteig, mentre hi hagi algú més"
+
+#: bundles/forms.py
+msgid "How many days?"
+msgstr "Quants dies?"
+
+#: bundles/forms.py
+msgid "Since they joined"
+msgstr "Des que van entrar"
+
+#: bundles/forms.py
+msgid "Since they created their Discord account"
+msgstr "Des que van crear el compte de Discord"
+
+#: bundles/forms.py
+msgid "Since they last won a giveaway of this server"
+msgstr "Des que van guanyar per última vegada un sorteig d'aquest servidor"
+
+#: bundles/forms.py core/views.py
+msgid "Who can skip them?"
+msgstr "Qui se'ls pot saltar?"
+
+#: bundles/forms.py
+msgid "These roles skip every requirement"
+msgstr "Aquests rols se salten tots els requisits"
+
+#: bundles/forms.py
+msgid "Roles"
+msgstr "Rols"
+
+#: bundles/forms.py
+msgid "If someone has several, they are added up"
+msgstr "Si algú en té uns quants, se sumen"
+
+#: bundles/forms.py
+msgid "Extra tickets for each role"
+msgstr "Butlletes extra per cada rol"
+
+#: bundles/forms.py
+msgid "With 1 they are twice as likely to win. Write 0 to remove them"
+msgstr "Amb 1 tenen el doble de possibilitats. Escriu 0 per treure-les"
+
+#: bundles/forms.py
+msgid "Extra time to claim the prize"
+msgstr "Temps extra per reclamar el premi"
+
+#: bundles/forms.py
+msgid "None"
+msgstr "Cap"
+
+#: bundles/forms.py
+msgid "Optional. For example: 12h"
+msgstr "Opcional. Per exemple: 12h"
+
+#: bundles/forms.py core/views.py
+msgid "Extra tickets"
+msgstr "Butlletes extra"
+
+#: bundles/forms.py core/views.py
+msgid "Winners"
+msgstr "Guanyadors"
+
+#: bundles/forms.py
+msgid "Roles they get"
+msgstr "Rols que reben"
+
+#: bundles/forms.py
+msgid "Optional. My role has to be above them"
+msgstr "Opcional. El meu rol ha d'estar per sobre"
+
+#: bundles/forms.py
+msgid "Time to claim the prize"
+msgstr "Temps per reclamar el premi"
+
+#: bundles/forms.py
+msgid "They do not have to"
+msgstr "No cal"
+
+#: bundles/forms.py
+msgid "Optional. If they do not press a button in time, someone else wins"
+msgstr "Opcional. Si no premen un botó a temps, guanya una altra persona"
+
+#: bundles/forms.py
+msgid "Tell them in a direct message"
+msgstr "Avisa'ls per missatge directe"
+
+#: bundles/forms.py
+msgid "Message for the winners"
+msgstr "Missatge per als guanyadors"
+
+#: bundles/forms.py
+#, python-brace-format
+msgid "Congratulations {winners}! You won {prize}."
+msgstr "Enhorabona {winners}! Heu guanyat {prize}."
+
+#: bundles/forms.py
+#, python-brace-format
+msgid "Optional. You can use {winners}, {prize} and {host}"
+msgstr "Opcional. Pots fer servir {winners}, {prize} i {host}"
+
+#: bundles/forms.py
+msgid "It starts right away, in this channel"
+msgstr "Comença ara mateix, en aquest canal"
+
+#: bundles/forms.py
+msgid "You can change everything else before it starts"
+msgstr "Pots canviar tota la resta abans que comenci"
+
+#: bundles/forms.py
+msgid "1 day"
+msgstr "1 dia"
+
+#: bundles/forms.py core/views.py
+msgid "Quick start"
+msgstr "Inici ràpid"
+
+#: bundles/forms.py core/views.py
+msgid "Build a giveaway"
+msgstr "Munta un sorteig"
+
+#: bundles/forms.py core/views.py
+msgid "Change winners"
+msgstr "Canvia els guanyadors"
+
+#: bundles/forms.py
+msgid "Who do you want to replace?"
+msgstr "A qui vols substituir?"
+
+#: bundles/forms.py
+msgid "Someone else who entered is drawn for each one"
+msgstr "Per cadascun se sorteja una altra persona que hi participava"
+
+#: bundles/members.py bundles/panel.py
+msgid "Giveaways only work in servers."
+msgstr "Els sortejos només funcionen en servidors."
+
+#: bundles/members.py
+msgid "🚪 You left the giveaway."
+msgstr "🚪 Has sortit del sorteig."
+
+#: bundles/members.py
+msgid "Enter again"
+msgstr "Torna a participar"
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "Write a whole number from {min} to {max}."
+msgstr "Escriu un nombre enter de {min} a {max}."
+
+#: bundles/panel.py
+msgid "People cannot join for longer than the giveaway lasts."
+msgstr "No s'hi pot participar durant més temps del que dura el sorteig."
+
+#: bundles/panel.py
+msgid "The prize needs between 1 and 200 characters."
+msgstr "El premi necessita entre 1 i 200 caràcters."
+
+#: bundles/panel.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "La base de dades encara no està disponible. Torna-ho a provar d'aquí a uns segons."
+
+#: bundles/panel.py
+msgid "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaway panel`."
+msgstr "Això només ho poden fer els gestors de sortejos. Necessites el permís Gestiona el servidor, o un rol triat a la configuració de `/giveaway panel`."
+
+#: bundles/panel.py
+msgid "You need the Manage Server permission to change the settings."
+msgstr "Necessites el permís Gestiona el servidor per canviar la configuració."
+
+#: bundles/panel.py
+msgid "You need the Manage Roles permission to give roles."
+msgstr "Necessites el permís Gestiona els rols per donar rols."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} cannot be given to anyone."
+msgstr "{role} no es pot donar a ningú."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} can moderate the server, so it cannot be a prize."
+msgstr "{role} pot moderar el servidor, així que no pot ser un premi."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} is not below your highest role."
+msgstr "{role} no està per sota del teu rol més alt."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "I cannot give {role}. Drag my role above it in the settings of the server."
+msgstr "No puc donar {role}. Arrossega el meu rol per sobre a la configuració del servidor."
+
+#: bundles/panel.py
+msgid "Choose a channel."
+msgstr "Tria un canal."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "There can be from 1 to {max} winners."
+msgstr "Hi pot haver d'1 a {max} guanyadors."
+
+#: bundles/panel.py
+msgid "It could not start."
+msgstr "No ha pogut començar."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🗓️ It will start {when} in {channel}."
+msgstr "🗓️ Començarà {when} a {channel}."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🚀 The giveaway is in {channel}."
+msgstr "🚀 El sorteig és a {channel}."
+
+#: bundles/panel.py
+msgid "That message is not a giveaway."
+msgstr "Aquest missatge no és un sorteig."
+
+#: bundles/panel.py
+msgid "✅ Saved."
+msgstr "✅ Desat."
+
+#: bundles/panel.py
+msgid "✅ New giveaways will start from scratch."
+msgstr "✅ Els sortejos nous començaran des de zero."
+
+#: bundles/panel.py
+msgid "📌 New giveaways will start with these settings."
+msgstr "📌 Els sortejos nous començaran amb aquesta configuració."
+
+#: bundles/panel.py
+msgid "The channel cannot be changed after it starts."
+msgstr "El canal no es pot canviar després de començar."
+
+#: bundles/panel.py
+msgid "Write when it starts, or press **Start now** in its panel."
+msgstr "Escriu quan comença, o prem **Comença ara** al seu tauler."
+
+#: bundles/panel.py
+msgid "That is not an emoji. To use one of this server, write a backslash before it in a message and copy the result."
+msgstr "Això no és un emoji. Per fer-ne servir un d'aquest servidor, escriu una barra invertida al davant en un missatge i copia'n el resultat."
+
+#: bundles/panel.py
+msgid "The image has to be a link that starts with `https://`."
+msgstr "La imatge ha de ser un enllaç que comenci per `https://`."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "You do not have permission to mention {role}."
+msgstr "No tens permís per mencionar {role}."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{roles} cannot be needed and forbidden at the same time."
+msgstr "{roles} no pot ser necessari i estar prohibit alhora."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "There can be at most {max} roles with extra tickets."
+msgstr "Hi pot haver com a màxim {max} rols amb butlletes extra."
+
+#: bundles/panel.py
+msgid "Nobody won this giveaway."
+msgstr "Ningú va guanyar aquest sorteig."
+
+#: bundles/panel.py
+msgid "🏁 The giveaway has ended."
+msgstr "🏁 El sorteig ha acabat."
+
+#: bundles/panel.py
+msgid "🚫 The giveaway was cancelled."
+msgstr "🚫 El sorteig s'ha cancel·lat."
+
+#: bundles/panel.py
+msgid "⏸️ Nobody can enter until you resume it, and the time does not pass."
+msgstr "⏸️ Ningú hi pot participar fins que el reprenguis, i el temps no passa."
+
+#: bundles/panel.py
+msgid "▶️ The giveaway goes on."
+msgstr "▶️ El sorteig continua."
+
+#: bundles/panel.py
+msgid "🗑️ The giveaway was deleted."
+msgstr "🗑️ El sorteig s'ha eliminat."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🎲 New: {names}"
+msgstr "🎲 Nous: {names}"
+
+#: bundles/panel.py
+msgid "Nobody else who entered can win."
+msgstr "Ningú més dels que hi participaven pot guanyar."
+
+#: core/durations.py
+#, python-brace-format
+msgid "I do not understand “{text}”. Write a number and a unit, like `30m`, `2h 30m` or `3 days`."
+msgstr "No entenc «{text}». Escriu un nombre i una unitat, com `30m`, `2h 30m` o `3 dies`."
+
+#: core/durations.py
+#, python-brace-format
+msgid "It has to be at least {time}."
+msgstr "Ha de ser com a mínim {time}."
+
+#: core/durations.py
+#, python-brace-format
+msgid "It can be at most {time}."
+msgstr "Pot ser com a màxim {time}."
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} day"
+msgstr "{n} dia"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} days"
+msgstr "{n} dies"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} hour"
+msgstr "{n} hora"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} hours"
+msgstr "{n} hores"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} minute"
+msgstr "{n} minut"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} minutes"
+msgstr "{n} minuts"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} second"
+msgstr "{n} segon"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} seconds"
+msgstr "{n} segons"
+
+#: core/i18n.py
+#, python-brace-format
+msgid "I cannot write in <#{channel}>. Give me the View Channel and Send Messages permissions there."
+msgstr "No puc escriure a <#{channel}>. Dona'm allà els permisos Mostra el canal i Envia missatges."
+
+#: core/i18n.py
+msgid "The channel does not exist anymore."
+msgstr "El canal ja no existeix."
+
+#: core/i18n.py
+msgid "Discord did not accept the message. Check the emoji and the image."
+msgstr "Discord no ha acceptat el missatge. Revisa l'emoji i la imatge."
+
+#: core/i18n.py
+msgid "I cannot use that channel. Choose another one."
+msgstr "No puc fer servir aquest canal. Tria'n un altre."
+
+#: core/i18n.py
+msgid "Its message was deleted."
+msgstr "Se'n va eliminar el missatge."
+
+#: core/i18n.py
+#, python-brace-format
+msgid "I did not give <@&{role}>, because it was deleted or can moderate the server."
+msgstr "No he donat <@&{role}>, perquè es va eliminar o pot moderar el servidor."
+
+#: core/i18n.py
+msgid "I could not give the roles. I need Manage Roles, and my role has to be above them."
+msgstr "No he pogut donar els rols. Necessito Gestiona els rols, i el meu rol ha d'estar per sobre d'ells."
+
+#: core/rules.py
+#, python-brace-format
+msgid "{items} and {last}"
+msgstr "{items} i {last}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "{items} or {last}"
+msgstr "{items} o {last}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "you can enter {when}"
+msgstr "podràs participar {when}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "you have {n}"
+msgstr "en portes {n}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have {roles}"
+msgstr "Tenir {roles}"
+
+#: core/rules.py
+msgid "Be boosting this server"
+msgstr "Estar millorant aquest servidor"
+
+#: core/rules.py
+msgid "Wear the tag of this server"
+msgstr "Portar l'etiqueta d'aquest servidor"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} message in {channels} since the giveaway started"
+msgstr "Enviar {n} missatge a {channels} des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} messages in {channels} since the giveaway started"
+msgstr "Enviar {n} missatges a {channels} des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} message in this server since the giveaway started"
+msgstr "Enviar {n} missatge en aquest servidor des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} messages in this server since the giveaway started"
+msgstr "Enviar {n} missatges en aquest servidor des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Spend {n} minute with others in voice since the giveaway started"
+msgstr "Passar {n} minut amb més gent en veu des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Spend {n} minutes with others in voice since the giveaway started"
+msgstr "Passar {n} minuts amb més gent en veu des que va començar el sorteig"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Be in this server for {n} day"
+msgstr "Fer {n} dia que ets en aquest servidor"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Be in this server for {n} days"
+msgstr "Fer {n} dies que ets en aquest servidor"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have {roles}"
+msgstr "No tenir {roles}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have a Discord account that is {n} day old"
+msgstr "Tenir un compte de Discord amb {n} dia d'antiguitat"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have a Discord account that is {n} days old"
+msgstr "Tenir un compte de Discord amb {n} dies d'antiguitat"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have won here in the last {n} day"
+msgstr "No haver guanyat aquí en l'últim dia ({n})"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have won here in the last {n} days"
+msgstr "No haver guanyat aquí en els últims {n} dies"
+
+#: core/runtime.py
+msgid "This giveaway is paused. Try again later."
+msgstr "Aquest sorteig està en pausa. Torna-ho a provar més tard."
+
+#: core/runtime.py core/store.py
+msgid "This giveaway has already ended."
+msgstr "Aquest sorteig ja ha acabat."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "The time to join this giveaway has ended. It ends {when}."
+msgstr "El temps per participar en aquest sorteig s'ha acabat. El sorteig acaba {when}."
+
+#: core/runtime.py
+msgid "You cannot enter the giveaways of this server."
+msgstr "No pots participar en els sortejos d'aquest servidor."
+
+#: core/runtime.py
+#, python-brace-format
+msgid ""
+"## 🎉 You caught it!\n"
+"You won **{prize}**."
+msgstr ""
+"## 🎉 L'has enxampat!\n"
+"Has guanyat **{prize}**."
+
+#: core/runtime.py
+msgid "You already won this one."
+msgstr "Aquest ja l'has guanyat."
+
+#: core/runtime.py
+msgid "Too late, there are none left."
+msgstr "Massa tard, ja no en queda cap."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "🎁 **It is yours!** {host} can see that you claimed **{prize}**."
+msgstr "🎁 **És teu!** {host} pot veure que has reclamat **{prize}**."
+
+#: core/runtime.py
+msgid "You already claimed this prize."
+msgstr "Ja has reclamat aquest premi."
+
+#: core/runtime.py
+msgid "The time to claim this prize has ended."
+msgstr "El temps per reclamar aquest premi ha acabat."
+
+#: core/runtime.py
+msgid "Someone else was chosen instead of you."
+msgstr "S'ha triat una altra persona en lloc teu."
+
+#: core/runtime.py
+msgid "This prize is not yours. Good luck next time!"
+msgstr "Aquest premi no és teu. Sort la propera vegada!"
+
+#: core/runtime.py
+msgid "the server"
+msgstr "el servidor"
+
+#: core/runtime.py
+#, python-brace-format
+msgid "Won a giveaway: {prize}"
+msgstr "Ha guanyat un sorteig: {prize}"
+
+#: core/store.py
+msgid "That giveaway does not exist anymore."
+msgstr "Aquest sorteig ja no existeix."
+
+#: core/store.py
+#, python-brace-format
+msgid "This server already has {max} active giveaways. Wait for one to end, or cancel it."
+msgstr "Aquest servidor ja té {max} sortejos actius. Espera que n'acabi algun, o cancel·la'l."
+
+#: core/store.py
+msgid "This giveaway has already started."
+msgstr "Aquest sorteig ja ha començat."
+
+#: core/store.py
+msgid "This giveaway is not running."
+msgstr "Aquest sorteig no està en marxa."
+
+#: core/store.py
+msgid "This giveaway is not paused."
+msgstr "Aquest sorteig no està en pausa."
+
+#: core/store.py
+msgid "End or cancel this giveaway before deleting it."
+msgstr "Acaba o cancel·la aquest sorteig abans d'eliminar-lo."
+
+#: core/store.py
+msgid "The winners can be changed when the giveaway ends."
+msgstr "Els guanyadors es poden canviar quan acaba el sorteig."
+
+#: core/store.py
+msgid "This giveaway is not open."
+msgstr "Aquest sorteig no està obert."
+
+#: core/views.py
+msgid "Never"
+msgstr "Mai"
+
+#: core/views.py
+msgid "Every day"
+msgstr "Cada dia"
+
+#: core/views.py
+msgid "Every week"
+msgstr "Cada setmana"
+
+#: core/views.py
+msgid "Every two weeks"
+msgstr "Cada dues setmanes"
+
+#: core/views.py
+msgid "Every 30 days"
+msgstr "Cada 30 dies"
+
+#: core/views.py
+msgid "Have a role"
+msgstr "Tenir un rol"
+
+#: core/views.py
+msgid "One of the roles you choose, or all of them"
+msgstr "Un dels rols que triïs, o tots"
+
+#: core/views.py
+msgid "Not have a role"
+msgstr "No tenir un rol"
+
+#: core/views.py
+msgid "Send messages"
+msgstr "Enviar missatges"
+
+#: core/views.py
+msgid "Anywhere, or only in the channels you choose"
+msgstr "A qualsevol lloc, o només als canals que triïs"
+
+#: core/views.py
+msgid "Spend time in voice"
+msgstr "Passar temps en veu"
+
+#: core/views.py
+msgid "With other people. Being alone or deafened does not count"
+msgstr "Amb més gent. Estar a soles o ensordit no compta"
+
+#: core/views.py
+msgid "Boost the server"
+msgstr "Millorar el servidor"
+
+#: core/views.py
+msgid "While the giveaway lasts"
+msgstr "Mentre duri el sorteig"
+
+#: core/views.py
+msgid "Wear the server tag"
+msgstr "Portar l'etiqueta del servidor"
+
+#: core/views.py
+msgid "Next to their name, if this server has a tag"
+msgstr "Al costat del nom, si aquest servidor té etiqueta"
+
+#: core/views.py
+msgid "Be here for some time"
+msgstr "Fer un temps que hi ets"
+
+#: core/views.py
+msgid "Days since they joined"
+msgstr "Dies des que van entrar"
+
+#: core/views.py
+msgid "Have an old enough account"
+msgstr "Tenir un compte amb certa antiguitat"
+
+#: core/views.py
+msgid "Useful against fake accounts"
+msgstr "Útil contra els comptes falsos"
+
+#: core/views.py
+msgid "Not have won recently"
+msgstr "No haver guanyat fa poc"
+
+#: core/views.py
+msgid "So that the same ones do not always win"
+msgstr "Perquè no guanyin sempre els mateixos"
+
+#: core/views.py
+msgid "📝 Draft"
+msgstr "📝 Esborrany"
+
+#: core/views.py
+msgid "🗓️ Scheduled"
+msgstr "🗓️ Programat"
+
+#: core/views.py
+msgid "🟢 Running"
+msgstr "🟢 En marxa"
+
+#: core/views.py
+msgid "⏸️ Paused"
+msgstr "⏸️ En pausa"
+
+#: core/views.py
+msgid "🎲 Choosing the winners"
+msgstr "🎲 Triant els guanyadors"
+
+#: core/views.py
+msgid "🏁 Ended"
+msgstr "🏁 Acabat"
+
+#: core/views.py
+msgid "🚫 Cancelled"
+msgstr "🚫 Cancel·lat"
+
+#: core/views.py
+msgid "soon"
+msgstr "aviat"
+
+#: core/views.py
+#, python-brace-format
+msgid "Every {time}"
+msgstr "Cada {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} participant"
+msgstr "{n} participant"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} participants"
+msgstr "{n} participants"
+
+#: core/views.py
+msgid "Go to the giveaway"
+msgstr "Ves al sorteig"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{n} ticket"
+msgstr "+{n} butlleta"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{n} tickets"
+msgstr "+{n} butlletes"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{time} to claim"
+msgstr "+{time} per reclamar"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} winner"
+msgstr "{n} guanyador"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} winners"
+msgstr "{n} guanyadors"
+
+#: core/views.py
+msgid "The first one to press the button wins"
+msgstr "Guanya la primera persona que premi el botó"
+
+#: core/views.py
+#, python-brace-format
+msgid "The first {n} to press the button win"
+msgstr "Guanyen les {n} primeres persones que premin el botó"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} left"
+msgstr "en queden {n}"
+
+#: core/views.py
+#, python-brace-format
+msgid "🚪 Time to join: {time}"
+msgstr "🚪 Temps per participar: {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏰ It lasts {time}"
+msgstr "⏰ Dura {time}"
+
+#: core/views.py
+msgid "🔒 **Nobody else can join**"
+msgstr "🔒 **Ja no s'hi pot participar**"
+
+#: core/views.py
+#, python-brace-format
+msgid "🚪 You can join until {when}"
+msgstr "🚪 Hi pots participar fins al {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏰ Ends {when}"
+msgstr "⏰ Acaba {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏸️ **Paused**. Time left: {time}"
+msgstr "⏸️ **En pausa**. Temps restant: {time}"
+
+#: core/views.py
+msgid "🎲 Choosing the winners…"
+msgstr "🎲 Triant els guanyadors…"
+
+#: core/views.py
+msgid "🚫 **This giveaway was cancelled**"
+msgstr "🚫 **Aquest sorteig es va cancel·lar**"
+
+#: core/views.py
+#, python-brace-format
+msgid "🏁 Ended {when}"
+msgstr "🏁 Va acabar {when}"
+
+#: core/views.py
+msgid "Winner"
+msgstr "Guanyador"
+
+#: core/views.py
+msgid "🏆 Nobody won"
+msgstr "🏆 No va guanyar ningú"
+
+#: core/views.py
+#, python-brace-format
+msgid "👤 Hosted by {host}"
+msgstr "👤 Organitzat per {host}"
+
+#: core/views.py
+msgid "**To enter, you have to do one of these:**"
+msgstr "**Per participar, has de fer una d'aquestes coses:**"
+
+#: core/views.py
+msgid "**And also:**"
+msgstr "**I a més:**"
+
+#: core/views.py
+msgid "**To enter, you have to:**"
+msgstr "**Per participar, has de:**"
+
+#: core/views.py
+#, python-brace-format
+msgid "-# {roles} can always enter."
+msgstr "-# {roles} sempre pot participar."
+
+#: core/views.py
+msgid "**With these roles you get more:**"
+msgstr "**Amb aquests rols tens més:**"
+
+#: core/views.py
+#, python-brace-format
+msgid "-# Winners have {time} to claim the prize."
+msgstr "-# Els guanyadors tenen {time} per reclamar el premi."
+
+#: core/views.py
+msgid "Catch it!"
+msgstr "L'enxampo!"
+
+#: core/views.py
+msgid "Enter"
+msgstr "Participa"
+
+#: core/views.py
+msgid "Participants"
+msgstr "Participants"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏳ {names} did not claim the prize in time."
+msgstr "⏳ {names} no va reclamar el premi a temps."
+
+#: core/views.py
+msgid "Nobody else who entered can win, so there is no replacement."
+msgstr "Ningú més dels que hi participaven pot guanyar, així que no hi ha substitut."
+
+#: core/views.py
+msgid "Nobody who entered could win this time."
+msgstr "Aquesta vegada ningú dels que hi participaven podia guanyar."
+
+#: core/views.py
+msgid "Nobody entered this time."
+msgstr "Aquesta vegada no hi va participar ningú."
+
+#: core/views.py
+msgid "## 🎉 New winner!"
+msgstr "## 🎉 Nou guanyador!"
+
+#: core/views.py
+msgid "## 🎉 Congratulations!"
+msgstr "## 🎉 Enhorabona!"
+
+#: core/views.py
+#, python-brace-format
+msgid "You won **{prize}**!"
+msgstr "Premi: **{prize}**!"
+
+#: core/views.py
+#, python-brace-format
+msgid "🎁 Press the button to claim it. Your time ends {when}."
+msgstr "🎁 Prem el botó per reclamar-lo. El teu temps acaba {when}."
+
+#: core/views.py
+msgid "🎁 Press the button to claim it before your time ends:"
+msgstr "🎁 Prem el botó per reclamar-lo abans que acabi el teu temps:"
+
+#: core/views.py
+msgid "Claim the prize"
+msgstr "Reclama el premi"
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## 🎉 You won!\n"
+"You won **{prize}** in **{server}**."
+msgstr ""
+"## 🎉 Has guanyat!\n"
+"Has guanyat **{prize}** a **{server}**."
+
+#: core/views.py
+#, python-brace-format
+msgid "Go to the server and claim it. Your time ends {when}."
+msgstr "Ves al servidor i reclama'l. El teu temps acaba {when}."
+
+#: core/views.py
+msgid "See it"
+msgstr "Mira-ho"
+
+#: core/views.py
+msgid "You are in, good luck!"
+msgstr "Ja hi participes, sort!"
+
+#: core/views.py
+msgid "You are already in"
+msgstr "Ja hi participaves"
+
+#: core/views.py
+#, python-brace-format
+msgid "You have **{n} tickets** thanks to your roles."
+msgstr "Tens **{n} butlletes** gràcies als teus rols."
+
+#: core/views.py
+msgid "For now, there are enough prizes for everyone who entered."
+msgstr "De moment hi ha premis de sobres per a tothom qui hi participa."
+
+#: core/views.py
+#, python-brace-format
+msgid "With the people who entered so far, your chance is **{percent}**."
+msgstr "Amb la gent que hi participa fins ara, la teva probabilitat és del **{percent}**."
+
+#: core/views.py
+msgid "-# If you win, remember to claim the prize in time."
+msgstr "-# Si guanyes, recorda reclamar el premi a temps."
+
+#: core/views.py
+msgid "Leave the giveaway"
+msgstr "Surt del sorteig"
+
+#: core/views.py
+msgid "### You cannot enter yet"
+msgstr "### Encara no pots participar"
+
+#: core/views.py
+msgid "**One of these is enough:**"
+msgstr "**N'hi ha prou amb una d'aquestes coses:**"
+
+#: core/views.py
+msgid "-# When you have what you need, press the button again."
+msgstr "-# Quan tinguis el que cal, torna a prémer el botó."
+
+#: core/views.py
+msgid "Nobody has entered yet. You could be the first one!"
+msgstr "Encara no hi participa ningú. Podries ser la primera persona!"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} tickets"
+msgstr "{n} butlletes"
+
+#: core/views.py
+#, python-brace-format
+msgid "ends {when}"
+msgstr "acaba {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "time left: {time}"
+msgstr "temps restant: {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "starts {when}"
+msgstr "comença {when}"
+
+#: core/views.py
+msgid "## 🎉 Giveaways"
+msgstr "## 🎉 Sortejos"
+
+#: core/views.py
+msgid "There are none yet. **Build a giveaway** lets you choose everything, and see how it looks before anybody else does. **Quick start** only asks for the prize and the time."
+msgstr "Encara no n'hi ha cap. **Munta un sorteig** et deixa triar-ho tot i veure com queda abans que ningú. **Inici ràpid** només et demana el premi i el temps."
+
+#: core/views.py
+msgid "Manage"
+msgstr "Gestiona"
+
+#: core/views.py
+msgid "Settings"
+msgstr "Configuració"
+
+#: core/views.py
+#, python-brace-format
+msgid "Winners get {roles}."
+msgstr "Els guanyadors reben {roles}."
+
+#: core/views.py
+msgid "Winners also get a direct message."
+msgstr "Els guanyadors també reben un missatge directe."
+
+#: core/views.py
+msgid "Winners do not get a direct message."
+msgstr "Els guanyadors no reben cap missatge directe."
+
+#: core/views.py
+msgid "There is a custom message for the winners."
+msgstr "Hi ha un missatge personalitzat per als guanyadors."
+
+#: core/views.py
+#, python-brace-format
+msgid "It repeats: {every}."
+msgstr "Es repeteix: {every}."
+
+#: core/views.py
+#, python-brace-format
+msgid "It starts {when}."
+msgstr "Comença {when}."
+
+#: core/views.py
+msgid "### Preview"
+msgstr "### Vista prèvia"
+
+#: core/views.py
+msgid "### Editing"
+msgstr "### Editant"
+
+#: core/views.py
+msgid "Only you can see this. Change whatever you want, and start it when it is ready."
+msgstr "Només tu veus això. Canvia el que vulguis i inicia'l quan estigui llest."
+
+#: core/views.py
+msgid "Changes are applied right away."
+msgstr "Els canvis s'apliquen a l'instant."
+
+#: core/views.py
+msgid "Requirements"
+msgstr "Requisits"
+
+#: core/views.py
+msgid "Channel of the giveaway"
+msgstr "Canal del sorteig"
+
+#: core/views.py
+msgid "Schedule it"
+msgstr "Programa'l"
+
+#: core/views.py
+msgid "Start now"
+msgstr "Comença ara"
+
+#: core/views.py
+msgid "Use as default"
+msgstr "Fes servir per defecte"
+
+#: core/views.py
+msgid "Discard"
+msgstr "Descarta"
+
+#: core/views.py
+msgid "Done"
+msgstr "Fet"
+
+#: core/views.py
+msgid "## ✅ Requirements"
+msgstr "## ✅ Requisits"
+
+#: core/views.py
+msgid "Everybody can enter. Add something below to change it."
+msgstr "Hi pot participar tothom. Afegeix alguna cosa aquí sota per canviar-ho."
+
+#: core/views.py
+msgid "**Always needed:**"
+msgstr "**Sempre cal:**"
+
+#: core/views.py
+msgid "Remove"
+msgstr "Treu"
+
+#: core/views.py
+msgid "Added. Choose it to change it"
+msgstr "Afegit. Tria'l per canviar-lo"
+
+#: core/views.py
+msgid "Add or change a requirement"
+msgstr "Afegeix o canvia un requisit"
+
+#: core/views.py
+msgid "All are needed"
+msgstr "Calen tots"
+
+#: core/views.py
+msgid "Any one is enough"
+msgstr "N'hi ha prou amb un"
+
+#: core/views.py
+msgid "-# ⏳ has not claimed the prize yet · ✅ already did"
+msgstr "-# ⏳ encara no ha reclamat el premi · ✅ ja ho ha fet"
+
+#: core/views.py
+msgid "All giveaways"
+msgstr "Tots els sortejos"
+
+#: core/views.py
+msgid "Choose the winners now?"
+msgstr "Vols triar ara els guanyadors?"
+
+#: core/views.py
+msgid "Yes, choose them"
+msgstr "Sí, tria'ls"
+
+#: core/views.py
+msgid "Cancel it without any winner?"
+msgstr "Vols cancel·lar-lo sense cap guanyador?"
+
+#: core/views.py
+msgid "Yes, cancel it"
+msgstr "Sí, cancel·la'l"
+
+#: core/views.py
+msgid "Delete it from the list? This cannot be undone."
+msgstr "Vols eliminar-lo de la llista? No es pot desfer."
+
+#: core/views.py
+msgid "Yes, delete it"
+msgstr "Sí, elimina'l"
+
+#: core/views.py
+msgid "Go back"
+msgstr "Torna"
+
+#: core/views.py
+msgid "Edit"
+msgstr "Edita"
+
+#: core/views.py
+msgid "End now"
+msgstr "Acaba ara"
+
+#: core/views.py
+msgid "Pause"
+msgstr "Posa en pausa"
+
+#: core/views.py
+msgid "Cancel"
+msgstr "Cancel·la"
+
+#: core/views.py
+msgid "Resume"
+msgstr "Reprèn"
+
+#: core/views.py
+msgid "Do it again"
+msgstr "Repeteix-lo"
+
+#: core/views.py
+msgid "Delete"
+msgstr "Elimina"
+
+#: core/views.py
+#, python-brace-format
+msgid "{names} and {n} more"
+msgstr "{names} i {n} més"
+
+#: core/views.py
+msgid "New giveaways start with the settings you saved with **Use as default**."
+msgstr "Els sortejos nous comencen amb la configuració que vas desar amb **Fes servir per defecte**."
+
+#: core/views.py
+msgid "To save the settings of a giveaway for the next ones, press **Use as default** while you build it."
+msgstr "Per desar la configuració d'un sorteig per als següents, prem **Fes servir per defecte** mentre el muntes."
+
+#: core/views.py
+msgid "## ⚙️ Settings"
+msgstr "## ⚙️ Configuració"
+
+#: core/views.py
+msgid ""
+"**Giveaway managers**\n"
+"They can create and manage giveaways without the Manage Server permission."
+msgstr ""
+"**Gestors de sortejos**\n"
+"Poden crear i gestionar sortejos sense el permís Gestiona el servidor."
+
+#: core/views.py
+msgid "Choose roles"
+msgstr "Tria rols"
+
+#: core/views.py
+msgid ""
+"**Blocked members**\n"
+"They cannot enter or win."
+msgstr ""
+"**Membres bloquejats**\n"
+"No poden participar ni guanyar."
+
+#: core/views.py
+msgid "There are none."
+msgstr "No n'hi ha cap."
+
+#: core/views.py
+msgid "Choose who to block or unblock"
+msgstr "Tria qui bloquejar o desbloquejar"
+
+#: core/views.py
+msgid "**Default settings**"
+msgstr "**Configuració per defecte**"
+
+#: core/views.py
+msgid "Forget the default settings"
+msgstr "Oblida la configuració per defecte"
+

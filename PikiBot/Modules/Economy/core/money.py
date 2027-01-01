@@ -9,6 +9,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 
 from .errors import InvalidInput
+from .i18n import tr
 
 __all__ = ("format_money", "from_minor", "parse_decimal", "quantize", "to_minor")
 
@@ -24,9 +25,11 @@ def parse_decimal(text: str | int | Decimal) -> Decimal:
         try:
             value = Decimal(raw)
         except InvalidOperation:
-            raise InvalidInput(f"`{text}` is not a valid number.") from None
+            raise InvalidInput(
+                tr("`{text}` is not a valid number.", text=text)
+            ) from None
     if not value.is_finite():
-        raise InvalidInput("The number must be finite.")
+        raise InvalidInput(tr("The number must be finite."))
     return value
 
 
@@ -34,7 +37,12 @@ def to_minor(text: str | int | Decimal, decimals: int) -> int:
     """Convert a major-unit amount to an integer number of minor units without silently rounding."""
     scaled = parse_decimal(text).scaleb(decimals)
     if scaled != scaled.to_integral_value():
-        raise InvalidInput(f"The currency allows at most {decimals} decimal places.")
+        raise InvalidInput(
+            tr(
+                "The currency allows at most {decimals} decimal places.",
+                decimals=decimals,
+            )
+        )
     return int(scaled)
 
 

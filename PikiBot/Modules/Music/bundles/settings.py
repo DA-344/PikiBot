@@ -15,6 +15,7 @@ from PikiBot.API import Context, duet
 
 from ..core import views
 from ..core.errors import Problem
+from ..core.i18n import tr
 from ..core.options import Artwork
 from ..core.views import COMPONENTS_V2, NO_PINGS
 from .base import MusicBundle, answered, tell
@@ -31,12 +32,14 @@ class SettingsBundle(
         """Check who can change the settings. Returns whether they can also choose the DJs."""
         guild_id, member = source.guild_id, source.member
         if guild_id is None or member is None:
-            raise Problem("Music only works in servers.")
+            raise Problem(tr("Music only works in servers."))
         if await self.polls.is_admin(member):
             return guild_id, True
         if not await self.polls.is_dj(guild_id, member):
             raise Problem(
-                "Only the DJs can change the settings. You need the Manage Server permission, or one of the DJ roles."
+                tr(
+                    "Only the DJs can change the settings. You need the Manage Server permission, or one of the DJ roles."
+                )
             )
         return guild_id, False
 
@@ -75,7 +78,7 @@ class SettingsBundle(
     async def set_djs(self, interaction: rcrd.Interaction, select: rcrd.RoleSelect) -> None:
         guild_id, admin = await self._require_dj(interaction)
         if not admin:
-            raise Problem("You need the Manage Server permission to choose the DJ roles.")
+            raise Problem(tr("You need the Manage Server permission to choose the DJ roles."))
         # Everyone has the role with the ID of the server.
         roles = {int(value) for value in interaction.values} - {guild_id}
         await self._save(interaction, dj_roles=sorted(roles))

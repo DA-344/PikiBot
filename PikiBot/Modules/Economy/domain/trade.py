@@ -22,6 +22,7 @@ from ..core.enums import (
     TradeScope,
 )
 from ..core.errors import InsufficientFunds, InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import Currency, Good, GoodCategory, Offer, Sector
 from ..core.money import from_minor, quantize
@@ -52,10 +53,10 @@ __all__ = (
 def check_enabled(rules: Rules, other_guild: int) -> None:
     """Check country decrees for suspended trade or an embargo on the other country."""
     if not rules["trade.enabled"]:
-        raise PermissionDenied("The current decree suspends cross-server trade.")
+        raise PermissionDenied(tr("The current decree suspends cross-server trade."))
     if other_guild in rules["trade.embargo"]:
         raise PermissionDenied(
-            "The current decree imposes a trade embargo on that country."
+            tr("The current decree imposes a trade embargo on that country.")
         )
 
 
@@ -95,7 +96,7 @@ async def set_reference_rate(
 ) -> None:
     """Administered exchange rate: one change per interval, limited to ±``max_fx_change``."""
     if new_rate <= 0:
-        raise InvalidInput("The reference value must be positive.")
+        raise InvalidInput(tr("The reference value must be positive."))
     cur = (
         await session.execute(
             select(Currency.reference_rate, Currency.rate_updated_at).where(
@@ -108,11 +109,14 @@ async def set_reference_rate(
         seconds=settings.fx_change_interval_seconds
     ):
         raise PermissionDenied(
-            "The exchange rate was changed recently; try again later."
+            tr("The exchange rate was changed recently; try again later.")
         )
     if abs(new_rate - cur[0]) / cur[0] > settings.max_fx_change:
         raise PermissionDenied(
-            f"The maximum exchange-rate change per interval is ±{settings.max_fx_change * 100:.1f}%."
+            tr(
+                "The maximum exchange-rate change per interval is ±{limit:.1f}%.",
+                limit=settings.max_fx_change * 100,
+            )
         )
     await session.execute(
         update(Currency)
@@ -184,7 +188,7 @@ async def list_foreign_offers(
             (
                 oid,
                 key,
-                name,
+                tr(name),
                 qty,
                 convert(price, seller, mine, await rate_between(session, seller, mine)),
                 f"{seller.name} ({seller.fmt(price)})",
@@ -213,7 +217,7 @@ async def buy_foreign(
     If the seller's clearing house lacks liquidity, the entire transaction is rolled back.
     """
     if quantity <= 0:
-        raise InvalidInput("The quantity must be positive.")
+        raise InvalidInput(tr("The quantity must be positive."))
     offer = (
         await session.execute(
             select(
@@ -228,9 +232,9 @@ async def buy_foreign(
         )
     ).first()
     if offer is None or OfferStatus(offer[5]) is not OfferStatus.OPEN or not offer[6]:
-        raise NotFound("Cross-server offer not found or already closed.")
+        raise NotFound(tr("Cross-server offer not found or already closed."))
     if offer[0] == buyer.id:
-        raise InvalidInput("This is a domestic offer; use `eco market buy`.")
+        raise InvalidInput(tr("This is a domestic offer; use `eco market buy`."))
     seller = await load_country(session, country_id=offer[0])
     seller_rules = await load_rules(session, seller.id)
     check_enabled(buyer_rules, seller.guild_id)
@@ -239,7 +243,10 @@ async def buy_foreign(
         for c in (buyer, seller):
             if not await project_effect(session, c.id, "trade_enabled"):
                 raise PermissionDenied(
-                    f"{c.name} needs a trade port to trade internationally."
+                    tr(
+                        "{country} needs a trade port to trade internationally.",
+                        country=c.name,
+                    )
                 )
     _, s_cit, s_comp, good_id, unit_price, _, _ = offer
     seller_kind, seller_id = owner_of(s_cit, s_comp)
@@ -266,7 +273,7 @@ async def buy_foreign(
         session, seller_kind, seller_id, seller.currency_id
     )
     if buyer_acc is None or seller_acc is None:
-        raise NotFound("Buyer or seller account not found.")
+        raise NotFound(tr("Buyer or seller account not found."))
 
     base = {
         "quantity": quantity,
@@ -390,7 +397,9 @@ async def buy_foreign(
         )
     except InsufficientFunds as exc:
         raise InsufficientFunds(
-            "The buyer has insufficient funds (price + duties + logistics), or the seller country's clearing house lacks liquidity."
+            tr(
+                "The buyer has insufficient funds (price + duties + logistics), or the seller country's clearing house lacks liquidity."
+            )
         ) from exc
     paid_total = cost_b + im_ev.total("tariff") + freight
     await inventory.add(session, buyer_kind, buyer_id, good_id, quantity, paid_total)
@@ -419,4 +428,4 @@ async def buy_foreign(
         buyer_acc,
         None,
     )
-    return Receipt(good[1], quantity, cost_b, im_ev.explain(buyer.fmt))
+    return Receipt(tr(good[1]), quantity, cost_b, im_ev.explain(buyer.fmt))

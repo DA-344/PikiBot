@@ -1,0 +1,663 @@
+# Catalan translations of the Support module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Support 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:47+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: ca\n"
+"Language-Team: Catalan\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+msgid "Support Desk"
+msgstr "Suport"
+
+#. Description of the module
+msgid "Support tickets in private threads, managed from Discord and from the dashboard."
+msgstr "Tiquets de suport en fils privats, gestionats des de Discord i des del web."
+
+#. Title of a group of commands
+#: core/views.py
+msgid "Support"
+msgstr "Suport"
+
+#. Description of a group of commands
+msgid "Open tickets, and manage them from their thread."
+msgstr "Obre tiquets i gestiona'ls des del seu fil."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ticket"
+msgstr "ticket"
+
+#. /ticket, up to 100 characters
+msgid "Get help from the team of this server"
+msgstr "Aconsegueix ajuda de l'equip d'aquest servidor"
+
+#. Help of ticket
+#. /ticket open, up to 100 characters
+#. Help of ticket open
+msgid "Open a ticket, or find the ones you already have."
+msgstr "Obre un tiquet, o troba els que ja tens."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "open"
+msgstr "open"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "manage"
+msgstr "manage"
+
+#. /ticket manage, up to 100 characters
+#. Help of ticket manage
+msgid "Change the status, the priority or the agent of this ticket."
+msgstr "Canvia l'estat, la prioritat o l'agent d'aquest tiquet."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "close"
+msgstr "close"
+
+#. /ticket close, up to 100 characters
+#. Help of ticket close
+msgid "Close this ticket."
+msgstr "Tanca aquest tiquet."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "add"
+msgstr "add"
+
+#. /ticket add, up to 100 characters
+#. Help of ticket add
+msgid "Add someone to this ticket."
+msgstr "Afegeix algú a aquest tiquet."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "member"
+msgstr "membre"
+
+#. /ticket add member, up to 100
+msgid "Who will be able to read it and write in it"
+msgstr "Qui podrà llegir-lo i escriure-hi"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "remove"
+msgstr "remove"
+
+#. /ticket remove, up to 100 characters
+#. Help of ticket remove
+msgid "Remove someone who was added to this ticket."
+msgstr "Treu algú que s'havia afegit a aquest tiquet."
+
+#. /ticket remove member, up to 100
+msgid "Who will not see it anymore"
+msgstr "Qui deixarà de veure'l"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "team"
+msgstr "team"
+
+#. /ticket team, up to 100 characters
+#. Help of ticket team
+msgid "Choose who is in the support team without needing a role."
+msgstr "Tria qui és a l'equip de suport sense necessitar un rol."
+
+#: bundles/base.py
+msgid "❌ Discord does not let me do it. Tell the team of the server to check my permissions."
+msgstr "❌ Discord no m'ho deixa fer. Digues a l'equip del servidor que revisi els meus permisos."
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Alguna cosa ha anat malament. L'error ha quedat registrat."
+
+#: bundles/tickets.py
+msgid "Tickets only work in servers."
+msgstr "Els tiquets només funcionen en servidors."
+
+#: bundles/tickets.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "La base de dades encara no està disponible. Torna-ho a provar d'aquí a uns segons."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "Answer “{question}”."
+msgstr "Respon a «{question}»."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "Choose one of the answers of “{question}”."
+msgstr "Tria una de les respostes de «{question}»."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "The answer to “{question}” needs between {minimum} and {maximum} characters."
+msgstr "La resposta a «{question}» necessita entre {minimum} i {maximum} caràcters."
+
+#: bundles/tickets.py
+msgid "Use this inside the thread of an open ticket."
+msgstr "Fes servir això dins del fil d'un tiquet obert."
+
+#: bundles/tickets.py core/runtime.py core/store.py
+msgid "Only the support team can do this."
+msgstr "Només l'equip de suport pot fer això."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🔒 {ticket} is closed."
+msgstr "🔒 {ticket} està tancat."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {user} can see it now."
+msgstr "✅ {user} ja el pot veure."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {user} cannot see it anymore."
+msgstr "✅ {user} ja no el pot veure."
+
+#: bundles/tickets.py core/store.py
+msgid "You need the Manage Server permission to do this."
+msgstr "Necessites el permís Gestiona el servidor per fer això."
+
+#: bundles/tickets.py
+msgid "Create a department in the dashboard first."
+msgstr "Crea primer un departament al web."
+
+#: bundles/tickets.py
+msgid "✅ Saved."
+msgstr "✅ Desat."
+
+#: bundles/tickets.py
+msgid "You cannot open tickets for this anymore."
+msgstr "Ja no pots obrir tiquets per a això."
+
+#: bundles/tickets.py
+msgid "The questions have just changed. Open the ticket again to see the new ones."
+msgstr "Les preguntes acaben de canviar. Torna a obrir el tiquet per veure les noves."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "The subject needs between {minimum} and {maximum} characters."
+msgstr "L'assumpte necessita entre {minimum} i {maximum} caràcters."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🙋 {ticket} is yours now."
+msgstr "🙋 {ticket} ara és teu."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ You are in {channel}."
+msgstr "✅ Ets a {channel}."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "✅ {ticket} is resolved."
+msgstr "✅ {ticket} està resolt."
+
+#: bundles/tickets.py
+msgid "↩️ The team will look at it again. Tell them more here."
+msgstr "↩️ L'equip s'ho tornarà a mirar. Explica'ls més coses aquí."
+
+#: bundles/tickets.py
+#, python-brace-format
+msgid "🔓 {ticket} is open again"
+msgstr "🔓 {ticket} torna a estar obert"
+
+#: bundles/tickets.py
+msgid "✅ Moved."
+msgstr "✅ Mogut."
+
+#: core/runtime.py
+msgid "View Channel"
+msgstr "Mostra el canal"
+
+#: core/runtime.py
+msgid "Read Message History"
+msgstr "Llegeix l'historial de missatges"
+
+#: core/runtime.py
+msgid "Create Private Threads"
+msgstr "Crea fils privats"
+
+#: core/runtime.py
+msgid "Send Messages in Threads"
+msgstr "Envia missatges en fils"
+
+#: core/runtime.py
+msgid "Manage Threads"
+msgstr "Gestiona els fils"
+
+#: core/runtime.py
+msgid "Discord does not let me do it. Check my permissions in the channel of the department."
+msgstr "Discord no m'ho deixa fer. Revisa els meus permisos al canal del departament."
+
+#: core/runtime.py
+msgid "It does not exist in Discord anymore."
+msgstr "Ja no existeix a Discord."
+
+#: core/runtime.py
+msgid "Discord did not accept it."
+msgstr "Discord no ho ha acceptat."
+
+#: core/runtime.py
+msgid "The thread of this ticket was deleted. It can be created again in the dashboard."
+msgstr "El fil d'aquest tiquet s'ha esborrat. Es pot tornar a crear des del web."
+
+#: core/runtime.py
+msgid "That person is not in the server."
+msgstr "Aquesta persona no és al servidor."
+
+#: core/runtime.py
+msgid "I cannot see the channel, or it does not exist anymore."
+msgstr "No puc veure el canal, o ja no existeix."
+
+#: core/runtime.py
+msgid "It has to be a normal text channel of this server."
+msgstr "Ha de ser un canal de text normal d'aquest servidor."
+
+#: core/runtime.py
+msgid "Choose at least one department that is enabled."
+msgstr "Tria almenys un departament que estigui activat."
+
+#: core/runtime.py
+msgid "You cannot open tickets for this right now."
+msgstr "Ara mateix no pots obrir tiquets per a això."
+
+#: core/runtime.py
+msgid "You cannot open tickets here."
+msgstr "No pots obrir tiquets aquí."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You need the role {role} to open this ticket."
+msgstr "Necessites el rol {role} per obrir aquest tiquet."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You need one of these roles to open this ticket: {roles}."
+msgstr "Necessites un d'aquests rols per obrir aquest tiquet: {roles}."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "I need these permissions in {channel}: {permissions}."
+msgstr "Necessito aquests permisos a {channel}: {permissions}."
+
+#: core/runtime.py
+#, python-brace-format
+msgid ""
+"Tickets cannot be opened here right now. Tell the team of the server:\n"
+"> {problem}"
+msgstr ""
+"Ara mateix no es poden obrir tiquets aquí. Digues-ho a l'equip del servidor:\n"
+"> {problem}"
+
+#: core/runtime.py
+#, python-brace-format
+msgid "You could not write in the ticket, because you do not have access to {channel}. Tell the team of the server."
+msgstr "No podries escriure al tiquet, perquè no tens accés a {channel}. Digues-ho a l'equip del servidor."
+
+#: core/runtime.py
+msgid "Discord did not create a private thread. Try again."
+msgstr "Discord no ha creat un fil privat. Torna-ho a provar."
+
+#: core/runtime.py
+msgid "Discord is not working well."
+msgstr "Discord no està funcionant bé."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "The ticket could not be opened. {problem} Try again in a moment."
+msgstr "No s'ha pogut obrir el tiquet. {problem} Torna-ho a provar d'aquí a un moment."
+
+#: core/runtime.py core/store.py
+msgid "This ticket already has a thread."
+msgstr "Aquest tiquet ja té un fil."
+
+#: core/runtime.py core/store.py
+msgid "This ticket is closed. Reopen it first."
+msgstr "Aquest tiquet està tancat. Reobre'l primer."
+
+#: core/runtime.py
+msgid "Move the ticket to a department first."
+msgstr "Mou primer el tiquet a un departament."
+
+#: core/runtime.py core/store.py
+msgid "That ticket does not exist anymore."
+msgstr "Aquest tiquet ja no existeix."
+
+#: core/runtime.py core/store.py
+msgid "That cannot be done."
+msgstr "Això no es pot fer."
+
+#: core/runtime.py
+msgid "That person opened the ticket."
+msgstr "Aquesta persona va obrir el tiquet."
+
+#: core/runtime.py
+msgid "Bots cannot be added."
+msgstr "No s'hi poden afegir bots."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "That person cannot see {channel}."
+msgstr "Aquesta persona no pot veure {channel}."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "Write an answer of {n} characters at most."
+msgstr "Escriu una resposta de {n} caràcters com a màxim."
+
+#: core/runtime.py
+msgid "Only answers from the dashboard can be deleted here."
+msgstr "Aquí només es poden esborrar les respostes enviades des del web."
+
+#: core/runtime.py core/store.py
+msgid "Only whoever wrote it can do this."
+msgstr "Només ho pot fer qui l'ha escrita."
+
+#: core/runtime.py
+msgid "It was tried many times, but it did not work."
+msgstr "S'ha intentat moltes vegades, però no ha funcionat."
+
+#: core/store.py
+msgid "That department does not exist anymore."
+msgstr "Aquest departament ja no existeix."
+
+#: core/store.py
+msgid "That ticket was already created."
+msgstr "Aquest tiquet ja s'havia creat."
+
+#: core/store.py
+msgid "You already have an open ticket about this. Use `/ticket open` to find it."
+msgstr "Ja tens un tiquet obert sobre això. Fes servir `/ticket open` per trobar-lo."
+
+#: core/store.py
+msgid "The conversation of this ticket was already deleted. Open a new one."
+msgstr "La conversa d'aquest tiquet ja s'ha esborrat. Obre'n un de nou."
+
+#: core/store.py
+msgid "That person is not an agent of this department."
+msgstr "Aquesta persona no és agent d'aquest departament."
+
+#: core/store.py
+msgid "This ticket is already yours."
+msgstr "Aquest tiquet ja és teu."
+
+#: core/store.py
+msgid "Someone else has already claimed this ticket. It can still be assigned to you."
+msgstr "Una altra persona ja s'ha quedat aquest tiquet. Encara se't pot assignar."
+
+#: core/store.py
+msgid "That department is not available."
+msgstr "Aquest departament no està disponible."
+
+#: core/store.py
+msgid "A ticket can have 10 tags at most."
+msgstr "Un tiquet pot tenir 10 etiquetes com a màxim."
+
+#: core/store.py
+msgid "There are too many people in this ticket."
+msgstr "Hi ha massa persones en aquest tiquet."
+
+#: core/store.py
+msgid "That person was not added to this ticket."
+msgstr "Aquesta persona no estava afegida a aquest tiquet."
+
+#: core/store.py
+msgid "Write a note of 4000 characters at most."
+msgstr "Escriu una nota de 4000 caràcters com a màxim."
+
+#: core/store.py
+msgid "That note does not exist anymore."
+msgstr "Aquesta nota ja no existeix."
+
+#: core/store.py
+msgid "Close the ticket first."
+msgstr "Tanca primer el tiquet."
+
+#: core/views.py
+msgid "Open"
+msgstr "Obert"
+
+#: core/views.py
+msgid "In progress"
+msgstr "En curs"
+
+#: core/views.py
+msgid "Waiting for the requester"
+msgstr "Esperant el sol·licitant"
+
+#: core/views.py
+msgid "Waiting for support"
+msgstr "Esperant suport"
+
+#: core/views.py
+msgid "Escalated"
+msgstr "Escalat"
+
+#: core/views.py
+msgid "Resolved"
+msgstr "Resolt"
+
+#: core/views.py
+msgid "Closed"
+msgstr "Tancat"
+
+#: core/views.py
+msgid "Low"
+msgstr "Baixa"
+
+#: core/views.py
+msgid "Normal"
+msgstr "Normal"
+
+#: core/views.py
+msgid "High"
+msgstr "Alta"
+
+#: core/views.py
+msgid "Urgent"
+msgstr "Urgent"
+
+#: core/views.py
+msgid "Low priority"
+msgstr "Prioritat baixa"
+
+#: core/views.py
+msgid "Normal priority"
+msgstr "Prioritat normal"
+
+#: core/views.py
+msgid "High priority"
+msgstr "Prioritat alta"
+
+#: core/views.py
+msgid "Urgent priority"
+msgstr "Prioritat urgent"
+
+#: core/views.py
+msgid "What do you need help with?"
+msgstr "Amb què necessites ajuda?"
+
+#: core/views.py
+msgid "Subject"
+msgstr "Assumpte"
+
+#: core/views.py
+msgid "What it is about, in a few words"
+msgstr "De què es tracta, en poques paraules"
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## 🎫 Ticket {ticket}\n"
+"Your private conversation with the team is ready: {channel}"
+msgstr ""
+"## 🎫 Tiquet {ticket}\n"
+"La teva conversa privada amb l'equip està a punt: {channel}"
+
+#: core/views.py
+msgid "Go to the ticket"
+msgstr "Ves al tiquet"
+
+#: core/views.py
+msgid "Choose what you need help with. Only you and the team will see it."
+msgstr "Tria amb què necessites ajuda. Només ho veureu tu i l'equip."
+
+#: core/views.py
+msgid "There is nothing to open tickets for yet. It is set up in the dashboard."
+msgstr "Encara no hi ha res per a què obrir tiquets. Es configura al web."
+
+#: core/views.py
+msgid "### Your tickets"
+msgstr "### Els teus tiquets"
+
+#: core/views.py
+msgid "Reopen"
+msgstr "Reobrir"
+
+#: core/views.py
+msgid "View"
+msgstr "Veure"
+
+#: core/views.py
+#, python-brace-format
+msgid "👤 {user} · opened {when}"
+msgstr "👤 {user} · obert {when}"
+
+#: core/views.py
+msgid "No department"
+msgstr "Sense departament"
+
+#: core/views.py
+msgid "Nobody yet"
+msgstr "Ningú encara"
+
+#: core/views.py
+msgid "The rest is in the dashboard."
+msgstr "La resta és al web."
+
+#: core/views.py
+msgid "Claim"
+msgstr "Me'l quedo"
+
+#: core/views.py
+msgid "It is not solved"
+msgstr "No està resolt"
+
+#: core/views.py
+msgid "Resolve"
+msgstr "Resoldre"
+
+#: core/views.py
+msgid "Close"
+msgstr "Tancar"
+
+#: core/views.py
+msgid "Manage"
+msgstr "Gestionar"
+
+#: core/views.py
+msgid "Only the people of this thread, and whoever can manage the threads of this server, can read it. The team also sees it in the dashboard."
+msgstr "Només el poden llegir les persones d'aquest fil, i qui pugui gestionar els fils d'aquest servidor. L'equip també el veu al web."
+
+#: core/views.py
+#, python-brace-format
+msgid "✅ {user}, this ticket was marked as **resolved**. If you still need help, write here."
+msgstr "✅ {user}, aquest tiquet s'ha marcat com a **resolt**. Si encara necessites ajuda, escriu aquí."
+
+#: core/views.py
+msgid "🔒 This ticket is **closed**. Use `/ticket open` to reopen it."
+msgstr "🔒 Aquest tiquet està **tancat**. Fes servir `/ticket open` per reobrir-lo."
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## Close {ticket}?\n"
+"Nobody will be able to write in this thread until it is reopened."
+msgstr ""
+"## Tancar {ticket}?\n"
+"Ningú podrà escriure en aquest fil fins que es reobri."
+
+#: core/views.py
+msgid "Close the ticket"
+msgstr "Tancar el tiquet"
+
+#: core/views.py
+msgid "**Assigned to**"
+msgstr "**Assignat a**"
+
+#: core/views.py
+msgid "Nobody"
+msgstr "Ningú"
+
+#: core/views.py
+msgid "**Department**"
+msgstr "**Departament**"
+
+#: core/views.py
+msgid "Move it to another one"
+msgstr "Mou-lo a un altre"
+
+#: core/views.py
+msgid "**Add or remove someone else**"
+msgstr "**Afegir o treure algú altre**"
+
+#: core/views.py
+msgid "Choose someone"
+msgstr "Tria algú"
+
+#: core/views.py
+msgid "The support team"
+msgstr "L'equip de suport"
+
+#: core/views.py
+msgid "The roles of each department are chosen in the dashboard. Here you can add people without them."
+msgstr "Els rols de cada departament es trien al web. Aquí pots afegir persones que no els tinguin."
+
+#: core/views.py
+msgid "Choose a department"
+msgstr "Tria un departament"
+
+#: core/views.py
+msgid "no roles"
+msgstr "sense rols"
+
+#: core/views.py
+msgid "Nobody without a role"
+msgstr "Ningú sense un rol"
+
+#: core/views.py
+msgid "🎫 New ticket"
+msgstr "🎫 Tiquet nou"
+
+#: core/views.py
+msgid "🔴 Escalated"
+msgstr "🔴 Escalat"
+
+#: core/views.py
+msgid "🚨 Urgent"
+msgstr "🚨 Urgent"
+
+#: core/views.py
+msgid "⏰ Nobody has answered in time"
+msgstr "⏰ Ningú ha respost a temps"
+
+#: core/views.py
+msgid "⏰ Not solved in time"
+msgstr "⏰ No s'ha resolt a temps"
+
+#: core/views.py
+msgid "🔒 Closed"
+msgstr "🔒 Tancat"
+
+#: core/views.py
+msgid "Join"
+msgstr "Entrar-hi"
+

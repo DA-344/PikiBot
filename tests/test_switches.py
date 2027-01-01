@@ -184,6 +184,13 @@ def test_buttons_and_forms(run: Any) -> None:
             off: Any = Interaction(custom_id, GUILD)
             await use(off)
             assert bundle.calls == [] and "Example is turned off" in off.answers[0]
+            spanish: Any = Interaction(custom_id, GUILD)
+            with bot.use_locale("es"):
+                await use(spanish)
+                await bot.commands.on_error(spanish, ModuleDisabled("Example"))
+            for answer in spanish.answers:
+                assert "El módulo Example está apagado" in answer
+            assert len(spanish.answers) == 2
             on: Any = Interaction(custom_id, OTHER_GUILD)
             await use(on)
             assert on.answers == [] and bundle.calls.pop()

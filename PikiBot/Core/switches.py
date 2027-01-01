@@ -29,15 +29,20 @@ _RETRY = 15
 
 
 class ModuleDisabled(commands.UsageError):
-    """The exception raised when a command belongs to a module that is turned off in the server."""
+    """The exception raised when a command belongs to a module that is turned off in the server.
 
-    def __init__(self, name: str) -> None:
+    Its message is in English. :func:`explain_error` translates it.
+    """
+
+    def __init__(self, name: str, module: str | None = None) -> None:
         super().__init__(
             f"{name} is turned off in this server. "
             "Whoever manages the server can turn it on in the dashboard."
         )
         self.name = name
         """:class:`str`: The name of the module or plugin."""
+        self.module = module
+        """:class:`str` | :data:`None`: The import name of one of its files."""
 
 
 def ignores_switch[F: Callable[..., Any]](func: F) -> F:

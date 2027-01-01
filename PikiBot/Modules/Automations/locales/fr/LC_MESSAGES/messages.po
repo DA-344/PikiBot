@@ -1,0 +1,272 @@
+# French translations of the Automations module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Automations 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:56+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: fr\n"
+"Language-Team: French\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Advanced Automations"
+msgstr "Automatisations avancées"
+
+#. Description of the module
+msgid "Advanced triggering systems based on events, configurable per each server."
+msgstr "Des automatisations qui réagissent aux événements, configurables sur chaque serveur."
+
+#. Description of a group of commands
+msgid "Manage server-specific Skrix triggers."
+msgstr "Gère les scripts Skrix de ce serveur."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "automation"
+msgstr "automatisation"
+
+#. /automation, up to 100 characters
+msgid "Manage automations for this server."
+msgstr "Gère les automatisations de ce serveur."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "liste"
+
+#. /automation list, up to 100 characters
+#. Help of automation list
+msgid "List the server's automation rules."
+msgstr "Affiche les automatisations du serveur."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "install"
+msgstr "installer"
+
+#. /automation install, up to 100 characters
+#. Help of automation install
+msgid "Validate and save a Skrix file. Enable new or edited scripts separately."
+msgstr "Vérifie et enregistre un fichier Skrix. Les nouveaux ou modifiés s’activent à part."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "script"
+msgstr "script"
+
+#. /automation install script, up to 100
+msgid "The Skrix file to save, in UTF-8"
+msgstr "Le fichier Skrix à enregistrer, en UTF-8"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "validate"
+msgstr "valider"
+
+#. /automation validate, up to 100 characters
+#. Help of automation validate
+msgid "Check a Skrix file without saving or executing it."
+msgstr "Vérifie un fichier Skrix sans l’enregistrer ni l’exécuter."
+
+#. /automation validate script, up to 100
+msgid "The Skrix file to check, in UTF-8"
+msgstr "Le fichier Skrix à vérifier, en UTF-8"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "preview"
+msgstr "aperçu"
+
+#. /automation preview, up to 100 characters
+#. Help of automation preview
+msgid "Preview a saved rule with sample data, without sending messages."
+msgstr "Essaie une automatisation enregistrée avec des données d’exemple, sans envoyer de messages."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "name"
+msgstr "nom"
+
+#. /automation preview name, up to 100
+#. /automation download name, up to 100
+#. /automation enable name, up to 100
+#. /automation delete name, up to 100
+msgid "The name of the saved automation"
+msgstr "Le nom de l’automatisation enregistrée"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "event"
+msgstr "événement"
+
+#. /automation preview event, up to 100
+msgid "The event to simulate, such as message create or member join"
+msgstr "L’événement à simuler, comme message create ou member join"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "download"
+msgstr "télécharger"
+
+#. /automation download, up to 100 characters
+#. Help of automation download
+msgid "Download a saved Skrix file."
+msgstr "Télécharge un fichier Skrix enregistré."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "enable"
+msgstr "activer"
+
+#. /automation enable, up to 100 characters
+#. Help of automation enable
+msgid "Enable a script, or disable it with enabled set to false."
+msgstr "Active une automatisation, ou désactive-la avec « activée » sur False."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+#: bundles/management.py
+msgid "enabled"
+msgstr "activée"
+
+#. /automation enable enabled, up to 100
+msgid "True to enable it, which is the default, or False to disable it"
+msgstr "True pour l’activer (par défaut), ou False pour la désactiver"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "delete"
+msgstr "supprimer"
+
+#. /automation delete, up to 100 characters
+#. Help of automation delete
+msgid "Delete a saved automation from the server."
+msgstr "Supprime une automatisation enregistrée du serveur."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ignore"
+msgstr "ignorer"
+
+#. /automation ignore, up to 100 characters
+#. Help of automation ignore
+msgid "Exclude a channel from automation triggers and deliveries."
+msgstr "Exclut un salon : il ne déclenche plus d’automatisations et ne reçoit plus leurs messages."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "channel"
+msgstr "salon"
+
+#. /automation ignore channel, up to 100
+msgid "The channel to exclude"
+msgstr "Le salon à exclure"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ignored"
+msgstr "ignoré"
+
+#. /automation ignore ignored, up to 100
+msgid "True to ignore it, which is the default, or False to include it again"
+msgstr "True pour l’ignorer (par défaut), ou False pour l’inclure à nouveau"
+
+#: bundles/management.py
+msgid "Enter the automation name from its Skrix declaration."
+msgstr "Écris le nom de l’automatisation indiqué dans son code Skrix."
+
+#: bundles/management.py
+msgid "Automation management is available in servers."
+msgstr "Les automatisations se gèrent dans un serveur."
+
+#: bundles/management.py
+msgid "You need the Manage Server permission."
+msgstr "Il te faut la permission Gérer le serveur."
+
+#: bundles/management.py
+msgid "The database is unavailable."
+msgstr "La base de données n’est pas disponible."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "Upload a UTF-8 Skrix file up to {n} bytes."
+msgstr "Envoie un fichier Skrix en UTF-8 de {n} octets au maximum."
+
+#: bundles/management.py
+msgid "The script must use UTF-8 encoding."
+msgstr "Le script doit être en UTF-8."
+
+#: bundles/management.py
+msgid "Discord could not download the script. Upload it again."
+msgstr "Discord n’a pas pu télécharger le script. Envoie-le à nouveau."
+
+#: bundles/management.py
+msgid "disabled"
+msgstr "désactivée"
+
+#: bundles/management.py
+msgid "No automations saved."
+msgstr "Aucune automatisation enregistrée."
+
+#: bundles/management.py
+msgid "**From modules and plugins** (managed in the dashboard)"
+msgstr "**Des modules et plugins** (gérées sur le site)"
+
+#: bundles/management.py
+#, python-brace-format
+msgid "Saved `{name}`. Check its status with `/automation list`."
+msgstr "`{name}` est enregistrée. Vérifie son état avec `/automatisation liste`."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "`{name}` is valid for {events}."
+msgstr "`{name}` est valide pour {events}."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "Use one of: {events}."
+msgstr "Utilise l’un de ceux-ci : {events}."
+
+#: bundles/management.py
+msgid "The sample event produced no messages."
+msgstr "L’événement d’exemple n’a produit aucun message."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "Channel {channel}"
+msgstr "Salon {channel}"
+
+#: bundles/management.py
+msgid "Preview with sample data."
+msgstr "Aperçu avec des données d’exemple."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "`{name}` is now enabled."
+msgstr "`{name}` est maintenant activée."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "`{name}` is now disabled."
+msgstr "`{name}` est maintenant désactivée."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "Deleted `{name}`."
+msgstr "`{name}` a été supprimée."
+
+#: bundles/management.py
+msgid "Select a channel in this server."
+msgstr "Choisis un salon de ce serveur."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "{channel} is now ignored."
+msgstr "{channel} est maintenant ignoré."
+
+#: bundles/management.py
+#, python-brace-format
+msgid "{channel} is now included."
+msgstr "{channel} est de nouveau inclus."
+
+#: core/store.py
+msgid "No automation with that name exists in this server."
+msgstr "Aucune automatisation ne porte ce nom sur ce serveur."
+
+#: core/store.py
+#, python-brace-format
+msgid "This server already has {n} automations."
+msgstr "Ce serveur a déjà {n} automatisations."
+

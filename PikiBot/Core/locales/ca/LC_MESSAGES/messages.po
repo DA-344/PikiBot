@@ -1,0 +1,284 @@
+# Catalan translations of the texts of PikiBot itself, such as the help command.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 19:25+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: ca\n"
+"Language-Team: Catalan\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "help"
+msgstr "help"
+
+#. /help, up to 100 characters
+#: help.py
+msgid "See everything that the bot can do"
+msgstr "Mira tot el que pot fer el bot"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "command"
+msgstr "ordre"
+
+#. /help command, up to 100
+msgid "The name of what you want to know more about"
+msgstr "El nom del que vols conèixer millor"
+
+#: errors.py
+msgid "You cannot use this command."
+msgstr "No pots fer servir aquesta ordre."
+
+#: errors.py
+msgid "You do not have permission to use this command."
+msgstr "No tens permís per fer servir aquesta ordre."
+
+#: errors.py
+msgid "This command cannot be used here."
+msgstr "Aquesta ordre no es pot fer servir aquí."
+
+#: errors.py
+msgid "This command can only be used in age-restricted channels."
+msgstr "Aquesta ordre només es pot fer servir en canals amb restricció d'edat."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is missing. Usage: `{usage}`"
+msgstr "Falta `{option}`. Ús: `{usage}`"
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is not valid."
+msgstr "`{option}` no és vàlid."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is not the right type of channel."
+msgstr "`{option}` no és el tipus de canal adequat."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` was not found. Use a mention or an ID."
+msgstr "No s'ha trobat `{option}`. Fes servir una menció o un ID."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a member of this server."
+msgstr "`{option}` ha de ser un membre d'aquest servidor."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be one of {names}."
+msgstr "`{option}` ha de ser un d'aquests: {names}."
+
+#. only the words "yes" and "no" are accepted, so they have to stay in English.
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be `yes` or `no`."
+msgstr "`{option}` ha de ser `yes` (sí) o `no`."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must have at least {count} characters."
+msgstr "`{option}` ha de tenir com a mínim {count} caràcters."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must have at most {count} characters."
+msgstr "`{option}` pot tenir com a màxim {count} caràcters."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a whole number."
+msgstr "`{option}` ha de ser un nombre enter."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a number."
+msgstr "`{option}` ha de ser un nombre."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be at least {value}."
+msgstr "`{option}` ha de ser com a mínim {value}."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be at most {value}."
+msgstr "`{option}` ha de ser com a màxim {value}."
+
+#: errors.py
+#, python-brace-format
+msgid "{name} is turned off in this server. Whoever manages the server can turn it on in the dashboard."
+msgstr "El mòdul {name} està apagat en aquest servidor. Qui gestiona el servidor el pot encendre al web."
+
+#: help.py
+msgid "Shows this message"
+msgstr "Mostra aquest missatge"
+
+#: help.py
+#, python-brace-format
+msgid "No command called \"{name}\" found."
+msgstr "No hi ha cap ordre anomenada \"{name}\"."
+
+#: help.py
+#, python-brace-format
+msgid "Command \"{command}\" has no subcommand named {name}"
+msgstr "L'ordre \"{command}\" no té cap subordre anomenada {name}"
+
+#: help.py
+#, python-brace-format
+msgid "Command \"{command}\" has no subcommands."
+msgstr "L'ordre \"{command}\" no té subordres."
+
+#: help.py
+msgid "Arguments:"
+msgstr "Arguments:"
+
+#: help.py
+msgid "Commands:"
+msgstr "Ordres:"
+
+#: help.py
+msgid "No description given"
+msgstr "Sense descripció"
+
+#: help.py
+msgid "No Category"
+msgstr "Sense categoria"
+
+#: help.py
+#, python-brace-format
+msgid ""
+"Type {help} command for more info on a command.\n"
+"You can also type {help} category for more info on a category."
+msgstr ""
+"Escriu {help} ordre per saber més d'una ordre.\n"
+"També pots escriure {help} categoria per saber més d'una categoria."
+
+#: help.py
+#, python-brace-format
+msgid "(default: {value})"
+msgstr "(per defecte: {value})"
+
+#: help.py
+msgid "Commands"
+msgstr "Ordres"
+
+#: help.py
+msgid "Aliases:"
+msgstr "Àlies:"
+
+#: help.py
+#, python-brace-format
+msgid ""
+"Use `{help} [command]` for more info on a command.\n"
+"You can also use `{help} [category]` for more info on a category."
+msgstr ""
+"Fes servir `{help} [ordre]` per saber més d'una ordre.\n"
+"També pots fer servir `{help} [categoria]` per saber més d'una categoria."
+
+#. the heading is "Commands", such as in "Economy Commands".
+#: help.py
+#, python-brace-format
+msgid "{category} {heading}"
+msgstr "{heading} de {category}"
+
+#: help.py
+msgid "See every command"
+msgstr "Veure totes les ordres"
+
+#: help.py
+msgid "Other commands"
+msgstr "Altres ordres"
+
+#: help.py
+msgid "In the Apps menu of a user"
+msgstr "Al menú Aplicacions d'un usuari"
+
+#: help.py
+msgid "In the Apps menu of a message"
+msgstr "Al menú Aplicacions d'un missatge"
+
+#. the name of a group, without the one of any of its commands.
+#: help.py
+msgid "alone"
+msgstr "sol"
+
+#: help.py
+#, python-brace-format
+msgid "{count} commands"
+msgstr "{count} ordres"
+
+#: help.py
+msgid "Apps menu"
+msgstr "Menú Aplicacions"
+
+#: help.py
+msgid "Open a module to see its commands."
+msgstr "Obre un mòdul per veure'n les ordres."
+
+#: help.py
+#, python-brace-format
+msgid "Use {help} with the name of a module or a command to know more about it."
+msgstr "Fes servir {help} amb el nom d'un mòdul o d'una ordre per saber-ne més."
+
+#: help.py
+msgid "Dashboard"
+msgstr "Web"
+
+#: help.py
+msgid "Documentation"
+msgstr "Documentació"
+
+#: help.py
+msgid "Help"
+msgstr "Ajuda"
+
+#: help.py
+msgid "There are no commands."
+msgstr "No hi ha ordres."
+
+#: help.py
+msgid "Options"
+msgstr "Opcions"
+
+#: help.py
+#, python-brace-format
+msgid "In a message: `{usage}`"
+msgstr "En un missatge: `{usage}`"
+
+#: help.py
+#, python-brace-format
+msgid "Other names in messages: {names}"
+msgstr "Altres noms als missatges: {names}"
+
+#: help.py
+msgid "(optional)"
+msgstr "(opcional)"
+
+#: help.py
+#, python-brace-format
+msgid "There is nothing called “{name}”."
+msgstr "No hi ha res anomenat «{name}»."
+
+#: help.py
+#, python-brace-format
+msgid "There is nothing called “{name}”. Did you mean {options}?"
+msgstr "No hi ha res anomenat «{name}». Volies dir {options}?"
+
+#: help.py
+msgid " or "
+msgstr " o "
+
+#: help.py
+#, python-brace-format
+msgid "You cannot use `{command}` here."
+msgstr "No pots fer servir `{command}` aquí."
+

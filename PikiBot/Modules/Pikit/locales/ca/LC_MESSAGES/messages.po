@@ -1,0 +1,986 @@
+# Catalan translations of the Pikit module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Pikit 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 19:10+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: ca\n"
+"Language-Team: Catalan\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Pikit"
+msgstr "Pikit"
+
+#. Description of the module
+msgid "Propose changes to the server from the dashboard, see exactly what would change, apply them and undo them."
+msgstr "Proposa canvis al servidor des del web, mira exactament què canviaria, aplica'ls i desfés-los."
+
+#. Description of a group of commands
+msgid "See the changes proposed for the server."
+msgstr "Mira els canvis proposats per al servidor."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "pikit"
+msgstr "pikit"
+
+#. /pikit, up to 100 characters
+msgid "Changes proposed for this server"
+msgstr "Canvis proposats per a aquest servidor"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "list"
+
+#. /pikit list, up to 100 characters
+#. Help of pikit list
+msgid "See the open proposals of this server."
+msgstr "Mira les propostes obertes d'aquest servidor."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "show"
+msgstr "show"
+
+#. /pikit show, up to 100 characters
+#. Help of pikit show
+msgid "See what a proposal changes."
+msgstr "Mira què canvia una proposta."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "number"
+msgstr "número"
+
+#. /pikit show number, up to 100
+msgid "The number of the proposal."
+msgstr "El número de la proposta."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "history"
+msgstr "history"
+
+#. /pikit history, up to 100 characters
+#. Help of pikit history
+msgid "See the last changes made with Pikit."
+msgstr "Mira els últims canvis fets amb Pikit."
+
+#: bundles/proposals.py
+msgid "Approved."
+msgstr "Aprovada."
+
+#: bundles/proposals.py
+msgid "Applying it now."
+msgstr "S'està aplicant."
+
+#: bundles/proposals.py core/views.py
+msgid "Ask for changes"
+msgstr "Demanar canvis"
+
+#: bundles/proposals.py
+msgid "What has to change?"
+msgstr "Què ha de canviar?"
+
+#: bundles/proposals.py
+msgid "Sent."
+msgstr "Enviat."
+
+#: core/errors.py
+msgid "The changes are not valid."
+msgstr "Els canvis no són vàlids."
+
+#: core/errors.py
+msgid "There is nothing to change."
+msgstr "No hi ha res a canviar."
+
+#: core/errors.py
+msgid "The server is already like that."
+msgstr "El servidor ja està així."
+
+#: core/errors.py
+msgid "I would lose control of the server, or of one of its channels."
+msgstr "Jo perdria el control del servidor, o d'un dels seus canals."
+
+#: core/errors.py
+msgid "You would lose control of the server, or of one of its channels."
+msgstr "Perdries el control del servidor, o d'un dels seus canals."
+
+#: core/errors.py
+msgid "Giving Administrator, or deleting something, has to be confirmed."
+msgstr "Donar Administrador, o esborrar alguna cosa, s'ha de confirmar."
+
+#: core/errors.py
+msgid "The server needs more boosts for that sound quality."
+msgstr "El servidor necessita més millores per a aquesta qualitat de so."
+
+#: core/errors.py
+msgid "Discord has not unlocked that in this server."
+msgstr "Discord no ha desbloquejat això en aquest servidor."
+
+#: core/errors.py
+msgid "Discord does not allow that many roles, channels or AutoMod rules."
+msgstr "Discord no permet tants rols, canals o regles d'AutoMod."
+
+#: core/errors.py
+msgid "An AutoMod rule needs something to look for and something to do."
+msgstr "Una regla d'AutoMod necessita alguna cosa a buscar i alguna cosa a fer."
+
+#: core/errors.py
+msgid "The onboarding needs 7 default channels, and everyone has to be able to write in 5 of them."
+msgstr "La incorporació necessita 7 canals predeterminats, i que tothom pugui escriure en 5 d'ells."
+
+#: core/errors.py
+msgid "Each answer of the onboarding has to give a role or a channel."
+msgstr "Cada resposta de la incorporació ha de donar un rol o un canal."
+
+#: core/errors.py
+msgid "A community needs a verification level, and to check the files of everyone."
+msgstr "Una comunitat necessita un nivell de verificació, i revisar els fitxers de tothom."
+
+#: core/errors.py
+msgid "Choose a moment in the next 90 days."
+msgstr "Tria un moment dels pròxims 90 dies."
+
+#: core/errors.py
+msgid "I was not available at that time, and I did not want to do it by surprise later."
+msgstr "No estava disponible a aquella hora, i no ho vaig voler fer per sorpresa més tard."
+
+#: core/errors.py
+msgid "That template does not exist."
+msgstr "Aquesta plantilla no existeix."
+
+#: core/errors.py
+msgid "Nothing of it can be used in this server."
+msgstr "Res d'això es pot fer servir en aquest servidor."
+
+#: core/errors.py
+msgid "There are too many changes for a single proposal."
+msgstr "Hi ha massa canvis per a una sola proposta."
+
+#: core/errors.py
+msgid "Discord did not answer, and I cannot tell if something was created. Have a look before going on."
+msgstr "Discord no ha respost, i no sé si s'ha creat alguna cosa. Fes-hi una ullada abans de continuar."
+
+#: core/errors.py
+msgid "It needs more approvals."
+msgstr "Necessita més aprovacions."
+
+#: core/errors.py
+msgid "Someone asked for changes in this version."
+msgstr "Algú ha demanat canvis en aquesta versió."
+
+#: core/errors.py
+msgid "You cannot review proposals in this server."
+msgstr "No pots revisar propostes en aquest servidor."
+
+#: core/errors.py
+msgid "You cannot approve your own proposal."
+msgstr "No pots aprovar la teva pròpia proposta."
+
+#: core/errors.py
+msgid "Say what has to change."
+msgstr "Digues què ha de canviar."
+
+#: core/errors.py
+msgid "Someone changed the same thing in Discord."
+msgstr "Algú ha canviat el mateix a Discord."
+
+#: core/errors.py
+msgid "Something that has to be changed was deleted."
+msgstr "S'ha esborrat alguna cosa que s'ha de canviar."
+
+#: core/errors.py
+msgid "I do not have permission to change it."
+msgstr "No tinc permís per canviar-ho."
+
+#: core/errors.py
+msgid "You cannot do these changes yourself in Discord, so I cannot do them for you."
+msgstr "Tu no pots fer aquests canvis a Discord, així que no els puc fer per tu."
+
+#: core/errors.py
+msgid "You are not in the server."
+msgstr "No ets al servidor."
+
+#: core/errors.py
+msgid "Someone edited the proposal."
+msgstr "Algú ha editat la proposta."
+
+#: core/errors.py
+msgid "The proposal does not allow that anymore."
+msgstr "La proposta ja no permet això."
+
+#: core/errors.py
+msgid "That proposal does not exist."
+msgstr "Aquesta proposta no existeix."
+
+#: core/errors.py
+msgid "Another proposal is being applied."
+msgstr "S'està aplicant una altra proposta."
+
+#: core/errors.py
+msgid "Pikit was turned off."
+msgstr "Pikit s'ha desactivat."
+
+#: core/errors.py
+msgid "There are too many open proposals."
+msgstr "Hi ha massa propostes obertes."
+
+#: core/errors.py
+msgid "The proposal has too many versions."
+msgstr "La proposta té massa versions."
+
+#: core/errors.py
+msgid "Discord did not accept the change."
+msgstr "Discord no ha acceptat el canvi."
+
+#: core/errors.py
+msgid "It took too long."
+msgstr "Ha trigat massa."
+
+#: core/errors.py
+msgid "Something went wrong."
+msgstr "Alguna cosa ha anat malament."
+
+#: core/views.py
+msgid "Draft"
+msgstr "Esborrany"
+
+#: core/views.py
+msgid "Waiting for review"
+msgstr "Esperant revisió"
+
+#: core/views.py
+msgid "Scheduled"
+msgstr "Programada"
+
+#: core/views.py
+msgid "Applying"
+msgstr "Aplicant-se"
+
+#: core/views.py
+msgid "Applied"
+msgstr "Aplicada"
+
+#: core/views.py
+msgid "Partly applied"
+msgstr "Aplicada en part"
+
+#: core/views.py
+msgid "Not applied"
+msgstr "Sense aplicar"
+
+#: core/views.py
+msgid "Closed"
+msgstr "Tancada"
+
+#: core/views.py
+msgid "name"
+msgstr "nom"
+
+#: core/views.py
+msgid "topic"
+msgstr "tema"
+
+#: core/views.py
+msgid "age restriction"
+msgstr "restricció d'edat"
+
+#: core/views.py
+msgid "slowmode"
+msgstr "mode lent"
+
+#: core/views.py
+msgid "slowmode of the posts and threads"
+msgstr "mode lent de publicacions i fils"
+
+#: core/views.py
+msgid "time until threads are hidden"
+msgstr "temps fins a amagar els fils"
+
+#: core/views.py
+msgid "sound quality"
+msgstr "qualitat del so"
+
+#: core/views.py
+msgid "user limit"
+msgstr "límit d'usuaris"
+
+#: core/views.py
+msgid "video quality"
+msgstr "qualitat del vídeo"
+
+#: core/views.py
+msgid "requiring a tag"
+msgstr "etiqueta obligatòria"
+
+#: core/views.py
+msgid "order of the posts"
+msgstr "ordre de les publicacions"
+
+#: core/views.py
+msgid "layout"
+msgstr "vista"
+
+#: core/views.py
+msgid "color"
+msgstr "color"
+
+#: core/views.py
+msgid "type"
+msgstr "tipus"
+
+#: core/views.py
+msgid "region"
+msgstr "regió"
+
+#: core/views.py
+msgid "tags"
+msgstr "etiquetes"
+
+#: core/views.py
+msgid "default reaction"
+msgstr "reacció predeterminada"
+
+#: core/views.py
+msgid "icon"
+msgstr "icona"
+
+#: core/views.py
+msgid "being shown separately"
+msgstr "mostrar-se per separat"
+
+#: core/views.py
+msgid "being mentionable by anyone"
+msgstr "qualsevol el pot mencionar"
+
+#: core/views.py
+msgid "description"
+msgstr "descripció"
+
+#: core/views.py
+msgid "verification level"
+msgstr "nivell de verificació"
+
+#: core/views.py
+msgid "default notifications"
+msgstr "notificacions per defecte"
+
+#: core/views.py
+msgid "filter of sensitive media"
+msgstr "filtre de contingut delicat"
+
+#: core/views.py
+msgid "inactive channel"
+msgstr "canal d'inactius"
+
+#: core/views.py
+msgid "time until being inactive"
+msgstr "temps fins a estar inactiu"
+
+#: core/views.py
+msgid "channel for the messages of Discord"
+msgstr "canal per als missatges de Discord"
+
+#: core/views.py
+msgid "messages when someone joins"
+msgstr "missatges quan algú entra"
+
+#: core/views.py
+msgid "stickers to answer who joins"
+msgstr "adhesius per saludar qui entra"
+
+#: core/views.py
+msgid "messages about boosts"
+msgstr "missatges sobre les millores"
+
+#: core/views.py
+msgid "tips to set the server up"
+msgstr "consells per preparar el servidor"
+
+#: core/views.py
+msgid "progress bar of the boosts"
+msgstr "barra de progrés de les millores"
+
+#: core/views.py
+msgid "rules channel"
+msgstr "canal de regles"
+
+#: core/views.py
+msgid "updates channel for moderators"
+msgstr "canal de novetats per a moderadors"
+
+#: core/views.py
+msgid "safety alerts channel"
+msgstr "canal d'alertes de seguretat"
+
+#: core/views.py
+msgid "main language"
+msgstr "idioma principal"
+
+#: core/views.py
+msgid "being on"
+msgstr "activat"
+
+#: core/views.py
+msgid "words"
+msgstr "paraules"
+
+#: core/views.py
+msgid "patterns"
+msgstr "expressions regulars"
+
+#: core/views.py
+msgid "lists of words of Discord"
+msgstr "llistes de paraules de Discord"
+
+#: core/views.py
+msgid "allowed words"
+msgstr "paraules permeses"
+
+#: core/views.py
+msgid "limit of mentions"
+msgstr "límit de mencions"
+
+#: core/views.py
+msgid "stopping raids of mentions"
+msgstr "aturar atacs de mencions"
+
+#: core/views.py
+msgid "blocking it"
+msgstr "bloquejar-ho"
+
+#: core/views.py
+msgid "message for who is blocked"
+msgstr "missatge per a qui es bloqueja"
+
+#: core/views.py
+msgid "channel for the alerts"
+msgstr "canal per a les alertes"
+
+#: core/views.py
+msgid "time out"
+msgstr "aïllament temporal"
+
+#: core/views.py
+msgid "roles without the rule"
+msgstr "rols sense la regla"
+
+#: core/views.py
+msgid "channels without the rule"
+msgstr "canals sense la regla"
+
+#: core/views.py
+msgid "counting the channels of the questions"
+msgstr "comptar els canals de les preguntes"
+
+#: core/views.py
+msgid "default channels"
+msgstr "canals predeterminats"
+
+#: core/views.py
+msgid "questions"
+msgstr "preguntes"
+
+#: core/views.py
+msgid "**The server**"
+msgstr "**El servidor**"
+
+#: core/views.py
+msgid "**The onboarding**"
+msgstr "**La incorporació**"
+
+#: core/views.py
+msgid "Change the server"
+msgstr "Canviar el servidor"
+
+#: core/views.py
+msgid "Change the onboarding"
+msgstr "Canviar la incorporació"
+
+#: core/views.py
+msgid "automatic"
+msgstr "automàtica"
+
+#: core/views.py
+msgid "not set"
+msgstr "sense definir"
+
+#: core/views.py
+msgid "latest activity"
+msgstr "última activitat"
+
+#: core/views.py
+msgid "creation date"
+msgstr "data de creació"
+
+#: core/views.py
+msgid "text"
+msgstr "text"
+
+#: core/views.py
+msgid "announcements"
+msgstr "anuncis"
+
+#: core/views.py
+msgid "nothing"
+msgstr "res"
+
+#: core/views.py
+msgid "an image"
+msgstr "una imatge"
+
+#: core/views.py
+msgid "a list"
+msgstr "una llista"
+
+#: core/views.py
+msgid "a gallery"
+msgstr "una galeria"
+
+#: core/views.py
+msgid "none"
+msgstr "cap"
+
+#: core/views.py
+msgid "low"
+msgstr "baix"
+
+#: core/views.py
+msgid "medium"
+msgstr "mitjà"
+
+#: core/views.py
+msgid "high"
+msgstr "alt"
+
+#: core/views.py
+msgid "highest"
+msgstr "el més alt"
+
+#: core/views.py
+msgid "all the messages"
+msgstr "tots els missatges"
+
+#: core/views.py
+msgid "only mentions"
+msgstr "només mencions"
+
+#: core/views.py
+msgid "off"
+msgstr "no"
+
+#: core/views.py
+msgid "members without roles"
+msgstr "membres sense rols"
+
+#: core/views.py
+msgid "everyone"
+msgstr "tothom"
+
+#: core/views.py
+msgid "profanity"
+msgstr "paraulotes"
+
+#: core/views.py
+msgid "sexual content"
+msgstr "contingut sexual"
+
+#: core/views.py
+msgid "slurs"
+msgstr "insults i ofenses"
+
+#: core/views.py
+msgid "View Channels"
+msgstr "Mostra els canals"
+
+#: core/views.py
+msgid "Manage Channels"
+msgstr "Gestiona els canals"
+
+#: core/views.py
+msgid "Manage Roles"
+msgstr "Gestiona els rols"
+
+#: core/views.py
+msgid "Manage Webhooks"
+msgstr "Gestiona els webhooks"
+
+#: core/views.py
+msgid "Manage Server"
+msgstr "Gestiona el servidor"
+
+#: core/views.py
+msgid "View Audit Log"
+msgstr "Mostra el registre d'auditoria"
+
+#: core/views.py
+msgid "View Server Insights"
+msgstr "Mostra les estadístiques del servidor"
+
+#: core/views.py
+msgid "Create Expressions"
+msgstr "Crea expressions"
+
+#: core/views.py
+msgid "Manage Expressions"
+msgstr "Gestiona les expressions"
+
+#: core/views.py
+msgid "View Monetization Analytics"
+msgstr "Mostra les estadístiques de monetització"
+
+#: core/views.py
+msgid "Create Invite"
+msgstr "Crea una invitació"
+
+#: core/views.py
+msgid "Change Nickname"
+msgstr "Canvia el sobrenom"
+
+#: core/views.py
+msgid "Manage Nicknames"
+msgstr "Gestiona els sobrenoms"
+
+#: core/views.py
+msgid "Kick Members"
+msgstr "Expulsa membres"
+
+#: core/views.py
+msgid "Ban Members"
+msgstr "Bandeja membres"
+
+#: core/views.py
+msgid "Time Out Members"
+msgstr "Aïlla temporalment membres"
+
+#: core/views.py
+msgid "Send Messages"
+msgstr "Envia missatges"
+
+#: core/views.py
+msgid "Send Messages in Threads"
+msgstr "Envia missatges en fils"
+
+#: core/views.py
+msgid "Create Public Threads"
+msgstr "Crea fils públics"
+
+#: core/views.py
+msgid "Create Private Threads"
+msgstr "Crea fils privats"
+
+#: core/views.py
+msgid "Embed Links"
+msgstr "Insereix enllaços"
+
+#: core/views.py
+msgid "Attach Files"
+msgstr "Adjunta fitxers"
+
+#: core/views.py
+msgid "Add Reactions"
+msgstr "Afegeix reaccions"
+
+#: core/views.py
+msgid "Use External Emoji"
+msgstr "Fes servir emojis externs"
+
+#: core/views.py
+msgid "Use External Stickers"
+msgstr "Fes servir adhesius externs"
+
+#: core/views.py
+msgid "Mention Everyone"
+msgstr "Menciona tothom"
+
+#: core/views.py
+msgid "Manage Messages"
+msgstr "Gestiona els missatges"
+
+#: core/views.py
+msgid "Pin Messages"
+msgstr "Fixa missatges"
+
+#: core/views.py
+msgid "Bypass Slowmode"
+msgstr "Omet el mode lent"
+
+#: core/views.py
+msgid "Manage Threads"
+msgstr "Gestiona els fils"
+
+#: core/views.py
+msgid "Read Message History"
+msgstr "Llegeix l'historial de missatges"
+
+#: core/views.py
+msgid "Send Text-to-Speech Messages"
+msgstr "Envia missatges de text a veu"
+
+#: core/views.py
+msgid "Send Voice Messages"
+msgstr "Envia missatges de veu"
+
+#: core/views.py
+msgid "Create Polls"
+msgstr "Crea enquestes"
+
+#: core/views.py
+msgid "Connect"
+msgstr "Connecta"
+
+#: core/views.py
+msgid "Speak"
+msgstr "Parla"
+
+#: core/views.py
+msgid "Video"
+msgstr "Vídeo"
+
+#: core/views.py
+msgid "Use Soundboard"
+msgstr "Fes servir el tauler de sons"
+
+#: core/views.py
+msgid "Use External Sounds"
+msgstr "Fes servir sons externs"
+
+#: core/views.py
+msgid "Use Voice Activity"
+msgstr "Fes servir l'activitat de veu"
+
+#: core/views.py
+msgid "Priority Speaker"
+msgstr "Prioritat de paraula"
+
+#: core/views.py
+msgid "Mute Members"
+msgstr "Silencia membres"
+
+#: core/views.py
+msgid "Deafen Members"
+msgstr "Ensordeix membres"
+
+#: core/views.py
+msgid "Move Members"
+msgstr "Mou membres"
+
+#: core/views.py
+msgid "Set Voice Channel Status"
+msgstr "Canvia l'estat del canal de veu"
+
+#: core/views.py
+msgid "Request to Speak"
+msgstr "Demana la paraula"
+
+#: core/views.py
+msgid "Use Commands"
+msgstr "Fes servir comandes"
+
+#: core/views.py
+msgid "Use Activities"
+msgstr "Fes servir activitats"
+
+#: core/views.py
+msgid "Use External Apps"
+msgstr "Fes servir aplicacions externes"
+
+#: core/views.py
+msgid "Create Events"
+msgstr "Crea esdeveniments"
+
+#: core/views.py
+msgid "Manage Events"
+msgstr "Gestiona els esdeveniments"
+
+#: core/views.py
+msgid "Administrator"
+msgstr "Administrador"
+
+#: core/views.py
+#, python-brace-format
+msgid "{items} and {n} more"
+msgstr "{items} i {n} més"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} in the list"
+msgstr "{n} a la llista"
+
+#: core/views.py
+msgid "on"
+msgstr "sí"
+
+#: core/views.py
+msgid "a custom emoji"
+msgstr "un emoji personalitzat"
+
+#: core/views.py
+#, python-brace-format
+msgid "✨ {name}: created in {category}"
+msgstr "✨ {name}: creació a {category}"
+
+#: core/views.py
+#, python-brace-format
+msgid "✨ {name}: created"
+msgstr "✨ {name}: creació"
+
+#: core/views.py
+#, python-brace-format
+msgid "🗑️ {name}: deleted"
+msgstr "🗑️ {name}: eliminació"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {permission} {state}"
+msgstr "{name}: {permission} {state}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {permission} for {who} {state}"
+msgstr "{name}: {permission} per a {who} {state}"
+
+#: core/views.py
+msgid "as the server"
+msgstr "com el servidor"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {setting}, ~~{before}~~ → **{after}**"
+msgstr "{name}: {setting}, ~~{before}~~ → **{after}**"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: after {other}"
+msgstr "{name}: després de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to the top"
+msgstr "{name}: a dalt de tot"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: out of its category, after {other}"
+msgstr "{name}: fora de la seva categoria, després de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: out of its category, to the top"
+msgstr "{name}: fora de la seva categoria, a dalt de tot"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to {category}, after {other}"
+msgstr "{name}: a {category}, després de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to {category}, to the top"
+msgstr "{name}: a {category}, a dalt de tot"
+
+#: core/views.py
+#, python-brace-format
+msgid "🕒 It is applied {date} ({when}), by {who}"
+msgstr "🕒 S'aplica el {date} ({when}), per {who}"
+
+#: core/views.py
+msgid "Open in the dashboard"
+msgstr "Obrir al web"
+
+#: core/views.py
+#, python-brace-format
+msgid "And {n} more"
+msgstr "I {n} més"
+
+#: core/views.py
+msgid "Undo another proposal"
+msgstr "Desfer una altra proposta"
+
+#: core/views.py
+msgid "No title"
+msgstr "Sense títol"
+
+#: core/views.py
+#, python-brace-format
+msgid "Rename {before} to {after}"
+msgstr "Canviar el nom de {before} a {after}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Create {name}"
+msgstr "Crear {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Esborrar {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Change {name}"
+msgstr "Canviar {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{title}, and {n} more"
+msgstr "{title}, i {n} més"
+
+#: core/views.py
+msgid ""
+"### Proposals\n"
+"There is nothing open right now."
+msgstr ""
+"### Propostes\n"
+"Ara mateix no hi ha res obert."
+
+#: core/views.py
+msgid "### Open proposals"
+msgstr "### Propostes obertes"
+
+#: core/views.py
+msgid "It does not change anything yet."
+msgstr "Encara no canvia res."
+
+#: core/views.py
+msgid "🔁 Someone asked for changes"
+msgstr "🔁 Algú ha demanat canvis"
+
+#: core/views.py
+#, python-brace-format
+msgid "✅ {n} of {total} approvals"
+msgstr "✅ {n} de {total} aprovacions"
+
+#: core/views.py
+msgid "Approve"
+msgstr "Aprovar"
+
+#: core/views.py
+msgid "Apply"
+msgstr "Aplicar"
+
+#: core/views.py
+msgid "Open"
+msgstr "Obrir"
+
+#: core/views.py
+msgid "Unknown"
+msgstr "Desconegut"
+
+#: core/views.py
+msgid "in Discord"
+msgstr "a Discord"
+
+#: core/views.py
+msgid "### History"
+msgstr "### Historial"
+
+#: core/views.py
+msgid "Nothing has been changed yet."
+msgstr "Encara no s'ha canviat res."
+

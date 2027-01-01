@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.dbutil import insert_unique
 from ..core.enums import AccountKind, GovernmentType, LedgerEntryKind
 from ..core.errors import InvalidInput, NoEconomy, NotCitizen, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import Citizen, Country, Currency, Employment, Sector, SectorUnlock
 from ..core.money import format_money, to_minor
@@ -63,7 +64,7 @@ class CountryInfo(msgspec.Struct, frozen=True):
     def parse(self, text: str) -> int:
         amount = to_minor(text, self.decimals)
         if amount <= 0:
-            raise InvalidInput("The amount must be positive.")
+            raise InvalidInput(tr("The amount must be positive."))
         return amount
 
     # The economic cycle (“day”) lasts as long as the country chose when it was founded.
@@ -116,7 +117,9 @@ async def load_country(
     row = (await session.execute(stmt)).first()
     if row is None:
         raise NoEconomy(
-            "This server has no economy yet. An administrator can set it up with `eco menu` or `eco admin found`."
+            tr(
+                "This server has no economy yet. An administrator can set it up with `eco menu` or `gov admin found`."
+            )
         )
     treasury = await Ledger.find_account(session, AccountKind.TREASURY, row[0], row[6])
     assert treasury is not None
@@ -145,32 +148,40 @@ async def found_country(
     cycle_hours: int | None,
 ) -> CountryInfo:
     if not 3 <= len(name) <= 32:
-        raise InvalidInput("Country names must be between 3 and 32 characters long.")
+        raise InvalidInput(
+            tr("Country names must be between 3 and 32 characters long.")
+        )
     if not re.fullmatch(r"[A-Z]{2,5}", code):
-        raise InvalidInput("The currency code must contain 2 to 5 uppercase letters.")
+        raise InvalidInput(
+            tr("The currency code must contain 2 to 5 uppercase letters.")
+        )
     if not 1 <= len(symbol) <= 4 or not 0 <= decimals <= 4:
         raise InvalidInput(
-            "The symbol must be 1 to 4 characters long, with 0 to 4 decimal places."
+            tr("The symbol must be 1 to 4 characters long, with 0 to 4 decimal places.")
         )
     seconds = (
         settings.default_cycle_seconds if cycle_hours is None else cycle_hours * 3600
     )
     if not settings.min_cycle_seconds <= seconds <= settings.max_cycle_seconds:
         raise InvalidInput(
-            f"Cycle length must be between {settings.min_cycle_seconds // 3600} and {settings.max_cycle_seconds // 3600} hours."
+            tr(
+                "Cycle length must be between {min} and {max} hours.",
+                min=settings.min_cycle_seconds // 3600,
+                max=settings.max_cycle_seconds // 3600,
+            )
         )
     if (
         await session.execute(select(Country.id).where(Country.guild_id == guild_id))
     ).first():
-        raise InvalidInput("This server already has an economy.")
+        raise InvalidInput(tr("This server already has an economy."))
     if (await session.execute(select(Country.id).where(Country.name == name))).first():
         raise InvalidInput(
-            "A country with that name already exists on the server network."
+            tr("A country with that name already exists on the server network.")
         )
     if (
         await session.execute(select(Currency.id).where(Currency.code == code))
     ).first():
-        raise InvalidInput("A currency with that code already exists.")
+        raise InvalidInput(tr("A currency with that code already exists."))
     now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     country = Country(
         guild_id=guild_id, name=name, cycle_seconds=seconds, cycle_epoch=now
@@ -231,15 +242,17 @@ async def register_citizen(
     ).scalar_one_or_none()
     if existing is not None:
         if existing.active:
-            raise InvalidInput("You are already registered as a citizen.")
+            raise InvalidInput(tr("You are already registered as a citizen."))
         existing.active = True  # Rejoining the server restores access to the existing account and history.
         return existing.id
     if not rules["citizen.registration_open"]:
         raise PermissionDenied(
-            "The government has closed registration for new citizens."
+            tr("The government has closed registration for new citizens.")
         )
     citizen = Citizen(country_id=info.id, discord_id=discord_id)
-    await insert_unique(session, citizen, "You are already registered as a citizen.")
+    await insert_unique(
+        session, citizen, tr("You are already registered as a citizen.")
+    )
     await Ledger.ensure_account(
         session,
         country_id=info.id,
@@ -288,7 +301,7 @@ async def get_citizen(
         )
     ).scalar_one_or_none()
     if cid is None:
-        raise NotCitizen("You have not joined this economy yet.")
+        raise NotCitizen(tr("You have not joined this economy yet."))
     acc = await Ledger.find_account(session, AccountKind.CITIZEN, cid, info.currency_id)
     assert acc is not None
     return cid, acc
@@ -326,7 +339,11 @@ async def mint(
         cap = settings.max_mint_major_per_cycle * 10**info.decimals
         if minted + amount > cap:
             raise PermissionDenied(
-                f"Issuance limit per cycle: {info.fmt(cap)} (already issued: {info.fmt(minted)})."
+                tr(
+                    "Issuance limit per cycle: {limit} (already issued: {issued}).",
+                    limit=info.fmt(cap),
+                    issued=info.fmt(minted),
+                )
             )
     await Ledger.post(
         session,

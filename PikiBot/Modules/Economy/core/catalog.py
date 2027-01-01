@@ -13,6 +13,7 @@ from collections.abc import Mapping
 import msgspec
 
 from .enums import CompanyType
+from .i18n import N_
 
 __all__ = (
     "BASKET",
@@ -76,58 +77,66 @@ class MilestoneSpec(msgspec.Struct, frozen=True):
 GOODS: dict[str, GoodSpec] = {
     g.key: g
     for g in (
-        GoodSpec("wheat", "Wheat", "agricultural", "agriculture"),
-        GoodSpec("vegetables", "Vegetables", "agricultural", "agriculture"),
-        GoodSpec("bread", "Bread", "food", "agriculture"),
-        GoodSpec("timber", "Timber", "materials", "forestry"),
-        GoodSpec("planks", "Planks", "materials", "forestry"),
-        GoodSpec("iron_ore", "Iron ore", "minerals", "mining"),
-        GoodSpec("coal", "Coal", "minerals", "mining"),
-        GoodSpec("iron", "Iron", "metals", "metallurgy"),
-        GoodSpec("tools", "Tools", "tools", "metallurgy"),
-        GoodSpec("fuel", "Fuel", "energy", "energy"),
-        GoodSpec("components", "Components", "components", "industry"),
-        GoodSpec("machinery", "Machinery", "machinery", "industry"),
+        GoodSpec("wheat", N_("Wheat"), "agricultural", "agriculture"),
+        GoodSpec("vegetables", N_("Vegetables"), "agricultural", "agriculture"),
+        GoodSpec("bread", N_("Bread"), "food", "agriculture"),
+        GoodSpec("timber", N_("Timber"), "materials", "forestry"),
+        GoodSpec("planks", N_("Planks"), "materials", "forestry"),
+        GoodSpec("iron_ore", N_("Iron ore"), "minerals", "mining"),
+        GoodSpec("coal", N_("Coal"), "minerals", "mining"),
+        GoodSpec("iron", N_("Iron"), "metals", "metallurgy"),
+        GoodSpec("tools", N_("Tools"), "tools", "metallurgy"),
+        GoodSpec("fuel", N_("Fuel"), "energy", "energy"),
+        GoodSpec("components", N_("Components"), "components", "industry"),
+        GoodSpec("machinery", N_("Machinery"), "machinery", "industry"),
     )
 }
 
 RECIPES: dict[str, Recipe] = {
     r.key: r
     for r in (
-        Recipe("grow_wheat", "Grow wheat", "agriculture", {}, {"wheat": 10}),
+        Recipe("grow_wheat", N_("Grow wheat"), "agriculture", {}, {"wheat": 10}),
         Recipe(
-            "grow_vegetables", "Grow vegetables", "agriculture", {}, {"vegetables": 8}
+            "grow_vegetables",
+            N_("Grow vegetables"),
+            "agriculture",
+            {},
+            {"vegetables": 8},
         ),
-        Recipe("bake_bread", "Bake bread", "agriculture", {"wheat": 4}, {"bread": 6}),
-        Recipe("harvest_timber", "Harvest timber", "forestry", {}, {"timber": 10}),
-        Recipe("saw_planks", "Saw planks", "forestry", {"timber": 5}, {"planks": 4}),
-        Recipe("mine_iron_ore", "Mine iron ore", "mining", {}, {"iron_ore": 8}),
-        Recipe("mine_coal", "Mine coal", "mining", {}, {"coal": 8}),
+        Recipe(
+            "bake_bread", N_("Bake bread"), "agriculture", {"wheat": 4}, {"bread": 6}
+        ),
+        Recipe("harvest_timber", N_("Harvest timber"), "forestry", {}, {"timber": 10}),
+        Recipe(
+            "saw_planks", N_("Saw planks"), "forestry", {"timber": 5}, {"planks": 4}
+        ),
+        Recipe("mine_iron_ore", N_("Mine iron ore"), "mining", {}, {"iron_ore": 8}),
+        Recipe("mine_coal", N_("Mine coal"), "mining", {}, {"coal": 8}),
         Recipe(
             "smelt_iron",
-            "Smelt iron",
+            N_("Smelt iron"),
             "metallurgy",
             {"iron_ore": 4, "coal": 2},
             {"iron": 3},
         ),
         Recipe(
             "forge_tools",
-            "Forge tools",
+            N_("Forge tools"),
             "metallurgy",
             {"iron": 3, "planks": 1},
             {"tools": 2},
         ),
-        Recipe("refine_fuel", "Refine fuel", "energy", {"coal": 4}, {"fuel": 3}),
+        Recipe("refine_fuel", N_("Refine fuel"), "energy", {"coal": 4}, {"fuel": 3}),
         Recipe(
             "make_components",
-            "Make components",
+            N_("Make components"),
             "industry",
             {"iron": 2, "fuel": 1},
             {"components": 3},
         ),
         Recipe(
             "assemble_machinery",
-            "Assemble machinery",
+            N_("Assemble machinery"),
             "industry",
             {"components": 4, "iron": 3, "fuel": 2},
             {"machinery": 1},
@@ -138,12 +147,12 @@ RECIPES: dict[str, Recipe] = {
 SECTORS: dict[str, SectorSpec] = {
     s.key: s
     for s in (
-        SectorSpec("agriculture", "Agriculture", starter=True),
-        SectorSpec("forestry", "Forestry", starter=True),
-        SectorSpec("mining", "Mining", 5, ("forestry",)),
-        SectorSpec("energy", "Energy", 6, ("mining",)),
-        SectorSpec("metallurgy", "Metallurgy", 8, ("mining",)),
-        SectorSpec("industry", "Advanced industry", 15, ("metallurgy", "energy")),
+        SectorSpec("agriculture", N_("Agriculture"), starter=True),
+        SectorSpec("forestry", N_("Forestry"), starter=True),
+        SectorSpec("mining", N_("Mining"), 5, ("forestry",)),
+        SectorSpec("energy", N_("Energy"), 6, ("mining",)),
+        SectorSpec("metallurgy", N_("Metallurgy"), 8, ("mining",)),
+        SectorSpec("industry", N_("Advanced industry"), 15, ("metallurgy", "energy")),
     )
 }
 
@@ -152,7 +161,7 @@ PROJECTS: dict[str, ProjectSpec] = {
     for p in (
         ProjectSpec(
             "port",
-            "Trade port",
+            N_("Trade port"),
             5_000,
             3,
             3,
@@ -160,14 +169,19 @@ PROJECTS: dict[str, ProjectSpec] = {
         ),
         ProjectSpec(
             "logistics",
-            "Logistics network",
+            N_("Logistics network"),
             10_000,
             5,
             5,
             {"production_bonus": 1, "freight_discount": 1},
         ),
         ProjectSpec(
-            "research_center", "Research centre", 20_000, 8, 8, {"production_bonus": 2}
+            "research_center",
+            N_("Research centre"),
+            20_000,
+            8,
+            8,
+            {"production_bonus": 2},
         ),
     )
 }
@@ -175,16 +189,16 @@ PROJECTS: dict[str, ProjectSpec] = {
 MILESTONES: dict[str, MilestoneSpec] = {
     m.key: m
     for m in (
-        MilestoneSpec("first_company", "First company founded", 2),
-        MilestoneSpec("five_employed", "Five citizens employed", 3, 5),
+        MilestoneSpec("first_company", N_("First company founded"), 2),
+        MilestoneSpec("five_employed", N_("Five citizens employed"), 3, 5),
         MilestoneSpec(
             "market_activity",
-            "Sales to at least 3 distinct counterparties in one cycle",
+            N_("Sales to at least 3 distinct counterparties in one cycle"),
             3,
             3,
         ),
-        MilestoneSpec("first_international_trade", "First cross-server trade", 4),
-        MilestoneSpec("first_project_done", "First domestic project completed", 3),
+        MilestoneSpec("first_international_trade", N_("First cross-server trade"), 4),
+        MilestoneSpec("first_project_done", N_("First domestic project completed"), 3),
     )
 }
 

@@ -14,10 +14,11 @@ from typing import TYPE_CHECKING, Any, Concatenate
 import rcrd
 from rcrd.commands import UsageError
 
-from PikiBot.API import Context, PikiBundle
+from PikiBot.API import Context, PikiBundle, explain_error
 
 from ..core import views
 from ..core.errors import explain
+from ..core.i18n import tr
 from ..core.panels import Panels
 from ..core.polls import Action, Polls
 from ..core.service import Music
@@ -29,12 +30,14 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
-def error_text(error: Exception) -> str:
+def error_text(error: Exception, ctx: Any = None) -> str:
     """What to answer when something fails."""
-    text = str(error) if isinstance(error, UsageError) else explain(error)
+    text = (
+        explain_error(error, ctx) if isinstance(error, UsageError) else explain(error)
+    )
     if text is None:
         _log.error("Unexpected music error", exc_info=error)
-        text = "Something went wrong. The error has been logged."
+        text = tr("Something went wrong. The error has been logged.")
     return f"❌ {text}"
 
 
@@ -74,7 +77,7 @@ class MusicBundle(PikiBundle, name="Music", contexts=[rcrd.InteractionContextTyp
 
     @rcrd.error_handler
     async def on_command_error(self, ctx: Any, error: Exception) -> None:
-        await self.reply(ctx, error_text(error), color=ERROR_COLOR)
+        await self.reply(ctx, error_text(error, ctx), color=ERROR_COLOR)
 
     async def control(self, source: Context | rcrd.Interaction) -> Player:
         """Get the player, if whoever used the command or the button is listening to it."""
@@ -119,4 +122,4 @@ class MusicBundle(PikiBundle, name="Music", contexts=[rcrd.InteractionContextTyp
             )
 
         if not await self.polls.ask(player, member, action, send):
-            await self.reply(ctx, "🗳️ You voted yes.")
+            await self.reply(ctx, tr("🗳️ You voted yes."))

@@ -23,6 +23,7 @@ from ..wrapper import LavalinkClient, Player, PlayerClosedEvent
 from ..wrapper.player import resolve
 from . import messages, views
 from .errors import Problem, explain
+from .i18n import N_, language_of, tr
 from .options import votes_needed
 from .store import Settings
 from .views import Parts
@@ -44,7 +45,7 @@ class Action:
     """Asking for the same thing again counts as a vote."""
     rule: Literal["skip", "previous"]
     title: str
-    """What it does, such as "skip this song"."""
+    """What it does, such as "skip this song", already translated."""
     run: Callable[[], Awaitable[str]]
     """Does it, and returns what to tell."""
 
@@ -143,7 +144,7 @@ class Polls:
         poll = self._polls.get(player.guild_id)
         if poll is not None:
             if poll.action.key != action.key:
-                raise Problem("There is another vote in progress. Wait until it ends.")
+                raise Problem(tr("There is another vote in progress. Wait until it ends."))
             await self.vote(poll.id, member.id, True)
             await self._show(poll)
             return False
@@ -169,9 +170,14 @@ class Polls:
         """Vote, or change the vote. Everything else happens when there are enough."""
         poll = next((poll for poll in self._polls.values() if poll.id == poll_id), None)
         if poll is None:
-            raise Problem("That vote already ended.")
+            raise Problem(tr("That vote already ended."))
         if user_id != poll.author_id and user_id not in await self.listeners(poll.player):
-            raise Problem(f"Only the people listening in <#{poll.player.channel_id}> can vote.")
+            raise Problem(
+                tr(
+                    "Only the people listening in <#{channel}> can vote.",
+                    channel=poll.player.channel_id,
+                )
+            )
         poll.votes[user_id] = value
         await self._decide(poll)
         return poll
@@ -201,16 +207,20 @@ class Polls:
             # Nobody else can end it from here.
             self._forget(poll)
             poll.result = "…"
-            try:
-                poll.result = await poll.action.run()
-            except Exception as error:
-                text = explain(error)
-                if text is None:
-                    _log.exception("Could not do what a vote decided")
-                poll.result = f"❌ {text or 'Something went wrong.'}"
+            # It can also be decided by somebody who leaves the channel.
+            with await language_of(self.bot, poll.player.guild_id):
+                try:
+                    poll.result = await poll.action.run()
+                except Exception as error:
+                    text = explain(error)
+                    if text is None:
+                        _log.exception("Could not do what a vote decided")
+                        text = tr("Something went wrong.")
+                    poll.result = f"❌ {text}"
         elif people - poll.no < poll.needed:
             self._forget(poll)
-            poll.result = "The song stays: there are not enough votes."
+            with await language_of(self.bot, poll.player.guild_id):
+                poll.result = tr("The song stays: there are not enough votes.")
 
     def _forget(self, poll: Poll) -> None:
         if self._polls.get(poll.player.guild_id) is poll:
@@ -220,12 +230,13 @@ class Polls:
 
     async def _expire(self, poll: Poll) -> None:
         await asyncio.sleep(max(poll.ends_at - time.time(), 0))
-        await self._close(poll, "The time ended without enough votes.")
+        await self._close(poll, N_("The time ended without enough votes."))
 
     async def _close(self, poll: Poll, result: str) -> None:
         if self._polls.get(poll.player.guild_id) is poll:
             self._forget(poll)
-            poll.result = result
+            with await language_of(self.bot, poll.player.guild_id):
+                poll.result = tr(result)
             await self._show(poll)
 
     async def _on_change(self, event: Any) -> None:
@@ -234,12 +245,14 @@ class Polls:
         if poll is not None and (
             isinstance(event, PlayerClosedEvent) or poll.player.current is not poll.track
         ):
-            await self._close(poll, "The song already ended.")
+            await self._close(poll, N_("The song already ended."))
 
     async def _show(self, poll: Poll) -> None:
         if poll.message is None:
             return
+        with await language_of(self.bot, poll.player.guild_id):
+            parts = views.poll(poll)
         try:
-            await messages.edit(self.bot.http, poll.message, views.poll(poll))
+            await messages.edit(self.bot.http, poll.message, parts)
         except rcrd.HTTPException as error:
             _log.debug("Could not update a vote: %r", error)

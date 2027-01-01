@@ -14,6 +14,7 @@ import msgspec
 
 from .enums import RuleKind
 from .errors import InvalidInput
+from .i18n import N_, tr
 from .money import to_minor
 
 __all__ = (
@@ -58,7 +59,7 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.max_shifts_per_cycle",
         RuleKind.INT,
         3,
-        "Maximum shifts a worker can work per cycle (day)",
+        N_("Maximum shifts a worker can work per cycle (day)"),
         1,
         10,
     ),
@@ -66,7 +67,9 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.max_hours_per_cycle",
         RuleKind.INT,
         10,
-        "Maximum work hours per worker per day across all jobs (at least 5 hours must be free)",
+        N_(
+            "Maximum work hours per worker per day across all jobs (at least 5 hours must be free)"
+        ),
         1,
         MAX_WORK_HOURS_PER_DAY,
     ),
@@ -74,7 +77,7 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.max_hours_per_shift",
         RuleKind.INT,
         8,
-        "Maximum shift length in hours",
+        N_("Maximum shift length in hours"),
         1,
         12,
     ),
@@ -82,7 +85,7 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.min_wage_per_hour",
         RuleKind.MONEY,
         0,
-        "Minimum wage per hour worked",
+        N_("Minimum wage per hour worked"),
         0,
         10**12,
     ),
@@ -90,7 +93,7 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.max_jobs_per_citizen",
         RuleKind.INT,
         5,
-        "Maximum concurrent jobs per citizen",
+        N_("Maximum concurrent jobs per citizen"),
         1,
         20,
     ),
@@ -98,7 +101,7 @@ RULES: dict[str, RuleSpec] = _r(
         "labor.max_workers_per_company",
         RuleKind.INT,
         50,
-        "Maximum workers per company",
+        N_("Maximum workers per company"),
         1,
         500,
     ),
@@ -107,7 +110,7 @@ RULES: dict[str, RuleSpec] = _r(
         "business.max_companies_per_citizen",
         RuleKind.INT,
         3,
-        "Maximum companies per citizen",
+        N_("Maximum companies per citizen"),
         1,
         20,
     ),
@@ -115,7 +118,7 @@ RULES: dict[str, RuleSpec] = _r(
         "business.createstestion_fee",
         RuleKind.MONEY,
         0,
-        "Company creation fee (paid to the treasury)",
+        N_("Company creation fee (paid to the treasury)"),
         0,
         10**12,
     ),
@@ -123,7 +126,7 @@ RULES: dict[str, RuleSpec] = _r(
         "production.base_runs",
         RuleKind.INT,
         1,
-        "Base production runs per company and cycle",
+        N_("Base production runs per company and cycle"),
         0,
         20,
     ),
@@ -131,7 +134,7 @@ RULES: dict[str, RuleSpec] = _r(
         "production.runs_per_worker",
         RuleKind.INT,
         1,
-        "Additional production runs per active worker and cycle",
+        N_("Additional production runs per active worker and cycle"),
         0,
         10,
     ),
@@ -140,7 +143,7 @@ RULES: dict[str, RuleSpec] = _r(
         "market.max_offers_per_seller",
         RuleKind.INT,
         10,
-        "Maximum open offers per seller",
+        N_("Maximum open offers per seller"),
         1,
         100,
     ),
@@ -148,18 +151,18 @@ RULES: dict[str, RuleSpec] = _r(
         "market.listing_fee_rate",
         RuleKind.PCT,
         Decimal("0"),
-        "Listing fee as a share of the offered value (paid to the treasury)",
+        N_("Listing fee as a share of the offered value (paid to the treasury)"),
         Decimal("0"),
         Decimal("0.10"),
     ),
     RuleSpec(
-        "trade.enabled", RuleKind.BOOL, True, "Allow cross-server trade", None, None
+        "trade.enabled", RuleKind.BOOL, True, N_("Allow cross-server trade"), None, None
     ),
     RuleSpec(
         "trade.embargo",
         RuleKind.IDLIST,
         [],
-        "Server IDs (countries) this country cannot trade with",
+        N_("Server IDs (countries) this country cannot trade with"),
         None,
         None,
     ),
@@ -167,7 +170,7 @@ RULES: dict[str, RuleSpec] = _r(
         "trade.import_freight_rate",
         RuleKind.PCT,
         Decimal("0.03"),
-        "Import logistics cost as a share of value (paid to the treasury)",
+        N_("Import logistics cost as a share of value (paid to the treasury)"),
         Decimal("0"),
         Decimal("0.20"),
     ),
@@ -176,7 +179,7 @@ RULES: dict[str, RuleSpec] = _r(
         "citizen.registration_open",
         RuleKind.BOOL,
         True,
-        "Allow new citizen registrations",
+        N_("Allow new citizen registrations"),
         None,
         None,
     ),
@@ -184,21 +187,26 @@ RULES: dict[str, RuleSpec] = _r(
         "gov.term_cycles",
         RuleKind.INT,
         14,
-        "Term duration in cycles when the government is elected",
+        N_("Term duration in cycles when the government is elected"),
         3,
         365,
     ),
     RuleSpec(
-        "gov.election_cycles", RuleKind.INT, 3, "Election duration in cycles", 1, 30
+        "gov.election_cycles", RuleKind.INT, 3, N_("Election duration in cycles"), 1, 30
     ),
     RuleSpec(
-        "gov.referendum_cycles", RuleKind.INT, 3, "Referendum duration in cycles", 1, 30
+        "gov.referendum_cycles",
+        RuleKind.INT,
+        3,
+        N_("Referendum duration in cycles"),
+        1,
+        30,
     ),
     RuleSpec(
         "gov.referendum_quorum",
         RuleKind.PCT,
         Decimal("0.2"),
-        "Minimum participation in a referendum",
+        N_("Minimum participation in a referendum"),
         Decimal("0"),
         Decimal("1"),
     ),
@@ -206,7 +214,7 @@ RULES: dict[str, RuleSpec] = _r(
         "gov.referendum_threshold",
         RuleKind.PCT,
         Decimal("0.5"),
-        "Required share of yes votes (strictly more than this threshold)",
+        N_("Required share of yes votes (strictly more than this threshold)"),
         Decimal("0.3"),
         Decimal("0.9"),
     ),
@@ -215,7 +223,7 @@ RULES: dict[str, RuleSpec] = _r(
         "bank.garnish_rate",
         RuleKind.PCT,
         Decimal("0.2"),
-        "Share of cycle revenue allocated to debts in default",
+        N_("Share of cycle revenue allocated to debts in default"),
         Decimal("0"),
         Decimal("0.5"),
     ),
@@ -239,7 +247,7 @@ class Rules:
     def spec(self, key: str) -> RuleSpec:
         if key not in self.specs:
             raise InvalidInput(
-                "Unknown decree. Use `eco decrees list` to see the list."
+                tr("Unknown decree. Use `gov decrees list` to see the list.")
             )
         return self.specs[key]
 
@@ -264,11 +272,11 @@ def parse_rule(spec: RuleSpec, text: str, decimals: int) -> Any:
     try:
         if spec.kind is RuleKind.BOOL:
             low = raw.lower()
-            if low in _TRUE:
+            if low in _TRUE or low == tr("yes"):
                 return True
-            if low in _FALSE:
+            if low in _FALSE or low == tr("no"):
                 return False
-            raise InvalidInput("Use yes/no.")
+            raise InvalidInput(tr("Use yes/no."))
         if spec.kind is RuleKind.INT:
             value: Any = int(raw)
         elif spec.kind is RuleKind.MONEY:
@@ -276,20 +284,20 @@ def parse_rule(spec: RuleSpec, text: str, decimals: int) -> Any:
         elif spec.kind is RuleKind.PCT:
             value = Decimal(raw[:-1]) / 100 if raw.endswith("%") else Decimal(raw)
             if not value.is_finite():
-                raise InvalidInput("Non-finite value.")
+                raise InvalidInput(tr("Non-finite value."))
         elif spec.kind is RuleKind.IDLIST:
-            if raw.lower() in ("", "none", "[]"):
+            if raw.lower() in ("", "none", "[]", tr("none")):
                 return []
             value = sorted(
                 {int(p) for p in raw.replace(";", ",").split(",") if p.strip()}
             )
             if len(value) > 50:
-                raise InvalidInput("Maximum 50 items.")
+                raise InvalidInput(tr("Maximum 50 items."))
             return value
         else:  # pragma: no cover
-            raise InvalidInput("Unknown decree type.")
+            raise InvalidInput(tr("Unknown decree type."))
     except (ValueError, InvalidOperation):
-        raise InvalidInput(f"Invalid value for `{spec.key}`.") from None
+        raise InvalidInput(tr("Invalid value for `{key}`.", key=spec.key)) from None
     if (spec.min is not None and value < spec.min) or (
         spec.max is not None and value > spec.max
     ):
@@ -299,7 +307,12 @@ def parse_rule(spec: RuleSpec, text: str, decimals: int) -> Any:
             else (lambda v: f"{Decimal(v) * 100:g}%")
         )
         raise InvalidInput(
-            f"`{spec.key}` must be between {shown(spec.min)} and {shown(spec.max)} (platform limit)."
+            tr(
+                "`{key}` must be between {min} and {max} (platform limit).",
+                key=spec.key,
+                min=shown(spec.min),
+                max=shown(spec.max),
+            )
         )
     return str(value) if spec.kind is RuleKind.PCT else value
 
@@ -310,9 +323,9 @@ def describe(spec: RuleSpec, value: Any, fmt: Callable[[int], str]) -> str:
     if spec.kind is RuleKind.PCT:
         return f"{float(Decimal(str(value)) * 100):g}%"
     if spec.kind is RuleKind.BOOL:
-        return "yes" if value else "no"
+        return tr("yes") if value else tr("no")
     if spec.kind is RuleKind.IDLIST:
-        return ", ".join(map(str, value)) or "none"
+        return ", ".join(map(str, value)) or tr("none")
     return str(value)
 
 

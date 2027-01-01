@@ -9,6 +9,7 @@ author:
   name: DA-344
   email: contact@dev-anony.dev
 license: PikiBot NonCommercial License 1.1.0
+locales: locales
 dependencies:
   sqlalchemy: ">=2.0.52,<3"
   asyncpg: ">=0.29"

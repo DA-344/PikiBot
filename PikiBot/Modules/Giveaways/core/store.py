@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
+import msgspec
 from sqlalchemy import (
     BigInteger,
     all_,
@@ -33,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from PikiBot.API import Database
 
 from .errors import GiveawayError
+from .i18n import tr
 from .models import Activity, Entry, Giveaway, GiveawayGuild, Winner
 from .options import Options, dump_options, load_options
 
@@ -116,6 +118,25 @@ class GiveawayInfo:
         return [winner for winner in self.chosen if winner.status in WINNING]
 
     @property
+    def wait(self) -> int:
+        """Seconds between when people can no longer enter and the end. A drop ends by itself."""
+        return 0 if self.options.drop else self.options.wait
+
+    @property
+    def closes_at(self) -> datetime | None:
+        """When people can no longer enter, if it is before the end."""
+        if self.status != Status.RUNNING or self.ends_at is None or not self.wait:
+            return None
+        return self.ends_at - timedelta(seconds=self.wait)
+
+    @property
+    def closed(self) -> bool:
+        """Whether it goes on, but nobody else can enter."""
+        if self.status == Status.PAUSED:
+            return 0 < (self.paused_left or 0) <= self.wait
+        return self.closes_at is not None and self.closes_at <= _now()
+
+    @property
     def url(self) -> str | None:
         if self.message_id is None:
             return None
@@ -127,6 +148,14 @@ class GuildSettings:
     manager_roles: frozenset[int] = frozenset()
     blocked_users: tuple[int, ...] = ()
     defaults: Options = field(default_factory=Options)
+
+
+@dataclass(frozen=True)
+class History:
+    messages: int = 0
+    voice: int = 0
+    """Seconds in voice channels."""
+    last_win: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -171,7 +200,7 @@ async def _row(
         select(Giveaway).where(Giveaway.id == giveaway_id).with_for_update()
     )
     if row is None or guild_id not in (None, row.guild_id):
-        raise GiveawayError("That giveaway does not exist anymore.")
+        raise GiveawayError(tr("That giveaway does not exist anymore."))
     return row
 
 
@@ -182,7 +211,7 @@ async def get(giveaway_id: int, guild_id: int | None = None) -> GiveawayInfo:
     async with Database.acquire() as session:
         row = await session.get(Giveaway, giveaway_id)
         if row is None or guild_id not in (None, row.guild_id):
-            raise GiveawayError("That giveaway does not exist anymore.")
+            raise GiveawayError(tr("That giveaway does not exist anymore."))
         winners = await session.scalars(
             select(Winner).where(Winner.giveaway_id == giveaway_id).order_by(Winner.id)
         )
@@ -265,13 +294,13 @@ async def entries_page(giveaway_id: int, page: int, size: int) -> list[tuple[int
 
 async def history(
     giveaway_id: int, guild_id: int, user_ids: Sequence[int]
-) -> dict[int, tuple[int, datetime | None]]:
-    """How many messages each person sent during a giveaway, and when they won another one."""
+) -> dict[int, History]:
+    """What each person did during a giveaway, and when they won another one."""
     async with Database.acquire() as session:
-        messages = {
-            user_id: amount
-            for user_id, amount in await session.execute(
-                select(Activity.user_id, Activity.messages).where(
+        done = {
+            user_id: (messages, voice)
+            for user_id, messages, voice in await session.execute(
+                select(Activity.user_id, Activity.messages, Activity.voice).where(
                     Activity.giveaway_id == giveaway_id, Activity.user_id.in_(user_ids)
                 )
             )
@@ -289,7 +318,10 @@ async def history(
                 .group_by(Winner.user_id)
             )
         }
-    return {user: (messages.get(user, 0), wins.get(user)) for user in user_ids}
+    return {
+        user: History(*done.get(user, (0, 0)), last_win=wins.get(user))
+        for user in user_ids
+    }
 
 
 # -- settings
@@ -323,7 +355,10 @@ async def toggle_blocked(guild_id: int, user_ids: Iterable[int]) -> None:
 async def set_defaults(guild_id: int, options: Options | None) -> None:
     async with Database.acquire() as session:
         row = await _guild_row(session, guild_id)
-        row.defaults = dump_options(options) if options is not None else {}
+        # The next ones can last less than the time to wait.
+        row.defaults = (
+            dump_options(msgspec.structs.replace(options, wait=0)) if options else {}
+        )
 
 
 # -- creating and editing
@@ -375,7 +410,10 @@ async def _check_limit(session: AsyncSession, guild_id: int) -> None:
     )
     if (active or 0) >= MAX_ACTIVE:
         raise GiveawayError(
-            f"This server already has {MAX_ACTIVE} active giveaways. Wait for one to end, or cancel it."
+            tr(
+                "This server already has {max} active giveaways. Wait for one to end, or cancel it.",
+                max=MAX_ACTIVE,
+            )
         )
 
 
@@ -392,7 +430,7 @@ async def edit(
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status not in (Status.DRAFT, *ACTIVE):
-            raise GiveawayError("This giveaway has already ended.")
+            raise GiveawayError(tr("This giveaway has already ended."))
         for name, value in values.items():
             setattr(row, name, value)
         if options is not None:
@@ -419,7 +457,7 @@ async def launch(giveaway_id: int, guild_id: int, *, now: bool = False) -> None:
         if row.status == Status.DRAFT:
             await _check_limit(session, guild_id)
         elif row.status != Status.SCHEDULED:
-            raise GiveawayError("This giveaway has already started.")
+            raise GiveawayError(tr("This giveaway has already started."))
         if now or row.starts_at is None or row.starts_at < _now():
             row.starts_at = _now()
         row.status, row.problem = Status.SCHEDULED, None
@@ -438,7 +476,7 @@ async def end(giveaway_id: int, guild_id: int) -> None:
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status not in OPEN:
-            raise GiveawayError("This giveaway is not running.")
+            raise GiveawayError(tr("This giveaway is not running."))
         row.status, row.ends_at, row.paused_left = Status.RUNNING, _now(), None
 
 
@@ -446,7 +484,7 @@ async def pause(giveaway_id: int, guild_id: int) -> None:
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status != Status.RUNNING or row.ends_at is None:
-            raise GiveawayError("This giveaway is not running.")
+            raise GiveawayError(tr("This giveaway is not running."))
         row.paused_left = max(1, round((row.ends_at - _now()).total_seconds()))
         row.status, row.stale = Status.PAUSED, True
 
@@ -455,7 +493,7 @@ async def resume(giveaway_id: int, guild_id: int) -> None:
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status != Status.PAUSED:
-            raise GiveawayError("This giveaway is not paused.")
+            raise GiveawayError(tr("This giveaway is not paused."))
         row.ends_at = _now() + timedelta(seconds=row.paused_left or 60)
         row.status, row.paused_left, row.stale = Status.RUNNING, None, True
 
@@ -464,7 +502,7 @@ async def cancel(giveaway_id: int, guild_id: int, problem: str | None = None) ->
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status in FINISHED or row.status == Status.CANCELLED:
-            raise GiveawayError("This giveaway has already ended.")
+            raise GiveawayError(tr("This giveaway has already ended."))
         row.stale = row.message_id is not None and problem is None
         row.status, row.ended_at, row.problem = Status.CANCELLED, _now(), problem
 
@@ -473,7 +511,7 @@ async def remove(giveaway_id: int, guild_id: int) -> None:
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status in (*OPEN, Status.DRAWING, Status.ANNOUNCING):
-            raise GiveawayError("End or cancel this giveaway before deleting it.")
+            raise GiveawayError(tr("End or cancel this giveaway before deleting it."))
         await session.delete(row)
 
 
@@ -497,7 +535,9 @@ async def reroll(giveaway_id: int, guild_id: int, winner_ids: Sequence[int]) -> 
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id, guild_id)
         if row.status != Status.ENDED:
-            raise GiveawayError("The winners can be changed when the giveaway ends.")
+            raise GiveawayError(
+                tr("The winners can be changed when the giveaway ends.")
+            )
         await session.execute(
             update(Winner)
             .where(
@@ -522,7 +562,7 @@ async def enter(giveaway_id: int, user_id: int, tickets: int) -> bool:
             .with_for_update(read=True)
         )
         if status != Status.RUNNING:
-            raise GiveawayError("This giveaway is not open.")
+            raise GiveawayError(tr("This giveaway is not open."))
         added = await session.scalar(
             insert(Entry)
             .values(giveaway_id=giveaway_id, user_id=user_id, tickets=tickets)
@@ -546,7 +586,7 @@ async def leave(giveaway_id: int, user_id: int) -> bool:
             .with_for_update(read=True)
         )
         if status not in OPEN:
-            raise GiveawayError("This giveaway has already ended.")
+            raise GiveawayError(tr("This giveaway has already ended."))
         removed = await session.scalar(
             delete(Entry)
             .where(Entry.giveaway_id == giveaway_id, Entry.user_id == user_id)
@@ -579,7 +619,7 @@ async def catch_drop(giveaway_id: int, winner: NewWinner) -> tuple[bool, int]:
     async with Database.acquire() as session:
         row = await _row(session, giveaway_id)
         if row.status != Status.RUNNING:
-            raise GiveawayError("This giveaway is not open.")
+            raise GiveawayError(tr("This giveaway is not open."))
         taken = set(
             await session.scalars(
                 select(Winner.user_id).where(Winner.giveaway_id == giveaway_id)
@@ -620,26 +660,37 @@ async def claim(giveaway_id: int, user_id: int) -> WinnerStatus | None:
         return before
 
 
-async def add_messages(counts: Mapping[tuple[int, int], int]) -> None:
-    """Add up the messages sent by each person, mapped by giveaway and user."""
+async def add_activity(
+    messages: Mapping[tuple[int, int], int], voice: Mapping[tuple[int, int], int]
+) -> None:
+    """Add up the messages and the seconds in voice of each person, by giveaway and user."""
+    keys = sorted({*messages, *voice})
     async with Database.acquire() as session:
-        # A giveaway could have been deleted since the messages were sent.
+        # A giveaway could have been deleted since then.
         ids = set(
             await session.scalars(
-                select(Giveaway.id).where(Giveaway.id.in_({key[0] for key in counts}))
+                select(Giveaway.id).where(Giveaway.id.in_({key[0] for key in keys}))
             )
         )
         values = [
-            {"giveaway_id": giveaway_id, "user_id": user_id, "messages": amount}
-            for (giveaway_id, user_id), amount in sorted(counts.items())
-            if giveaway_id in ids
+            {
+                "giveaway_id": key[0],
+                "user_id": key[1],
+                "messages": messages.get(key, 0),
+                "voice": voice.get(key, 0),
+            }
+            for key in keys
+            if key[0] in ids
         ]
         for start in range(0, len(values), 1000):
             statement = insert(Activity).values(values[start : start + 1000])
             await session.execute(
                 statement.on_conflict_do_update(
                     index_elements=[Activity.giveaway_id, Activity.user_id],
-                    set_={"messages": Activity.messages + statement.excluded.messages},
+                    set_={
+                        "messages": Activity.messages + statement.excluded.messages,
+                        "voice": Activity.voice + statement.excluded.voice,
+                    },
                 )
             )
 
@@ -725,26 +776,36 @@ async def pending(now: datetime, off: Collection[int] = ()) -> Pending:
 class Watched:
     """What the bot has to look at in Discord, for the open giveaways."""
 
-    counting: dict[int, set[int]]
-    """The giveaways that count messages, by server."""
+    counting: dict[int, dict[int, frozenset[int]]]
+    """The giveaways that count messages, by server, with the channels where they do."""
+    voice: dict[int, set[int]]
+    """The giveaways that count the time in voice channels, by server."""
     messages: frozenset[int]
     """The messages of the giveaways."""
+    closing: dict[int, tuple[int, datetime]] = field(default_factory=dict)
+    """The server of the giveaways where people can only enter until a date, and that date."""
 
 
 async def watched() -> Watched:
-    counting: dict[int, set[int]] = {}
+    counting: dict[int, dict[int, frozenset[int]]] = {}
+    voice: dict[int, set[int]] = {}
+    closing: dict[int, tuple[int, datetime]] = {}
     messages = set()
     async with Database.acquire() as session:
-        rows = await session.execute(
-            select(
-                Giveaway.guild_id, Giveaway.id, Giveaway.message_id, Giveaway.options
-            ).where(Giveaway.status.in_(OPEN))
-        )
-        for guild_id, giveaway_id, message_id, options in rows:
-            messages.add(message_id)
-            if load_options(options).messages:
-                counting.setdefault(guild_id, set()).add(giveaway_id)
-    return Watched(counting, frozenset(messages))
+        rows = await session.execute(select(Giveaway).where(Giveaway.status.in_(OPEN)))
+        for row in rows.scalars():
+            info = _info(row)
+            guild_id, giveaway_id, found = info.guild_id, info.id, info.options
+            if info.message_id is not None:
+                messages.add(info.message_id)
+            if info.closes_at is not None:
+                closing[giveaway_id] = guild_id, info.closes_at
+            if found.messages:
+                channels = frozenset(found.message_channels)
+                counting.setdefault(guild_id, {})[giveaway_id] = channels
+            if found.voice:
+                voice.setdefault(guild_id, set()).add(giveaway_id)
+    return Watched(counting, voice, frozenset(messages), closing)
 
 
 async def started(

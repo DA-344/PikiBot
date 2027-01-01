@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .dbutil import bigsum
 from .enums import AccountKind, LedgerEntryKind
 from .errors import DuplicateOperation, InsufficientFunds, InvalidInput
+from .i18n import tr
 from .models import Account, LedgerEntry, Operation
 from .schemas import OpMeta
 
@@ -128,7 +129,9 @@ class Ledger:
     ) -> PostResult:
         kind = LedgerEntryKind(kind)
         if not legs:
-            raise InvalidInput("An operation must contain at least one ledger entry.")
+            raise InvalidInput(
+                tr("An operation must contain at least one ledger entry.")
+            )
         if key:
             existing = (
                 await session.execute(select(Operation.id).where(Operation.key == key))
@@ -144,7 +147,7 @@ class Ledger:
         ).all()
         currency_of = {r[0]: r[1] for r in rows}
         if len(currency_of) != len(ids):
-            raise InvalidInput("Account not found.")
+            raise InvalidInput(tr("Account not found."))
 
         resolved: list[tuple[Leg, int]] = []
         for leg in legs:
@@ -153,26 +156,30 @@ class Ledger:
                 or not isinstance(leg.amount, int)
                 or leg.amount <= 0
             ):
-                raise InvalidInput("Ledger amounts must be positive integers.")
+                raise InvalidInput(tr("Ledger amounts must be positive integers."))
             if leg.from_id is None and leg.to_id is None:
                 raise InvalidInput(
-                    "A ledger entry must have a source or destination account."
+                    tr("A ledger entry must have a source or destination account.")
                 )
             if leg.from_id == leg.to_id:
                 raise InvalidInput(
-                    "The source and destination accounts must be different."
+                    tr("The source and destination accounts must be different.")
                 )
             if (leg.from_id is None) != (leg.kind is LedgerEntryKind.MINT) or (
                 leg.to_id is None
             ) != (leg.kind is LedgerEntryKind.BURN):
                 raise InvalidInput(
-                    "Only `mint` entries may omit a source, and only `burn` entries may omit a destination."
+                    tr(
+                        "Only `mint` entries may omit a source, and only `burn` entries may omit a destination."
+                    )
                 )
             cur_from = currency_of.get(leg.from_id) if leg.from_id is not None else None
             cur_to = currency_of.get(leg.to_id) if leg.to_id is not None else None
             if cur_from is not None and cur_to is not None and cur_from != cur_to:
                 raise InvalidInput(
-                    "A ledger operation cannot mix currencies; use a currency exchange settlement."
+                    tr(
+                        "A ledger operation cannot mix currencies; use a currency exchange settlement."
+                    )
                 )
             resolved.append((leg, cur_from if cur_from is not None else cur_to))  # ty: ignore[invalid-argument-type]
 
@@ -188,7 +195,7 @@ class Ledger:
                 await session.flush()
         except IntegrityError:
             raise DuplicateOperation(
-                "This operation has already been processed."
+                tr("This operation has already been processed.")
             ) from None
 
         credits: Counter[int] = Counter()
@@ -242,7 +249,7 @@ class Ledger:
                 .execution_options(synchronize_session=False)
             )
             if res.rowcount != 1:  # ty: ignore[missing-attribute]
-                raise InsufficientFunds("Insufficient funds.")
+                raise InsufficientFunds(tr("Insufficient funds."))
         return PostResult(op.id, True)
 
     @staticmethod
@@ -330,7 +337,12 @@ class Ledger:
             expected = credit.get(acc_id, 0) - debit.get(acc_id, 0)
             if expected != balance:
                 problems.append(
-                    f"Account {acc_id}: balance {balance} ≠ ledger history {expected}"
+                    tr(
+                        "Account {id}: balance {balance} ≠ ledger history {expected}",
+                        id=acc_id,
+                        balance=balance,
+                        expected=expected,
+                    )
                 )
 
         async def kind_total(kind: LedgerEntryKind) -> int:
@@ -350,6 +362,11 @@ class Ledger:
         supply = await Ledger.supply(session, currency_id)
         if supply != minted - burned:
             problems.append(
-                f"Money supply {supply} ≠ issued {minted} − burned {burned}"
+                tr(
+                    "Money supply {supply} ≠ issued {minted} − burned {burned}",
+                    supply=supply,
+                    minted=minted,
+                    burned=burned,
+                )
             )
         return problems

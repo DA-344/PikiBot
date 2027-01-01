@@ -20,6 +20,7 @@ from ..core.enums import (
     TradeScope,
 )
 from ..core.errors import InsufficientStock, InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import (
     CogsEntry,
@@ -105,9 +106,9 @@ async def create_offer(
     key: str,
 ) -> int:
     if quantity <= 0 or unit_price <= 0:
-        raise InvalidInput("Quantity and price must be positive.")
+        raise InvalidInput(tr("Quantity and price must be positive."))
     if international and not rules["trade.enabled"]:
-        raise PermissionDenied("The current decree suspends cross-server trade.")
+        raise PermissionDenied(tr("The current decree suspends cross-server trade."))
     open_n = (
         await session.execute(
             select(func.count())
@@ -121,7 +122,10 @@ async def create_offer(
     ).scalar_one()
     if open_n >= rules["market.max_offers_per_seller"]:
         raise PermissionDenied(
-            f"Current decree: maximum {rules['market.max_offers_per_seller']} offers open per seller."
+            tr(
+                "Current decree: maximum {limit} offers open per seller.",
+                limit=rules["market.max_offers_per_seller"],
+            )
         )
     good_id = (await inventory.good_row(session, good_key))[0]
     fee = quantize(Decimal(unit_price * quantity) * rules["market.listing_fee_rate"])
@@ -208,7 +212,7 @@ async def cancel_offer(
         )
     ).first()
     if row is None:
-        raise NotFound("Offer not found, already closed, or owned by someone else.")
+        raise NotFound(tr("Offer not found, already closed, or owned by someone else."))
     res = await session.execute(
         update(Offer)
         .where(Offer.id == offer_id, Offer.status == OfferStatus.OPEN)
@@ -216,7 +220,7 @@ async def cancel_offer(
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise NotFound("The offer has already been modified.")
+        raise NotFound(tr("The offer has already been modified."))
     if row[0] > 0:
         await inventory.add(session, seller_kind, seller_id, row[1], row[0], row[2])
     return row[0]
@@ -250,7 +254,7 @@ async def list_offers(
     out = []
     for oid, gk, gn, qty, price, cit, comp, intl in (await session.execute(stmt)).all():
         kind, owner = owner_of(cit, comp)
-        out.append(OfferView(oid, gk, gn, qty, price, kind, owner, intl))
+        out.append(OfferView(oid, gk, tr(gn), qty, price, kind, owner, intl))
     return out
 
 
@@ -264,7 +268,7 @@ async def take_from_offer(session: AsyncSession, offer_id: int, quantity: int) -
         )
     ).first()
     if row is None or row[0] < quantity:
-        raise InsufficientStock("The offer does not have that quantity available.")
+        raise InsufficientStock(tr("The offer does not have that quantity available."))
     cost = row[1] * quantity // row[0]
     res = await session.execute(
         update(Offer)
@@ -277,7 +281,7 @@ async def take_from_offer(session: AsyncSession, offer_id: int, quantity: int) -
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise InsufficientStock("The offer does not have that quantity available.")
+        raise InsufficientStock(tr("The offer does not have that quantity available."))
     await session.execute(
         update(Offer)
         .where(Offer.id == offer_id, Offer.quantity == 0)
@@ -363,7 +367,7 @@ async def buy(
 ) -> Receipt:
     """Complete a domestic purchase, applying ``transaction`` policies and settling it as one operation."""
     if quantity <= 0:
-        raise InvalidInput("The quantity must be positive.")
+        raise InvalidInput(tr("The quantity must be positive."))
     offer = (
         await session.execute(
             select(
@@ -377,22 +381,22 @@ async def buy(
         )
     ).first()
     if offer is None or OfferStatus(offer[4]) is not OfferStatus.OPEN:
-        raise NotFound("Offer not found or already closed.")
+        raise NotFound(tr("Offer not found or already closed."))
     seller_cit, seller_comp, good_id, unit_price, _, offer_country = offer
     seller_kind, seller_id = owner_of(seller_cit, seller_comp)
     if offer_country != info.id:
         raise PermissionDenied(
-            "That offer belongs to another country; use `eco trade buy`."
+            tr("That offer belongs to another country; use `eco trade buy`.")
         )
     if (seller_kind, seller_id) == (buyer_kind, buyer_id):
-        raise InvalidInput("You cannot buy your own offer.")
+        raise InvalidInput(tr("You cannot buy your own offer."))
     so, bo = (
         await owner_citizen(session, seller_kind, seller_id),
         await owner_citizen(session, buyer_kind, buyer_id),
     )
     if so is not None and so == bo:
         raise InvalidInput(
-            "Self-trading between accounts owned by the same person is not allowed."
+            tr("Self-trading between accounts owned by the same person is not allowed.")
         )
     good = (
         await session.execute(
@@ -407,7 +411,7 @@ async def buy(
     payer = await Ledger.find_account(session, buyer_kind, buyer_id, info.currency_id)
     payee = await Ledger.find_account(session, seller_kind, seller_id, info.currency_id)
     if payer is None or payee is None:
-        raise NotFound("Buyer or seller account not found.")
+        raise NotFound(tr("Buyer or seller account not found."))
     ctx = {
         "amount": amount,
         "quantity": quantity,
@@ -458,4 +462,4 @@ async def buy(
         seller_id,
         cost,
     )
-    return Receipt(good[1], quantity, amount, ev.explain(info.fmt))
+    return Receipt(tr(good[1]), quantity, amount, ev.explain(info.fmt))

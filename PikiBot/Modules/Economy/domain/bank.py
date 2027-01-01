@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.dbutil import bigsum
 from ..core.enums import AccountKind, LedgerEntryKind, LoanStatus
 from ..core.errors import EconomyError, InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import Loan
 from ..core.money import quantize
@@ -135,7 +136,9 @@ async def assess(
     cap = quantize(Decimal(reserve) * settings.loan_reserve_cap)
     available = max(min(limit - outstanding, cap), 0)
     blocked = (
-        "There are defaulted loans; no new credit can be issued." if defaulted else None
+        tr("There are defaulted loans; no new credit can be issued.")
+        if defaulted
+        else None
     )
     return Assessment(limit, outstanding, 0 if blocked else available, reserve, blocked)
 
@@ -150,14 +153,22 @@ async def quote(
 ) -> Quote:
     if not 1 <= installments <= settings.loan_max_installments:
         raise InvalidInput(
-            f"The number of installments must be between 1 and {settings.loan_max_installments}."
+            tr(
+                "The number of installments must be between 1 and {limit}.",
+                limit=settings.loan_max_installments,
+            )
         )
     a = await assess(session, settings, info, cycle)
     if a.blocked:
         raise PermissionDenied(a.blocked)
     if amount > a.available:
         raise PermissionDenied(
-            f"Maximum amount currently available: {info.fmt(a.available)} (credit limit: {info.fmt(a.limit)}, outstanding debt: {info.fmt(a.outstanding)})."
+            tr(
+                "Maximum amount currently available: {available} (credit limit: {limit}, outstanding debt: {debt}).",
+                available=info.fmt(a.available),
+                limit=info.fmt(a.limit),
+                debt=info.fmt(a.outstanding),
+            )
         )
     missed = (
         await session.execute(
@@ -233,7 +244,7 @@ async def repay(
         )
     ).scalar_one_or_none()
     if loan is None or LoanStatus(loan.status) is not LoanStatus.ACTIVE:
-        raise NotFound("Loan not found or inactive.")
+        raise NotFound(tr("Loan not found or inactive."))
     amount = min(amount, loan.outstanding)
     res = await Ledger.post(
         session,
@@ -413,12 +424,15 @@ async def restructure(
         )
     ).scalar_one_or_none()
     if loan is None or LoanStatus(loan.status) is not LoanStatus.DEFAULTED:
-        raise NotFound("Only defaulted loans can be restructured.")
+        raise NotFound(tr("Only defaulted loans can be restructured."))
     if loan.restructured >= 1:
-        raise PermissionDenied("This loan has already been restructured once.")
+        raise PermissionDenied(tr("This loan has already been restructured once."))
     if not 1 <= new_installments <= settings.loan_max_installments:
         raise InvalidInput(
-            f"The number of installments must be between 1 and {settings.loan_max_installments}."
+            tr(
+                "The number of installments must be between 1 and {limit}.",
+                limit=settings.loan_max_installments,
+            )
         )
     loan.status, loan.missed, loan.restructured = LoanStatus.ACTIVE.value, 0, 1
     loan.installments = loan.paid_installments + new_installments

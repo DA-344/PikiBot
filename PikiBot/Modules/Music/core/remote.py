@@ -285,26 +285,28 @@ class Remote:
         self, guild_id: int, action_id: int, actor_id: int, kind: str, data: dict[str, Any], is_old: bool
     ) -> None:
         error = result = None
-        try:
-            if is_old:
-                raise Problem("PikiBot did not answer in time.")
-            if not await self.bot.switches.is_enabled(guild_id, __name__):
-                raise Problem("Music is turned off in this server.")
-            if kind == "search":
-                tracks = await self.music.find(str(data["query"]), FOUND)
-                result = [_describe_song(track) for track in tracks]
-            else:
-                await self.perform(guild_id, actor_id, kind, data)
-                # Whoever asked for it sees the result as soon as they know it is done.
-                await self.write(guild_id)
-        except (KeyError, TypeError, ValueError, IndexError):
-            _log.warning("Invalid music action (%s)", kind, exc_info=True)
-            error = "That cannot be done."
-        except Exception as problem:
-            error = explain(problem)
-            if error is None:
-                _log.exception("Could not do what the dashboard asked for (%s)", kind)
-                error = "Something went wrong."
+        # The dashboard knows the errors by their English text, and translates them for each person.
+        with self.bot.use_locale(None):
+            try:
+                if is_old:
+                    raise Problem("PikiBot did not answer in time.")
+                if not await self.bot.switches.is_enabled(guild_id, __name__):
+                    raise Problem("Music is turned off in this server.")
+                if kind == "search":
+                    tracks = await self.music.find(str(data["query"]), FOUND)
+                    result = [_describe_song(track) for track in tracks]
+                else:
+                    await self.perform(guild_id, actor_id, kind, data)
+                    # Whoever asked for it sees the result as soon as they know it is done.
+                    await self.write(guild_id)
+            except (KeyError, TypeError, ValueError, IndexError):
+                _log.warning("Invalid music action (%s)", kind, exc_info=True)
+                error = "That cannot be done."
+            except Exception as problem:
+                error = explain(problem)
+                if error is None:
+                    _log.exception("Could not do what the dashboard asked for (%s)", kind)
+                    error = "Something went wrong."
         await self._finish(action_id, error, result)
 
     @staticmethod

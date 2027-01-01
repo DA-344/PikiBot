@@ -14,8 +14,11 @@ import msgspec
 from .durations import DAY, MAX_DURATION
 
 __all__ = (
+    "CHOICES",
     "COLOR",
     "EMOJI",
+    "MAX_AMOUNT",
+    "MAX_CHANNELS",
     "MAX_ROLES",
     "MAX_TICKETS",
     "MAX_WINNERS",
@@ -31,8 +34,20 @@ COLOR = 0xD69660
 EMOJI = "🎉"
 MAX_WINNERS = 50
 MAX_ROLES = 10
+MAX_CHANNELS = 10
+MAX_AMOUNT = 100_000
 MAX_WIN_ROLES = 5
 MAX_TICKETS = 100
+CHOICES = (
+    "required_roles",
+    "boosting",
+    "tag",
+    "messages",
+    "voice",
+    "member_days",
+)
+"""The requirements that can be alternatives of each other. The others are limits, such as the roles
+that cannot enter, and almost everybody would meet them."""
 _CUSTOM_EMOJI = re.compile(r"<a?:\w{2,32}:\d{15,20}>")
 
 type Id = Annotated[int, msgspec.Meta(ge=1, le=2**63 - 1)]
@@ -59,13 +74,21 @@ class Options(msgspec.Struct, omit_defaults=True):
     required_all: bool = False
     blocked_roles: Roles = []
     bypass_roles: Roles = []
-    messages: Annotated[int, msgspec.Meta(ge=0, le=100_000)] = 0
+    match_any: bool = False
+    """Whether meeting one of ``CHOICES`` is enough. The other requirements are always needed."""
+    messages: Annotated[int, msgspec.Meta(ge=0, le=MAX_AMOUNT)] = 0
     """Messages to send in the server after the giveaway starts."""
+    message_channels: Annotated[list[Id], msgspec.Meta(max_length=MAX_CHANNELS)] = []
+    """Where the messages count. Anywhere if it is empty."""
+    voice: Annotated[int, msgspec.Meta(ge=0, le=MAX_AMOUNT)] = 0
+    """Minutes in voice channels, with someone else, after the giveaway starts."""
     member_days: Days = 0
     account_days: Days = 0
     win_days: Days = 0
     """Days without having won in this server."""
     boosting: bool = False
+    tag: bool = False
+    """Whether they have to wear the tag of the server next to their name."""
     perks: Annotated[list[Perk], msgspec.Meta(max_length=MAX_ROLES)] = []
     # Winners
     win_roles: Annotated[list[Id], msgspec.Meta(max_length=MAX_WIN_ROLES)] = []
@@ -78,20 +101,16 @@ class Options(msgspec.Struct, omit_defaults=True):
     emoji: Annotated[str, msgspec.Meta(max_length=64)] = EMOJI
     image: Annotated[str, msgspec.Meta(max_length=500)] = ""
     ping_role: Annotated[int, msgspec.Meta(ge=0, le=2**63 - 1)] = 0
+    wait: Annotated[int, msgspec.Meta(ge=0, le=MAX_DURATION)] = 0
+    """Seconds before the end when people can no longer enter. Zero if they can until it ends. It is
+    counted from the end so that pausing a giveaway moves both dates."""
     repeat: Annotated[int, msgspec.Meta(ge=0, le=MAX_DURATION)] = 0
     """Seconds between the start of a giveaway and the next one. Zero if it does not repeat."""
 
     @property
-    def has_requirements(self) -> bool:
-        return bool(
-            self.required_roles
-            or self.blocked_roles
-            or self.messages
-            or self.member_days
-            or self.account_days
-            or self.win_days
-            or self.boosting
-        )
+    def any_of(self) -> bool:
+        """Whether there are several requirements and only one is needed."""
+        return self.match_any and sum(bool(getattr(self, n)) for n in CHOICES) > 1
 
     def tickets(self, roles: set[int]) -> int:
         """How many times someone with these roles is in the draw."""

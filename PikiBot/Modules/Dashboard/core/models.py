@@ -58,11 +58,18 @@ class GuildSettings:
     guild_id: Mapped[int] = mapped_column(
         BigInteger, primary_key=True, autoincrement=False
     )
-    # An empty one would turn every message into a command.
-    prefix: Mapped[str] = mapped_column(
+    # Without a value, the default of the bot is used. An empty prefix would turn every message into
+    # a command.
+    prefix: Mapped[str | None] = mapped_column(
         String(5),
         CheckConstraint("prefix <> ''", name="dashboard_settings_prefix"),
-        nullable=False,
+        nullable=True,
+    )
+    # A code such as es or pt-BR. Without a value, it is the one that the server has in Discord.
+    language: Mapped[str | None] = mapped_column(
+        String(10),
+        CheckConstraint("language <> ''", name="dashboard_settings_language"),
+        nullable=True,
     )
 
 

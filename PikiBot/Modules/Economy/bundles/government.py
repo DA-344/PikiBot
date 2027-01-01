@@ -15,6 +15,7 @@ from PikiBot.API import Context, group
 from ..core import policy_store as ps
 from ..core.enums import PolicyScope, ProposalStatus
 from ..core.errors import InvalidInput
+from ..core.i18n import N_, tr, tr_value
 from ..core.models import Policy, Proposal, RuleChange, RuleDef
 from ..core.policy_engine import SCOPES, PolicyDef, evaluate, validate_context
 from ..core.rules import describe, parse_rule
@@ -32,14 +33,20 @@ from .panels import open_page
 from .policy_wizard import PolicyWizard, open_wizard
 from .sector_guide import SectorControls, open_sectors
 
-VOTES = ("votes", "Open votes")
+VOTES = ("votes", N_("Open votes"))
 
 
 class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     """Government commands for decrees, policies, elections, referendums, and domestic development."""
 
+    @group("gov", "The government of the country", fallback="menu")
+    @private
+    async def gov(self, ctx: Context) -> None:
+        """See the country, its rules and its votes, with buttons to take part."""
+        await open_page(self.eco, ctx, "country")
+
     # ---- decrees: the rules of the country, such as hours, shifts and fees
-    @group("decrees", "Rules of the country", fallback="list")
+    @gov.group("decrees", "Rules of the country", fallback="list")
     @private
     async def decrees(self, ctx: Context) -> None:
         """The rules of the country. The leader can change them with a menu."""
@@ -49,6 +56,14 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         name="set", description="Set a country rule, e.g. labor.max_hours_per_cycle 6"
     )
     async def decree(self, ctx: Context, key: str, *, value: str) -> None:
+        """
+        Parameters
+        ----------
+        key:
+            The decree
+        value:
+            Such as 10%, 250 or yes
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -58,7 +73,11 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             await set_rule(
                 s, info.id, key, parsed, author_id=ctx.author.id, cycle=info.cycle_now()
             )
-            msg = f"📜 Decree `{key}` = **{describe(spec, parsed, info.fmt)}**. It takes effect immediately, including for existing contracts."
+            msg = tr(
+                "📜 Decree `{key}` = **{value}**. It takes effect immediately, including for existing contracts.",
+                key=key,
+                value=describe(spec, parsed, info.fmt),
+            )
         await reply(ctx, msg)
 
     @decree.autocomplete("key")
@@ -69,13 +88,19 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
 
     @decrees.duet(name="reset", description="Reset a decree to its default value")
     async def decree_reset(self, ctx: Context, *, key: str) -> None:
+        """
+        Parameters
+        ----------
+        key:
+            The decree
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             await reset_rule(
                 s, info.id, key, author_id=ctx.author.id, cycle=info.cycle_now()
             )
-        await reply(ctx, f"✅ `{key}` reset to its default.")
+        await reply(ctx, tr("✅ `{key}` reset to its default.", key=key))
 
     @decree_reset.autocomplete("key")
     async def decree_reset_key_autocomplete(
@@ -85,6 +110,12 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
 
     @decrees.duet(name="logs", description="View decree history")
     async def decree_log(self, ctx: Context, *, limit: int = 10) -> None:
+        """
+        Parameters
+        ----------
+        limit:
+            How many to show, up to 20
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             rows = (
@@ -106,13 +137,22 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         await reply(
             ctx,
             "\n".join(
-                f"Cycle {c}: `{k}` {o} → {n} ({v}, <@{a}>)" for k, o, n, v, c, a in rows
+                tr(
+                    "Cycle {cycle}: `{key}` {old} → {new} ({via}, <@{author}>)",
+                    cycle=c,
+                    key=k,
+                    old=o,
+                    new=n,
+                    via=v,
+                    author=a,
+                )
+                for k, o, n, v, c, a in rows
             )
-            or "No changes recorded.",
+            or tr("No changes recorded."),
         )
 
     # ---- elections
-    @group("elections", "Elections of the leader", fallback="status")
+    @gov.group("elections", "Elections of the leader", fallback="status")
     @private
     async def elections(self, ctx: Context) -> None:
         """The election that is open, with buttons to run for leader and to vote."""
@@ -127,7 +167,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             await politics.start_election(s, info, await self.eco.rules(s, info))
         await reply(
             ctx,
-            "🗳️ The election is open. Run for leader or vote with the button below.",
+            tr("🗳️ The election is open. Run for leader or vote with the button below."),
             page=VOTES,
         )
 
@@ -137,21 +177,27 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             await politics.register_candidate(s, info.id, cid)
-        await reply(ctx, "✅ Your candidacy has been registered.")
+        await reply(ctx, tr("✅ Your candidacy has been registered."))
 
     @elections.duet(
         name="vote",
         description="Vote for a candidate (secret ballot; one vote per citizen)",
     )
     async def vote(self, ctx: Context, candidate: rcrd.Member) -> None:
+        """
+        Parameters
+        ----------
+        candidate:
+            Who to vote for
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             await politics.vote_candidate(s, info.id, cid, candidate.id)
-        await reply(ctx, "✅ Your vote has been recorded.")
+        await reply(ctx, tr("✅ Your vote has been recorded."))
 
     # ---- referendums
-    @group("proposals", "Referendums of the country", fallback="list")
+    @gov.group("proposals", "Referendums of the country", fallback="list")
     async def proposals(self, ctx: Context) -> None:
         """Open and recent referendums."""
         async with self.eco.session(ctx) as s:
@@ -172,10 +218,17 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         await reply(
             ctx,
             "\n".join(
-                f"**{t}** (#{i}) · {st}, until day {e + 1}" for i, t, st, e in rows
+                tr(
+                    "**{title}** (#{id}) · {status}, until day {day}",
+                    title=t,
+                    id=i,
+                    status=tr_value(st),
+                    day=e + 1,
+                )
+                for i, t, st, e in rows
             )
-            or "There are no referendums.",
-            title="🗳️ Referendums",
+            or tr("There are no referendums."),
+            title=tr("🗳️ Referendums"),
             page=VOTES,
         )
 
@@ -183,6 +236,14 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         name="decree", description="Submit a decree to a citizen referendum"
     )
     async def proposal_decree(self, ctx: Context, key: str, *, value: str) -> None:
+        """
+        Parameters
+        ----------
+        key:
+            The decree
+        value:
+            Such as 10%, 250 or yes
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -198,7 +259,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             )
         await reply(
             ctx,
-            "🗳️ The referendum is open.",
+            tr("🗳️ The referendum is open."),
             page=VOTES,
         )
 
@@ -215,6 +276,14 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     async def proposal_policy(
         self, ctx: Context, policy_id: int, *, active: bool
     ) -> None:
+        """
+        Parameters
+        ----------
+        policy_id:
+            The policy or its ID
+        active:
+            True to enable it, False to disable it
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -228,17 +297,25 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 title=f"policy #{policy_id} {'on' if active else 'off'}",
                 proposer=ctx.author.id,
             )
-        await reply(ctx, "🗳️ The referendum is open.", page=VOTES)
+        await reply(ctx, tr("🗳️ The referendum is open."), page=VOTES)
 
     @proposals.duet(name="vote", description="Vote on a proposal (True = in favor)")
     async def proposal_vote(
         self, ctx: Context, proposal_id: int, *, approve: bool
     ) -> None:
+        """
+        Parameters
+        ----------
+        proposal_id:
+            The referendum or its ID
+        approve:
+            True in favor, False against
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             cid, _ = await self.actor(s, info, ctx)
             await politics.vote_proposal(s, info.id, proposal_id, cid, approve)
-        await reply(ctx, "✅ Your vote has been recorded.")
+        await reply(ctx, tr("✅ Your vote has been recorded."))
 
     @proposal_vote.autocomplete("proposal_id")
     @quiet
@@ -256,7 +333,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         return matching_id_choices(current, ((title, i) for title, i in rows))
 
     # ---- development
-    @group("sectors", "Sectors that companies can work in", fallback="list")
+    @gov.group("sectors", "Sectors that companies can work in", fallback="list")
     @private
     async def sectors(self, ctx: Context) -> None:
         """What every sector makes, what it needs and what it costs."""
@@ -264,13 +341,23 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
 
     @sectors.duet(name="unlock", description="Unlock a sector with Development Points")
     async def sectors_unlock(self, ctx: Context, *, sector: str) -> None:
+        """
+        Parameters
+        ----------
+        sector:
+            The sector to unlock
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             cost = await government.unlock_sector(s, info, sector)
         await reply(
             ctx,
-            f"✅ Sector `{sector}` unlocked (−{cost} pts). Authorize companies with `eco sectors license`.",
+            tr(
+                "✅ Sector `{sector}` unlocked (−{points} pts). Authorize companies with `gov sectors license`.",
+                sector=sector,
+                points=cost,
+            ),
         )
 
     @sectors_unlock.autocomplete("sector")
@@ -279,7 +366,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     ) -> list[Choice]:
         return await self.sector_choices(interaction, current, unlocked_only=False)
 
-    @group("projects", "National development projects", fallback="list")
+    @gov.group("projects", "National development projects", fallback="list")
     async def projects(self, ctx: Context) -> None:
         """What every project costs, how long it takes and what it improves."""
         async with self.eco.session(ctx) as s:
@@ -288,13 +375,29 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         await reply(
             ctx,
             "\n".join(
-                f"`{k}` {p.name}: {info.fmt(p.cost_major * 10**info.decimals)} + {p.cost_points} pts, {p.duration_cycles} cycles, bonus production {p.production_bonus}, freight −{p.freight_discount}, trade {'yes' if p.trade_enabled else 'no'}"
+                tr(
+                    "`{key}` {name}: {cost} + {points} pts, {cycles} cycles, bonus production {production}, freight −{freight}, trade {trade}",
+                    key=k,
+                    name=p.name,
+                    cost=info.fmt(p.cost_major * 10**info.decimals),
+                    points=p.cost_points,
+                    cycles=p.duration_cycles,
+                    production=p.production_bonus,
+                    freight=p.freight_discount,
+                    trade=tr("yes") if p.trade_enabled else tr("no"),
+                )
                 for k, p in projects.items()
             ),
         )
 
     @projects.duet(name="start", description="Start a domestic development project")
     async def project_start(self, ctx: Context, *, key: str) -> None:
+        """
+        Parameters
+        ----------
+        key:
+            The project to start
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -302,7 +405,12 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 s, info, key, info.cycle_now(), ctx.author.id
             )
         await reply(
-            ctx, f"🏗️ Project `{key}` started; it will finish in {cycles} cycles."
+            ctx,
+            tr(
+                "🏗️ Project `{key}` started; it will finish in {cycles} cycles.",
+                key=key,
+                cycles=cycles,
+            ),
         )
 
     @project_start.autocomplete("key")
@@ -315,6 +423,16 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     async def license(
         self, ctx: Context, company_id: int, sector: str, cycles: int = 0
     ) -> None:
+        """
+        Parameters
+        ----------
+        company_id:
+            The company or its ID
+        sector:
+            The sector to allow
+        cycles:
+            How long it lasts (default: forever)
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -326,7 +444,14 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 ctx.author.id,
                 info.cycle_now() + cycles if cycles > 0 else None,
             )
-        await reply(ctx, f"✅ License for `{sector}` granted to company #{company_id}.")
+        await reply(
+            ctx,
+            tr(
+                "✅ License for `{sector}` granted to company #{company}.",
+                sector=sector,
+                company=company_id,
+            ),
+        )
 
     @license.autocomplete("sector")
     async def license_sector_autocomplete(
@@ -341,7 +466,9 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         return await self.company_choices(interaction, current)
 
     # ---- policies
-    @group("policies", "Taxes, subsidies and limits of the country", fallback="list")
+    @gov.group(
+        "policies", "Taxes, subsidies and limits of the country", fallback="list"
+    )
     async def policies(self, ctx: Context) -> None:
         """The policies of the country, and which ones are enabled."""
         async with self.eco.session(ctx) as s:
@@ -350,11 +477,19 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
         await reply(
             ctx,
             "\n".join(
-                f"{'🟢' if a else '⚪'} **{n}** (#{i}) · {sc}, priority {p}, version {v}"
+                tr(
+                    "{mark} **{name}** (#{id}) · {scope}, priority {priority}, version {version}",
+                    mark="🟢" if a else "⚪",
+                    name=n,
+                    id=i,
+                    scope=sc,
+                    priority=p,
+                    version=v,
+                )
                 for i, n, sc, p, v, a in rows
             )
-            or "There are no policies. Create one with `eco policies wizard`.",
-            title="📑 Policies",
+            or tr("There are no policies. Create one with `gov policies wizard`."),
+            title=tr("📑 Policies"),
         )
 
     @policies.duet(
@@ -362,13 +497,15 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     )
     async def scopes(self, ctx: Context) -> None:
         lines = [
-            f"**{k}** — {v.description}: {', '.join(v.variables)}"
+            f"**{k}** — {tr(v.description)}: {', '.join(v.variables)}"
             for k, v in SCOPES.items()
         ]
         await reply(
             ctx,
             "\n".join(lines)
-            + "\nEffects: tax, tariff, subsidy, prohibit, limit, exempt. Templates: "
+            + tr(
+                "\nEffects: tax, tariff, subsidy, prohibit, limit, exempt. Templates: "
+            )
             + ", ".join(ps.TEMPLATES),
         )
 
@@ -381,6 +518,12 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
 
     @policies.duet(name="template", description="Create a policy from a template")
     async def policy_template(self, ctx: Context, *, template: str) -> None:
+        """
+        Parameters
+        ----------
+        template:
+            The template to use
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -397,7 +540,12 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
             )
         await reply(
             ctx,
-            f"✅ Policy `#{pid}` created from template `{template}`: {ps.TEMPLATES[template][2]}",
+            tr(
+                "✅ Policy `#{id}` created from template `{template}`: {description}",
+                id=pid,
+                template=template,
+                description=tr(ps.TEMPLATES[template][2]),
+            ),
         )
 
     @policy_template.autocomplete("template")
@@ -406,7 +554,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     ) -> list[Choice]:
         return matching_choices(
             current,
-            ((f"{key}: {value[2]}", key) for key, value in ps.TEMPLATES.items()),
+            ((f"{key}: {tr(value[2])}", key) for key, value in ps.TEMPLATES.items()),
         )
 
     @policies.duet(
@@ -416,7 +564,19 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     async def policy_add(
         self, ctx: Context, name: str, scope: str, priority: int, *, definition: str
     ) -> None:
-        """Amounts are in minor currency units. See `eco policies scopes` for what can be used."""
+        """Amounts are in minor currency units. See `gov policies scopes` for what can be used.
+
+        Parameters
+        ----------
+        name:
+            The name of the policy
+        scope:
+            What the policy applies to
+        priority:
+            Higher numbers are applied first
+        definition:
+            The rules, as JSON. Amounts in minor units
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
@@ -430,7 +590,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 definition=definition,
                 author_id=ctx.author.id,
             )  # msgspec valida el JSON
-        await reply(ctx, f"✅ Policy `#{pid}` created and enabled.")
+        await reply(ctx, tr("✅ Policy `#{id}` created and enabled.", id=pid))
 
     @policy_add.autocomplete("scope")
     async def policy_scope_autocomplete(
@@ -438,7 +598,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     ) -> list[Choice]:
         return matching_choices(
             current,
-            ((f"{key}: {value.description}", key) for key, value in SCOPES.items()),
+            ((f"{key}: {tr(value.description)}", key) for key, value in SCOPES.items()),
         )
 
     @policies.duet(
@@ -447,33 +607,74 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     async def policy_edit(
         self, ctx: Context, policy_id: int, *, definition: str
     ) -> None:
+        """
+        Parameters
+        ----------
+        policy_id:
+            The policy or its ID
+        definition:
+            The rules, as JSON. Amounts in minor units
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             v = await ps.edit_policy(
                 s, info.id, policy_id, definition=definition, author_id=ctx.author.id
             )
-        await reply(ctx, f"✅ Policy `#{policy_id}` updated to version {v}.")
+        await reply(
+            ctx,
+            tr(
+                "✅ Policy `#{id}` updated to version {version}.",
+                id=policy_id,
+                version=v,
+            ),
+        )
 
     @policies.duet(name="toggle", description="Enable or disable a policy")
     async def policy_toggle(self, ctx: Context, policy_id: int, active: bool) -> None:
+        """
+        Parameters
+        ----------
+        policy_id:
+            The policy or its ID
+        active:
+            True to enable it, False to disable it
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             await ps.set_active(s, info.id, policy_id, active)
         await reply(
-            ctx, f"✅ Policy `#{policy_id}` {'enabled' if active else 'disabled'}."
+            ctx,
+            tr(
+                "✅ Policy `#{id}` {state}.",
+                id=policy_id,
+                state=tr("enabled") if active else tr("disabled"),
+            ),
         )
 
     @policies.duet(name="rollback", description="Restore an earlier policy version")
     async def policy_rollback(self, ctx: Context, policy_id: int, version: int) -> None:
+        """
+        Parameters
+        ----------
+        policy_id:
+            The policy or its ID
+        version:
+            The version to restore
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             government.assert_government(info, ctx.author.id)
             v = await ps.rollback_policy(s, info.id, policy_id, version, ctx.author.id)
         await reply(
             ctx,
-            f"✅ Restored version {version} of policy `#{policy_id}` as new version {v}.",
+            tr(
+                "✅ Restored version {old} of policy `#{id}` as new version {version}.",
+                old=version,
+                id=policy_id,
+                version=v,
+            ),
         )
 
     @policies.duet(
@@ -483,6 +684,14 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
     async def policy_simulate(
         self, ctx: Context, policy_id: int, *, context: str
     ) -> None:
+        """
+        Parameters
+        ----------
+        policy_id:
+            The policy or its ID
+        context:
+            The values to test, as JSON (see scopes)
+        """
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             p = (
@@ -493,7 +702,7 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 )
             ).scalar_one_or_none()
             if p is None:
-                raise InvalidInput("Policy not found.")
+                raise InvalidInput(tr("Policy not found."))
             simulation_context = validate_context(p.scope, parse_json(context))
             ev = evaluate(
                 [
@@ -510,7 +719,11 @@ class GovernmentBundle(PolicyWizard, SectorControls, name="Government"):
                 p.scope,
                 simulation_context,
             )
-            msg = f"🧪 Simulation of “{p.name}”:\n{ev.explain(info.fmt)}"
+            msg = tr(
+                "🧪 Simulation of “{name}”:\n{result}",
+                name=p.name,
+                result=ev.explain(info.fmt),
+            )
         await reply(ctx, msg)
 
     @quiet

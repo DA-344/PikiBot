@@ -23,11 +23,11 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 _DELAY = 2
-_UNDEFINED_TABLE = "42P01"
+_NOT_UPDATED = ("42P01", "42703")  # undefined table, undefined column
 
 
 class ModuleStore:
-    """Where the bot gets what each server chose in the dashboard: its modules and its prefix.
+    """Where the bot gets what each server chose in the dashboard: its modules, prefix and language.
 
     It also tells the dashboard which modules and commands the bot has.
     """
@@ -54,18 +54,24 @@ class ModuleStore:
         )
         return next(iter(found), None)
 
+    async def language(self, guild_id: int) -> str | None:
+        found = await self._read(
+            select(GuildSettings.language).where(GuildSettings.guild_id == guild_id)
+        )
+        return next(iter(found), None)
+
     async def _read[T](self, query: Select[tuple[T]]) -> frozenset[T]:
         try:
             async with Database.acquire() as session:
                 return frozenset(await session.scalars(query))
         except ProgrammingError as error:
-            if getattr(error.orig, "sqlstate", None) != _UNDEFINED_TABLE:
+            if getattr(error.orig, "sqlstate", None) not in _NOT_UPDATED:
                 raise
             # Nobody could change anything yet, and the other modules have to keep working.
             if not self._warned:
                 self._warned = True
                 _log.warning(
-                    "Servers cannot change their modules or their prefix until the database is updated"
+                    "Servers cannot change their modules, prefix or language until the database is updated"
                 )
             return frozenset()
 

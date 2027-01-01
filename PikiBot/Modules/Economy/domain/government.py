@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.dbutil import insert_unique
 from ..core.enums import CompanyType, LedgerEntryKind, ProjectStatus
 from ..core.errors import InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import (
     Citizen,
@@ -55,7 +56,7 @@ __all__ = (
 def assert_government(info: CountryInfo, user_id: int) -> None:
     """Government authority: only the representative has policy authority, separate from Discord permissions."""
     if info.representative_id != user_id:
-        raise PermissionDenied("Only the country's representative can do this.")
+        raise PermissionDenied(tr("Only the country's representative can do this."))
 
 
 async def set_representative(
@@ -74,7 +75,7 @@ async def set_representative(
         ).scalar_one_or_none()
         if citizen_id is None:
             raise InvalidInput(
-                "The representative must be a registered, active citizen."
+                tr("The representative must be a registered, active citizen.")
             )
     await session.execute(
         update(Country)
@@ -94,7 +95,7 @@ async def fund_company(
     """Move money from the treasury to a public company."""
     assert_government(info, actor)
     if company.company_type is not CompanyType.PUBLIC:
-        raise InvalidInput("Only public companies can receive government funding.")
+        raise InvalidInput(tr("Only public companies can receive government funding."))
     kind = LedgerEntryKind.TRANSFER
     await Ledger.post(
         session,
@@ -131,22 +132,24 @@ async def _spend_points(session: AsyncSession, country_id: int, points: int) -> 
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise InvalidInput("Not enough development points.")
+        raise InvalidInput(tr("Not enough development points."))
 
 
 async def unlock_sector(session: AsyncSession, info: CountryInfo, sector: str) -> int:
     spec = await catalog.get_sector(session, sector)
     have = await unlocked_sectors(session, info.id)
     if sector in have:
-        raise InvalidInput("The sector is already unlocked.")
+        raise InvalidInput(tr("The sector is already unlocked."))
     missing = [r for r in spec.requires if r not in have]
     if missing:
-        raise InvalidInput(f"Unlock these sectors first: {', '.join(missing)}.")
+        raise InvalidInput(
+            tr("Unlock these sectors first: {sectors}.", sectors=", ".join(missing))
+        )
     await _spend_points(session, info.id, spec.cost_points)
     await insert_unique(
         session,
         SectorUnlock(country_id=info.id, sector_id=spec.id),
-        "The sector is already unlocked.",
+        tr("The sector is already unlocked."),
     )
     return spec.cost_points
 
@@ -168,10 +171,10 @@ async def grant_license(
         )
     ).scalar_one_or_none()
     if row is None:
-        raise NotFound("Company not found in this country.")
+        raise NotFound(tr("Company not found in this country."))
     spec = await catalog.get_sector(session, sector)
     if sector not in await unlocked_sectors(session, info.id):
-        raise InvalidInput("The sector is not unlocked for the country yet.")
+        raise InvalidInput(tr("The sector is not unlocked for the country yet."))
     existing = (
         await session.execute(
             select(License).where(
@@ -191,7 +194,7 @@ async def grant_license(
                 granted_by=granted_by,
                 expires_cycle=expires_cycle,
             ),
-            "Licencia duplicada.",
+            tr("The company already has that licence."),
         )
     await session.flush()
 
@@ -220,7 +223,7 @@ async def start_project(
             )
         )
     ).first():
-        raise InvalidInput("That project has already been started.")
+        raise InvalidInput(tr("That project has already been started."))
     cost = spec.cost_major * 10**info.decimals
     await _spend_points(session, info.id, spec.cost_points)
     # Explicitly remove this expense from circulation for an auditable record (a documented design decision).
@@ -240,7 +243,7 @@ async def start_project(
             started_cycle=cycle,
             finish_cycle=cycle + spec.duration_cycles,
         ),
-        "That project has already been started.",
+        tr("That project has already been started."),
     )
     return spec.duration_cycles
 

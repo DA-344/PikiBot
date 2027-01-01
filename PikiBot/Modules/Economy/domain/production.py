@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.enums import PolicyScope
 from ..core.errors import InvalidInput, PermissionDenied
+from ..core.i18n import tr
 from ..core.models import Employment, ProductionRun
 from ..core.policy_engine import evaluate
 from ..core.policy_store import load_active
@@ -62,13 +63,18 @@ async def produce(
 ) -> str:
     recipe = await catalog.get_recipe(session, recipe_key)
     if not 1 <= runs <= 100:
-        raise InvalidInput("The number of runs must be between 1 and 100.")
+        raise InvalidInput(tr("The number of runs must be between 1 and 100."))
     if recipe.sector != company.sector:
+        sectors = await catalog.get_sectors(session)
         raise PermissionDenied(
-            f"Your company is in the {company.sector} sector, but this recipe belongs to {recipe.sector}."
+            tr(
+                "Your company is in the {sector} sector, but this recipe belongs to {other}.",
+                sector=sectors[company.sector].name,
+                other=sectors[recipe.sector].name,
+            )
         )
     if recipe.sector not in await unlocked_sectors(session, info.id):
-        raise PermissionDenied("This sector has not been unlocked for the country.")
+        raise PermissionDenied(tr("This sector has not been unlocked for the country."))
     cycle = info.cycle_now()
     ev = evaluate(
         await load_active(session, info.id, PolicyScope.ACTIVITY),
@@ -92,7 +98,11 @@ async def produce(
     )
     if used + runs > cap:
         raise PermissionDenied(
-            f"Cycle production capacity exhausted: {used}/{cap} runs (hire workers, develop infrastructure, or change the decree)."
+            tr(
+                "Cycle production capacity exhausted: {used}/{cap} runs (hire workers, develop infrastructure, or change the decree).",
+                used=used,
+                cap=cap,
+            )
         )
     ids = await inventory.good_ids(session)
     goods = await catalog.get_goods(session)
@@ -118,4 +128,9 @@ async def produce(
     )
     await session.flush()
     outs = ", ".join(f"{q * runs} × {goods[g].name}" for g, q in recipe.outputs.items())
-    return f"You made {outs}. Batches used today: {used + runs} of {cap}."
+    return tr(
+        "You made {goods}. Batches used today: {used} of {total}.",
+        goods=outs,
+        used=used + runs,
+        total=cap,
+    )

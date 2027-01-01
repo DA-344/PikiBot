@@ -123,8 +123,8 @@ async def _help(bot: PikiBot, content: str, permissions: int = 0) -> list[Any]:
     """Use the help, and return the arguments of each answer."""
     sent: list[Any] = []
 
-    async def respond(self: Any, *_: Any, **options: Any) -> None:
-        sent.append(options)
+    async def respond(self: Any, content: str = "", **options: Any) -> None:
+        sent.append({"content": content, **options})
 
     async def ids(_: Any) -> dict[str, int]:
         return {}
@@ -149,13 +149,13 @@ def test_help(source: Source) -> None:
         try:
             assert await _help(bot, "!help") == []
 
-            card, row = (await _help(bot, "?help eco job take"))[-1]["components"]
-            assert "`?eco job take <job_id>`" in str(card.to_dict())
+            card, row = (await _help(bot, "?help company job take"))[-1]["components"]
+            assert "`?company job take <job_id>`" in str(card.to_dict())
             assert "!eco" not in str(card.to_dict())
             links = [button["url"] for button in row.to_dict()["components"]]
             assert links == [
                 f"{URL}/",
-                f"{URL}/docs/economy?prefix=%3F#eco-job-take",
+                f"{URL}/docs/economy?prefix=%3F#company-job-take",
             ]
 
             # Whoever manages the server goes to its page.
@@ -205,6 +205,7 @@ def test_docs() -> None:
     docs, hidden_path = json.loads(done.stdout.splitlines()[-1])
     assert hidden_path == "/docs"
     assert docs["prefix"] == "!"
+    assert docs["languages"][0] == "en"
     sections = {section["key"]: section for section in docs["sections"]}
     assert sections.keys() == {
         "",

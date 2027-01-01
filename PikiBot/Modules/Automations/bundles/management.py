@@ -12,10 +12,12 @@ from PikiBot.API import (
     Database,
     PikiBundle,
     PikiGroup,
+    explain_error,
     ignores_switch,
 )
 
 from ..core import store
+from ..core.i18n import tr
 from ..core.runtime import Automations
 from ..skrix.runtime import (
     MAX_NAME,
@@ -38,7 +40,7 @@ def _name(value: str) -> str:
         or not name.isascii()
         or not name.isidentifier()
     ):
-        raise UsageError("Enter the automation name from its Skrix declaration.")
+        raise UsageError(tr("Enter the automation name from its Skrix declaration."))
     return name
 
 
@@ -46,27 +48,29 @@ async def _guild(interaction: rcrd.Interaction) -> int:
     guild_id = interaction.guild_id
     member = interaction.member
     if guild_id is None or member is None:
-        raise UsageError("Automation management is available in servers.")
+        raise UsageError(tr("Automation management is available in servers."))
     permissions = member.permissions
     if permissions is None:
         permissions = await member.fetch_permissions()
     if not permissions & (_MANAGE_GUILD | rcrd.Permissions.ADMINISTRATOR):
-        raise UsageError("You need the Manage Server permission.")
+        raise UsageError(tr("You need the Manage Server permission."))
     if not Database.is_initialized():
-        raise UsageError("The database is unavailable.")
+        raise UsageError(tr("The database is unavailable."))
     return guild_id
 
 
 async def _source(file: rcrd.Attachment) -> str:
     if file.size > MAX_SOURCE_BYTES:
-        raise UsageError(f"Upload a UTF-8 Skrix file up to {MAX_SOURCE_BYTES} bytes.")
+        raise UsageError(
+            tr("Upload a UTF-8 Skrix file up to {n} bytes.", n=MAX_SOURCE_BYTES)
+        )
     try:
         return (await file.read()).decode("utf-8-sig")
     except UnicodeError as error:
-        raise UsageError("The script must use UTF-8 encoding.") from error
+        raise UsageError(tr("The script must use UTF-8 encoding.")) from error
     except rcrd.HTTPException as error:
         raise UsageError(
-            "Discord could not download the script. Upload it again."
+            tr("Discord could not download the script. Upload it again.")
         ) from error
 
 
@@ -93,7 +97,9 @@ class AutomationBundle(
     ) -> None:
         if isinstance(error, (UsageError, SkrixError, store.AutomationError)):
             await interaction.respond(
-                str(error)[:2000], ephemeral=True, allowed_mentions=_NO_MENTIONS
+                explain_error(error)[:2000],
+                ephemeral=True,
+                allowed_mentions=_NO_MENTIONS,
             )
             return
         raise error
@@ -104,17 +110,20 @@ class AutomationBundle(
         guild_id = await _guild(interaction)
         rows = await store.list_rules(guild_id)
         lines = [
-            f"`{row.name}` · {'enabled' if row.enabled else 'disabled'}" for row in rows
+            f"`{row.name}` · {tr('enabled') if row.enabled else tr('disabled')}"
+            for row in rows
         ]
-        lines = lines or ["No automations saved."]
+        lines = lines or [tr("No automations saved.")]
         if system := self.automations.system:
             disabled = await store.disabled_system(guild_id)
-            lines.append("\n**From modules and plugins** (managed in the dashboard)")
+            lines.append(
+                "\n" + tr("**From modules and plugins** (managed in the dashboard)")
+            )
             for automation, rule in system:
                 off = (automation.extension, rule.name) in disabled
                 lines.append(
                     f"`{rule.name}` · {self.automations.title(automation)} · "
-                    f"{'disabled' if off else 'enabled'}"
+                    f"{tr('disabled') if off else tr('enabled')}"
                 )
         await interaction.respond(
             "\n".join(lines)[:2000], ephemeral=True, allowed_mentions=_NO_MENTIONS
@@ -124,7 +133,13 @@ class AutomationBundle(
     async def install(
         self, interaction: rcrd.Interaction, script: rcrd.Attachment
     ) -> None:
-        """Validate and save a Skrix file. Enable new or edited scripts separately."""
+        """Validate and save a Skrix file. Enable new or edited scripts separately.
+
+        Parameters
+        ----------
+        script:
+            The Skrix file to save, in UTF-8
+        """
         guild_id = await _guild(interaction)
         await interaction.defer(ephemeral=True)
         try:
@@ -135,7 +150,10 @@ class AutomationBundle(
             content = str(error)[:2000]
         else:
             self.automations.invalidate(guild_id)
-            content = f"Saved `{rule.name}`. Check its status with `/automation list`."
+            content = tr(
+                "Saved `{name}`. Check its status with `/automation list`.",
+                name=rule.name,
+            )
         await interaction.edit_original_response(
             content=content, allowed_mentions=_NO_MENTIONS
         )
@@ -144,7 +162,13 @@ class AutomationBundle(
     async def validate(
         self, interaction: rcrd.Interaction, script: rcrd.Attachment
     ) -> None:
-        """Check a Skrix file without saving or executing it."""
+        """Check a Skrix file without saving or executing it.
+
+        Parameters
+        ----------
+        script:
+            The Skrix file to check, in UTF-8
+        """
         await _guild(interaction)
         await interaction.defer(ephemeral=True)
         try:
@@ -152,8 +176,11 @@ class AutomationBundle(
         except (UsageError, SkrixError) as error:
             content = str(error)[:2000]
         else:
-            events = ", ".join(sorted(rule.handlers))
-            content = f"`{rule.name}` is valid for {events}."
+            # The names of the events are part of Skrix, so they are not translated.
+            events = ", ".join(f"`{event}`" for event in sorted(rule.handlers))
+            content = tr(
+                "`{name}` is valid for {events}.", name=rule.name, events=events
+            )
         await interaction.edit_original_response(
             content=content, allowed_mentions=_NO_MENTIONS
         )
@@ -162,13 +189,26 @@ class AutomationBundle(
     async def preview(
         self, interaction: rcrd.Interaction, name: str, event: str
     ) -> None:
-        """Preview a saved rule with sample data, without sending messages."""
+        """Preview a saved rule with sample data, without sending messages.
+
+        Parameters
+        ----------
+        name:
+            The name of the saved automation
+        event:
+            The event to simulate, such as message create or member join
+        """
         guild_id = await _guild(interaction)
         row = await store.get_rule(guild_id, _name(name))
         kind = " ".join(event.lower().replace("_", " ").split())
         custom = self._events.get(kind)
         if custom is None and kind not in Event:
-            raise UsageError(f"Use one of: {', '.join([*Event, *self._events])}.")
+            raise UsageError(
+                tr(
+                    "Use one of: {events}.",
+                    events=", ".join(f"`{item}`" for item in (*Event, *self._events)),
+                )
+            )
         sample: dict[str, dict[str, Any]] = {}
         for path, variable in custom.variables.items() if custom is not None else ():
             group, _, item = path.partition("::")
@@ -197,22 +237,32 @@ class AutomationBundle(
         )
         if not plan:
             await interaction.respond(
-                "The sample event produced no messages.", ephemeral=True
+                tr("The sample event produced no messages."), ephemeral=True
             )
             return
         output = "\n\n".join(
-            f"Channel {send.destination(channel_id if has_message else None)}\n{send.text}"
+            tr(
+                "Channel {channel}",
+                channel=send.destination(channel_id if has_message else None),
+            )
+            + f"\n{send.text}"
             for send in plan
         )
         await interaction.respond(
-            "Preview with sample data.",
+            tr("Preview with sample data."),
             files=[rcrd.File(output.encode(), "preview.txt")],
             ephemeral=True,
         )
 
     @automation.command()
     async def download(self, interaction: rcrd.Interaction, name: str) -> None:
-        """Download a saved Skrix file."""
+        """Download a saved Skrix file.
+
+        Parameters
+        ----------
+        name:
+            The name of the saved automation
+        """
         row = await store.get_rule(await _guild(interaction), _name(name))
         await interaction.respond(
             files=[rcrd.File(row.source.encode(), f"{row.name}.skrix")], ephemeral=True
@@ -222,37 +272,63 @@ class AutomationBundle(
     async def enable(
         self, interaction: rcrd.Interaction, name: str, enabled: bool = True
     ) -> None:
-        """Enable a script, or disable it with enabled set to false."""
+        """Enable a script, or disable it with enabled set to false.
+
+        Parameters
+        ----------
+        name:
+            The name of the saved automation
+        enabled:
+            True to enable it, which is the default, or False to disable it
+        """
         guild_id = await _guild(interaction)
         name = _name(name)
         await store.set_enabled(guild_id, name, enabled)
         self.automations.invalidate(guild_id)
         await interaction.respond(
-            f"`{name}` is now {'enabled' if enabled else 'disabled'}.", ephemeral=True
+            tr("`{name}` is now enabled.", name=name)
+            if enabled
+            else tr("`{name}` is now disabled.", name=name),
+            ephemeral=True,
         )
 
     @automation.command()
     async def delete(self, interaction: rcrd.Interaction, name: str) -> None:
-        """Delete a saved automation from the server."""
+        """Delete a saved automation from the server.
+
+        Parameters
+        ----------
+        name:
+            The name of the saved automation
+        """
         guild_id = await _guild(interaction)
         name = _name(name)
         await store.delete_rule(guild_id, name)
         self.automations.invalidate(guild_id)
-        await interaction.respond(f"Deleted `{name}`.", ephemeral=True)
+        await interaction.respond(tr("Deleted `{name}`.", name=name), ephemeral=True)
 
     @automation.command()
     async def ignore(
         self, interaction: rcrd.Interaction, channel: rcrd.Channel, ignored: bool = True
     ) -> None:
-        """Exclude a channel from automation triggers and deliveries."""
+        """Exclude a channel from automation triggers and deliveries.
+
+        Parameters
+        ----------
+        channel:
+            The channel to exclude
+        ignored:
+            True to ignore it, which is the default, or False to include it again
+        """
         guild_id = await _guild(interaction)
         if channel.guild_id != guild_id:
-            raise UsageError("Select a channel in this server.")
+            raise UsageError(tr("Select a channel in this server."))
         await store.set_ignored(guild_id, channel.id, ignored)
         self.automations.invalidate(guild_id)
-        status = "ignored" if ignored else "included"
         await interaction.respond(
-            f"<#{channel.id}> is now {status}.",
+            tr("{channel} is now ignored.", channel=f"<#{channel.id}>")
+            if ignored
+            else tr("{channel} is now included.", channel=f"<#{channel.id}>"),
             ephemeral=True,
             allowed_mentions=_NO_MENTIONS,
         )

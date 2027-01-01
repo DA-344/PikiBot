@@ -20,12 +20,12 @@ from async_lru import alru_cache
 from rcrd import commands
 from rcrd.commands.prefixed import split_word
 
-from .switches import ModuleDisabled
+from .switches import ModuleDisabled, extension_key
 
 if TYPE_CHECKING:
     from .bot import PikiBot
     from .context import Context
-    from .i18n import CommandTranslator, TranslationContext
+    from .i18n import CommandTranslator, TranslationContext, Translator
 
 __all__ = (
     "LocalizableMixin",
@@ -80,16 +80,15 @@ class LocalizableMixin:
     Parameters
     ----------
     localize: :class:`bool` | :data:`None`
-        Whether the object should be localized. The bot-wide localization setting takes
-        precedence when configured. If omitted, this depends on the class: prefix commands and
-        bundles are not localized by default, and everything that is registered on Discord is.
+        Whether the object should be localized. If omitted, this is what the ``locales`` of its
+        ``extension.yml`` say. Without them, everything is localized if the bot uses i18n.
     user_locale: :class:`Callable`[[:class:`~.Context`], :class:`str`] | :data:`None`
         A function called automatically to determine a user's locale based on the context.
         If this function is ``None``, the interaction locale is used, then the locale of the
-        parent group, then the guild locale, and finally the bot's default locale.
+        parent group, and finally :attr:`~.Context.locale`, which is the one of the server.
     localization_domain: :class:`str` | :data:`None`
-        Gettext domain for this object. If omitted, the domain of the parent group or the
-        translator's default domain is used.
+        Gettext domain (catalog) for this object. If omitted, the one of the parent group is used,
+        and then the ``catalog`` of its ``extension.yml`` or the default one of the bot.
     help: :class:`str` | :data:`None`
         Long help text. Defaults to the docstring of the callback.
     hidden: :class:`bool`
@@ -104,7 +103,7 @@ class LocalizableMixin:
         Callable[[str, TranslationContext], str | None] | None
     ] = None
 
-    _localize: bool = True
+    _localize: bool | None = None
     _user_locale: Callable[[Context], str] | None = None
     _localization_domain: str | None = None
     help: str | None = None
@@ -139,11 +138,43 @@ class LocalizableMixin:
         self.help = _help_text(callback) if help is None and callback else help
 
     @property
-    def localize(self) -> bool:
+    def source_module(self) -> str | None:
+        """The import name of the file it comes from."""
+        pending: list[Any] = [self]
+        while pending:
+            node = pending.pop(0)
+            bundle = (
+                node if isinstance(node, rcrd.Bundle) else getattr(node, "bundle", None)
+            )
+            if bundle is not None:
+                return type(bundle).__module__
+            callback = getattr(
+                getattr(node, "callback_command", None) or node, "callback", None
+            )
+            if callback is not None:
+                return getattr(callback, "__module__", None)
+            # A group without a callback comes from the same place as its commands.
+            if isinstance(node, commands.Group):
+                pending += node.commands.values()
+        return None
+
+    @property
+    def extension_key(self) -> str | None:
+        """The folder of the extension it comes from, such as ``Modules.Support``."""
+        return extension_key(self.source_module)
+
+    def get_translator(self, bot: PikiBot, /) -> Translator | None:
+        """Return the translator of the extension it comes from, or the one of the bot."""
+        return bot.translator_for(self.source_module)
+
+    def is_localized(self, bot: PikiBot, /) -> bool:
         """Whether the metadata of this object should be localized."""
-        if LocalizableMixin.GLOBAL_LOCALIZE is not None:
-            return LocalizableMixin.GLOBAL_LOCALIZE
-        return self._localize
+        if self._localize is not None:
+            return self._localize
+        extension = bot.find_extension(self.extension_key)
+        if extension is not None and extension.info.locales is not None:
+            return extension.info.locales.commands
+        return bool(LocalizableMixin.GLOBAL_LOCALIZE)
 
     def get_user_locale(self, context: Context, /) -> str:
         """Get the user locale based on the context.
@@ -166,9 +197,7 @@ class LocalizableMixin:
         elif isinstance(parent, LocalizableMixin):
             locale = parent.get_user_locale(context)
         else:
-            locale = context.guild_locale or getattr(
-                context.client.translator, "default_locale", "en"
-            )
+            locale = context.locale
 
         validator = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR
         return validator(locale) if validator is not None else locale
@@ -178,7 +207,11 @@ class LocalizableMixin:
         if self._localization_domain is not None:
             return self._localization_domain
         parent = getattr(self, "parent", None)
-        if isinstance(parent, LocalizableMixin):
+        # A plugin can add commands to the group of a module, which does not have its catalogs.
+        if (
+            isinstance(parent, LocalizableMixin)
+            and parent.extension_key == self.extension_key
+        ):
             return parent.get_localization_domain()
         return None
 
@@ -207,6 +240,11 @@ class LocalizableMixin:
         """Localized parameter descriptions, grouped by catalog and parameter name."""
         return self.__dict__.setdefault("_translated_parameter_descriptions", {})
 
+    @property
+    def translated_parameter_names(self) -> dict[str, dict[str, str]]:
+        """Localized parameter names, grouped by catalog and parameter name."""
+        return self.__dict__.setdefault("_translated_parameter_names", {})
+
     def clear_localization_cache(self) -> None:
         """Clear the cached translations for every locale."""
         self.translated_names.clear()
@@ -214,10 +252,11 @@ class LocalizableMixin:
         self.translated_descriptions.clear()
         self.translated_help.clear()
         self.translated_parameter_descriptions.clear()
+        self.translated_parameter_names.clear()
 
     def _localized_names(self, context: Context, /) -> tuple[str, ...]:
-        translator = context.client.translator
-        if translator is None or not self.localize:
+        translator = self.get_translator(context.client)
+        if translator is None or not self.is_localized(context.client):
             return ()
         locale = self.get_user_locale(context)
         if locale not in self.translated_names or locale not in self.translated_aliases:
@@ -240,7 +279,8 @@ class LocalizableMixin:
 
     async def cache_localized_help(self, context: Context, /) -> None:
         """Cache help text for this command without making a localized command clone."""
-        if context.client.translator is None or not self.localize:
+        translator = self.get_translator(context.client)
+        if translator is None or not self.is_localized(context.client):
             return
 
         locale = self.get_user_locale(context)
@@ -251,14 +291,15 @@ class LocalizableMixin:
         domain = self.get_localization_domain()
 
         async def translate(value: str) -> str:
-            # gettext returns the metadata of the catalog for an empty string.
-            if not value:
-                return value
-            return await context.translate(value, target=locale, domain=domain)
+            return await translator.translate(value, locale, domain=domain)
 
         self.translated_descriptions[locale] = await translate(self.description)
         self.translated_parameter_descriptions[locale] = {
             name: await translate(parameter.description)
+            for name, parameter in getattr(self, "parameters", {}).items()
+        }
+        self.translated_parameter_names[locale] = {
+            name: await translate(parameter.name)
             for name, parameter in getattr(self, "parameters", {}).items()
         }
         self.translated_help[locale] = await translate(self.help or "") or None
@@ -280,7 +321,7 @@ class LocalizableMixin:
         Self
             A localized copy, or this object if Discord already localized it for the interaction.
         """
-        if context.interaction is not None or not self.localize:
+        if context.interaction is not None or not self.is_localized(context.client):
             return self
         await self.cache_localized_help(context)
         locale = self.get_user_locale(context)
@@ -299,8 +340,6 @@ class PikiPrefixCommand(LocalizableMixin, commands.PrefixCommand):
     See :class:`LocalizableMixin` for the localization options. The others are forwarded to
     :class:`rcrd.commands.PrefixCommand`.
     """
-
-    _localize = False
 
 
 class PikiDuet(LocalizableMixin, commands.Duet):
@@ -479,15 +518,15 @@ class PikiGroup(LocalizableMixin, commands.Group, description="..."):
 
         This makes it possible to write a big group in several bundles::
 
-            class Business(PikiBundle):
-                @group("company", "Companies of the country", fallback="list")
-                async def company(self, ctx: Context) -> None: ...
+            class Market(PikiBundle):
+                @group("market", "Buy and sell in the country", fallback="offers")
+                async def market(self, ctx: Context) -> None: ...
 
             country = Country()  # has the eco group
-            business = Business()
-            country.eco.include(business)  # /eco company list
+            market = Market()
+            country.eco.include(market)  # /eco market offers
             bot.add(country)
-            bot.add(business)
+            bot.add(market)
 
         The commands keep using the checks, hooks and error handler of their own bundle. The bundles
         are still added to the bot because of their listeners and context menus, which are not moved.
@@ -625,7 +664,9 @@ class PikiCommandTree(commands.CommandTree["PikiBot"]):
     async def on_error(self, target: Any, error: Exception) -> None:
         """Handle the errors of the commands that do not have an error handler."""
         if isinstance(error, ModuleDisabled) and target is not None:
-            await target.respond(f"❌ {error}", ephemeral=True)
+            from .errors import explain_error  # it needs this file
+
+            await target.respond(f"❌ {explain_error(error, target)}", ephemeral=True)
             return
         await super().on_error(target, error)
 

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import suppress
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from time import monotonic
 from typing import TYPE_CHECKING, Any
@@ -21,7 +21,8 @@ from PikiBot.API import ELEVATED_PERMISSIONS, Database, DatabaseEvent
 
 from . import store, views
 from .errors import GiveawayError
-from .rules import Person, chance, check, draw_order
+from .i18n import PROBLEMS, tr
+from .rules import Person, chance, check, draw_order, passes
 from .store import GiveawayInfo, NewWinner, Status, WinnerInfo, WinnerStatus
 
 if TYPE_CHECKING:
@@ -36,6 +37,8 @@ _RETRY = 30
 _RECOUNT = 4
 """Seconds until the participants shown in a message are updated, to not edit it with each one."""
 _FLUSH = 10
+_VOICE = 30
+"""Seconds between two looks at who is in the voice channels, if a giveaway needs it."""
 _MESSAGE_GAP = 2
 """Messages sent faster than this count as one, so that spamming does not help."""
 
@@ -48,11 +51,11 @@ def _explain(error: rcrd.HTTPException, channel_id: int) -> str | None:
     """Explain an error that will not solve itself."""
     match error.status:
         case 403:
-            return f"I cannot write in <#{channel_id}>. Give me the View Channel and Send Messages permissions there."
+            return PROBLEMS["forbidden"].format(channel=channel_id)
         case 404:
-            return "The channel does not exist anymore."
+            return PROBLEMS["missing"]
         case 400:
-            return "Discord did not accept the message. Check the emoji and the image."
+            return PROBLEMS["rejected"]
     return None
 
 
@@ -93,9 +96,13 @@ class Giveaways:
         self._jobs: dict[int, asyncio.Task[None]] = {}
         self._not_before: dict[int, float] = {}
         self._recounts: dict[int, float] = {}
-        self._watched = store.Watched({}, frozenset())
+        self._closed: dict[int, datetime] = {}
+        """The ones whose message already says that nobody else can enter."""
+        self._watched = store.Watched({}, {}, frozenset())
         self._reload = True
         self._messages: Counter[tuple[int, int]] = Counter()
+        self._voice: Counter[tuple[int, int]] = Counter()
+        self._voice_at: dict[int, float] = {}
         self._last_message: dict[tuple[int, int], float] = {}
         self._flush_lock = asyncio.Lock()
         self._unsubscribe = [
@@ -119,11 +126,11 @@ class Giveaways:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-        if self._messages and Database.is_initialized():
+        if (self._messages or self._watched.voice) and Database.is_initialized():
             try:
                 await self.flush()
             except Exception:
-                _log.exception("Could not save the message counts")
+                _log.exception("Could not save what people did")
 
     def _on_change(self, event: DatabaseEvent) -> None:
         self._reload = True
@@ -144,7 +151,7 @@ class Giveaways:
         while True:
             delay: float = _IDLE
             try:
-                if self._messages:
+                if self._messages or self._voice_due():
                     await self.flush()
                 if self._reload:
                     self._reload = False
@@ -154,6 +161,7 @@ class Giveaways:
                 pending = await store.pending(now, off)
                 if pending.next_at is not None:
                     delay = (pending.next_at - now).total_seconds()
+                delay = min(delay, self._close_entries(now, off))
                 for giveaway_id in {*pending.ids, *self._recounts}:
                     delay = min(
                         delay, self._launch(giveaway_id, giveaway_id in pending.ids)
@@ -169,6 +177,25 @@ class Giveaways:
             with suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), min(max(delay, 0.1), _IDLE))
             self._wake.clear()
+
+    def _close_entries(self, now: datetime, off: Collection[int]) -> float:
+        """Update the messages where the time to enter has ended. Returns the seconds until the next.
+
+        After a restart they are updated again, which does nothing.
+        """
+        delay: float = _IDLE
+        closing = self._watched.closing
+        self._closed = {k: at for k, at in self._closed.items() if k in closing}
+        for giveaway_id, (guild_id, at) in closing.items():
+            if guild_id in off or self._closed.get(giveaway_id) == at:
+                continue
+            left = (at - now).total_seconds()
+            if left > 0:
+                delay = min(delay, left)
+            else:
+                self._closed[giveaway_id] = at
+                self._recounts[giveaway_id] = 0
+        return delay
 
     def _launch(self, giveaway_id: int, due: bool) -> float:
         """Start working on a giveaway. Returns in how many seconds it has to be checked again."""
@@ -190,7 +217,10 @@ class Giveaways:
             # Leaves some time between two updates, even if something keeps it pending.
             gap: float = 1
             try:
-                await self._process(giveaway_id, recount=recount)
+                info = await store.get(giveaway_id)
+                locale = await self.bot.languages.resolve(info.guild_id)
+                with self.bot.use_locale(locale):
+                    await self._process(giveaway_id, recount=recount)
             except GiveawayError:
                 pass  # it was deleted
             except Exception:
@@ -278,7 +308,7 @@ class Giveaways:
         if channel.guild_id != info.guild_id or not isinstance(
             channel, rcrd.Messageable
         ):
-            raise _Unreachable("I cannot use that channel. Choose another one.")
+            raise _Unreachable(PROBLEMS["channel"])
         return channel
 
     async def _send(self, info: GiveawayInfo, **kwargs: Any) -> rcrd.Message:
@@ -324,7 +354,7 @@ class Giveaways:
                 await store.set_stale(info.id, True)
                 raise
             if error.status == 404 and info.status in store.OPEN:
-                await store.cancel(info.id, info.guild_id, "Its message was deleted.")
+                await store.cancel(info.id, info.guild_id, PROBLEMS["deleted"])
             elif error.status != 404:
                 await store.set_problem(info.id, problem)
 
@@ -337,19 +367,19 @@ class Giveaways:
             return
         info = await store.get(giveaway_id, guild_id)
         if info.message_id == message_id and info.status in store.OPEN:
-            await store.cancel(giveaway_id, guild_id, "Its message was deleted.")
+            await store.cancel(giveaway_id, guild_id, PROBLEMS["deleted"])
             self.wake()
 
     # -- entering
 
     async def _person(self, info: GiveawayInfo, member: rcrd.Member) -> Person:
-        messages, last_win = 0, None
-        if info.options.messages or info.options.win_days:
-            if info.options.messages:
+        options, history = info.options, store.History()
+        if options.messages or options.voice or options.win_days:
+            if options.messages or options.voice:
                 await self.flush()
             found = await store.history(info.id, info.guild_id, [member.id])
-            messages, last_win = found[member.id]
-        return Person.from_member(member, messages=messages, last_win=last_win)
+            history = found[member.id]
+        return Person.from_member(member, info.guild_id, **asdict(history))
 
     async def enter(
         self, giveaway_id: int, guild_id: int, member: rcrd.Member
@@ -357,15 +387,22 @@ class Giveaways:
         """Enter someone, and build the answer they get."""
         info = await store.get(giveaway_id, guild_id)
         if info.status == Status.PAUSED:
-            raise GiveawayError("This giveaway is paused. Try again later.")
+            raise GiveawayError(tr("This giveaway is paused. Try again later."))
         if info.status != Status.RUNNING:
-            raise GiveawayError("This giveaway has already ended.")
+            raise GiveawayError(tr("This giveaway has already ended."))
+        if info.closed:
+            raise GiveawayError(
+                tr(
+                    "The time to join this giveaway has ended. It ends {when}.",
+                    when=views.when(info.ends_at),
+                )
+            )
         if member.id in (await store.settings(guild_id)).blocked_users:
-            raise GiveawayError("You cannot enter the giveaways of this server.")
+            raise GiveawayError(tr("You cannot enter the giveaways of this server."))
         options = info.options
         person = await self._person(info, member)
         checks = check(options, person)
-        if not all(item.ok for item in checks):
+        if not passes(checks):
             return views.rejected(checks)
         if options.drop:
             winner = NewWinner(
@@ -374,12 +411,14 @@ class Giveaways:
             won, left = await store.catch_drop(giveaway_id, winner)
             self.wake()
             if won:
-                text = f"## 🎉 You caught it!\nYou won **{info.prize}**."
+                text = tr(
+                    "## 🎉 You caught it!\nYou won **{prize}**.", prize=info.prize
+                )
                 return views.card(text, options.color)
             raise GiveawayError(
-                "You already won this one."
+                tr("You already won this one.")
                 if left > 0
-                else "Too late, there are none left."
+                else tr("Too late, there are none left.")
             )
         tickets = options.tickets(set(person.roles))
         new = await store.enter(giveaway_id, person.id, tickets)
@@ -394,14 +433,18 @@ class Giveaways:
             case WinnerStatus.PENDING:
                 self.wake()
                 await self._give_roles(info, user_id)
-                return f"🎁 **It is yours!** <@{info.host_id}> can see that you claimed **{info.prize}**."
+                return tr(
+                    "🎁 **It is yours!** {host} can see that you claimed **{prize}**.",
+                    host=f"<@{info.host_id}>",
+                    prize=info.prize,
+                )
             case WinnerStatus.WON | WinnerStatus.CLAIMED:
-                return "You already claimed this prize."
+                return tr("You already claimed this prize.")
             case WinnerStatus.EXPIRED:
-                raise GiveawayError("The time to claim this prize has ended.")
+                raise GiveawayError(tr("The time to claim this prize has ended."))
             case WinnerStatus.REROLL | WinnerStatus.REPLACED:
-                raise GiveawayError("Someone else was chosen instead of you.")
-        raise GiveawayError("This prize is not yours. Good luck next time!")
+                raise GiveawayError(tr("Someone else was chosen instead of you."))
+        raise GiveawayError(tr("This prize is not yours. Good luck next time!"))
 
     # -- winners
 
@@ -440,11 +483,10 @@ class Giveaways:
                 member = await self._member(info.guild_id, user_id)
                 if member is None:
                     continue
-                messages, last_win = history[user_id]
                 person = Person.from_member(
-                    member, messages=messages, last_win=last_win
+                    member, info.guild_id, **asdict(history[user_id])
                 )
-                if all(item.ok for item in check(options, person)):
+                if passes(check(options, person)):
                     seconds = options.claim_seconds(set(person.roles))
                     winners.append(NewWinner(user_id, person.name, seconds))
         return winners
@@ -478,7 +520,7 @@ class Giveaways:
     async def _tell(self, info: GiveawayInfo, winner: WinnerInfo) -> None:
         cache = self.bot.cache
         guild = cache.guild(info.guild_id)
-        server = guild.name if guild is not None else "the server"
+        server = guild.name if guild is not None else tr("the server")
         try:
             channel = await self.bot.http.create_dm(winner.user_id)
             await channel.send(
@@ -498,19 +540,17 @@ class Giveaways:
             for role_id in info.options.win_roles:
                 role = await self.role(info.guild_id, role_id)
                 if role is None or role.permissions & ELEVATED_PERMISSIONS:
-                    problem = f"I did not give <@&{role_id}>, because it was deleted or can moderate the server."
+                    problem = PROBLEMS["role"].format(role=role_id)
                     await store.set_problem(info.id, problem)
                     continue
                 await member.add_role(
-                    role_id, reason=f"Won a giveaway: {info.prize}"[:400]
+                    role_id,
+                    reason=tr("Won a giveaway: {prize}", prize=info.prize)[:400],
                 )
         except rcrd.HTTPException as error:
             _log.info("Could not give the roles of giveaway %s: %s", info.id, error)
             if isinstance(error, rcrd.Forbidden):
-                await store.set_problem(
-                    info.id,
-                    "I could not give the roles. I need Manage Roles, and my role has to be above them.",
-                )
+                await store.set_problem(info.id, PROBLEMS["roles"])
 
     async def role(self, guild_id: int, role_id: int) -> rcrd.Role | None:
         cache = self.bot.cache
@@ -522,10 +562,18 @@ class Giveaways:
         except rcrd.NotFound:
             return None
 
-    # -- message counts
+    # -- what people do
 
-    def count_message(self, guild_id: int, user_id: int) -> None:
-        giveaways = self._watched.counting.get(guild_id)
+    def count_message(self, guild_id: int, channel_id: int, user_id: int) -> None:
+        counting = self._watched.counting.get(guild_id)
+        if not counting:
+            return
+        places = {channel_id}
+        cache = self.bot.cache
+        if (channel := cache.channel(channel_id)) is not None:
+            # The messages of a thread count as the ones of its channel.
+            places.add(getattr(channel, "parent_id", None) or channel_id)
+        giveaways = [g for g, only in counting.items() if not only or places & only]
         if not giveaways:
             return
         key, now = (guild_id, user_id), monotonic()
@@ -535,20 +583,59 @@ class Giveaways:
         for giveaway_id in giveaways:
             self._messages[giveaway_id, user_id] += 1
 
+    def _voice_due(self) -> bool:
+        now = monotonic()
+        return any(
+            now - self._voice_at.get(guild_id, 0) >= _VOICE
+            for guild_id in self._watched.voice
+        )
+
+    def _count_voice(self) -> None:
+        """Add the time since the last look to who is now in a voice channel with someone else."""
+        now, cache = monotonic(), self.bot.cache
+        before, self._voice_at = self._voice_at, {}
+        for guild_id, giveaways in self._watched.voice.items():
+            # It is unknown what they did before the first look, or while the bot was busy.
+            last = before.get(guild_id, now)
+            seconds = int(min(now - last, 2 * _VOICE))
+            self._voice_at[guild_id] = now - (now - last) % 1
+            guild = cache.guild(guild_id)
+            if guild is None or not seconds:
+                continue
+            channels: defaultdict[int, list[int]] = defaultdict(list)
+            for state in cache.voice_states(guild_id):
+                member = cache.member(guild_id, state.user_id) or state.member
+                user = member.user if member is not None else None
+                if (
+                    state.channel_id is not None
+                    and state.channel_id != guild.afk_channel_id
+                    and not (state.deaf or state.self_deaf)
+                    and (user is None or not user.bot)
+                ):
+                    channels[state.channel_id].append(state.user_id)
+            for people in channels.values():
+                if len(people) > 1:
+                    for giveaway_id in giveaways:
+                        for user_id in people:
+                            self._voice[giveaway_id, user_id] += seconds
+
     async def flush(self) -> None:
-        """Save the messages counted since the last time."""
+        """Save what people did since the last time."""
         async with self._flush_lock:
+            self._count_voice()
             counts, self._messages = self._messages, Counter()
+            voice, self._voice = self._voice, Counter()
             limit = monotonic() - _MESSAGE_GAP
             self._last_message = {
                 k: v for k, v in self._last_message.items() if v > limit
             }
-            if not counts:
+            if not counts and not voice:
                 return
             try:
-                await store.add_messages(counts)
+                await store.add_activity(counts, voice)
             except BaseException:
                 self._messages.update(counts)
+                self._voice.update(voice)
                 raise
 
     async def member_left(self, guild_id: int, user_id: int) -> None:

@@ -26,6 +26,7 @@ from .bundle import PikiBundle
 from .command import LocalizableMixin, PikiDuet, PikiPrefixCommand, _GroupCallback
 from .context import Context
 from .docs import callable_command, docs_path, extension_of, without_summary
+from .i18n import N_, Texts
 
 if TYPE_CHECKING:
     from .bot import PikiBot
@@ -40,13 +41,13 @@ __all__ = (
 )
 
 
+# The default texts are translated, and so are the ones given to the constructors if the bot has
+# translations of them.
+tr = Texts(__name__)
+
+
 def _string_width(text: str) -> int:
     return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)
-
-
-def _signature(command: commands.CommandNode) -> str:
-    command = callable_command(command)
-    return command.usage[len(command.qualified_name) :].strip()
 
 
 def _is_text_command(command: commands.CommandNode) -> bool:
@@ -173,7 +174,7 @@ class PikiHelpCommand:
         self.verify_checks: bool = verify_checks
         self.command_attrs: dict[str, Any] = {
             "name": "help",
-            "description": "Shows this message",
+            "description": N_("Shows this message"),
             "help": "",
             **(command_attrs or {}),
         }
@@ -237,6 +238,14 @@ class PikiHelpCommand:
     ) -> None:
         """Find what the user asked for, and call the method that sends its help."""
         self.context = ctx
+        # The sentences are in the language of the descriptions, which is the one of the user if
+        # only they can see the answer.
+        command_ = self._command
+        locale = ctx.locale if command_ is None else command_.get_user_locale(ctx)
+        with ctx.client.use_locale(locale):
+            await self._answer(ctx, command)
+
+    async def _answer(self, ctx: Context, command: str | None) -> None:
         self.prefix = await self._find_prefix(ctx)
         self.text_prefix = (
             self.prefix
@@ -320,17 +329,22 @@ class PikiHelpCommand:
 
     def command_not_found(self, string: str, /) -> str:
         """Return the message sent when a command does not exist."""
-        return f'No command called "{string}" found.'
+        return tr('No command called "{name}" found.', name=string)
 
     def subcommand_not_found(
         self, command: commands.CommandNode, string: str, /
     ) -> str:
         """Return the message sent when a command does not have a subcommand."""
         if isinstance(command, commands.Group) and command.commands:
-            return (
-                f'Command "{command.qualified_name}" has no subcommand named {string}'
+            return tr(
+                'Command "{command}" has no subcommand named {name}',
+                command=self._localized_qualified_name(command),
+                name=string,
             )
-        return f'Command "{command.qualified_name}" has no subcommands.'
+        return tr(
+            'Command "{command}" has no subcommands.',
+            command=self._localized_qualified_name(command),
+        )
 
     def get_bot_mapping(
         self,
@@ -392,7 +406,9 @@ class PikiHelpCommand:
             return bundles[name]
         requested = name.casefold()
         for bundle in bundles.values():
-            if not isinstance(bundle, PikiBundle) or not bundle.localize:
+            if not isinstance(bundle, PikiBundle) or not bundle.is_localized(
+                self.context.client
+            ):
                 continue
             translated = self._localized_bundle_name(bundle.name)
             if translated.casefold() == requested:
@@ -463,8 +479,43 @@ class PikiHelpCommand:
     def _localized_name(self, command: commands.CommandNode) -> str:
         if not isinstance(command, LocalizableMixin):
             return command.name
-        locale = command.get_user_locale(self.context)
-        return command.translated_names.get(locale, command.name)
+        names = command._localized_names(self.context)
+        return names[0] if names else command.name
+
+    def _help_name(self) -> str:
+        """Return what has to be written to use the help command."""
+        command = self._command
+        name = self.command_name if command is None else self._localized_name(command)
+        return f"{self.prefix}{name}"
+
+    def _localized_options(
+        self, command: commands.CommandNode
+    ) -> list[tuple[str, str, commands.CommandParameter]]:
+        """Return the name, the description and the parameter of every option."""
+        command = callable_command(command)
+        names: Mapping[str, str] = {}
+        descriptions: Mapping[str, str] = {}
+        if isinstance(command, LocalizableMixin):
+            locale = command.get_user_locale(self.context)
+            names = command.translated_parameter_names.get(locale, {})
+            descriptions = command.translated_parameter_descriptions.get(locale, {})
+        return [
+            (
+                names.get(key, option.name),
+                descriptions.get(key, option.description),
+                option,
+            )
+            for key, option in command.parameters.items()
+        ]
+
+    def _signature(self, command: commands.CommandNode) -> str:
+        """Return the options of a command as rcrd writes them, with their localized names."""
+        return " ".join(
+            f"<{name}>"
+            if option.required
+            else f"[{name}{'...' if option.variadic else ''}]"
+            for name, _, option in self._localized_options(command)
+        )
 
     def _localized_description(self, command: commands.CommandNode) -> str:
         if isinstance(command, LocalizableMixin):
@@ -489,7 +540,9 @@ class PikiHelpCommand:
         """Return a localized category name when it belongs to a PikiBundle."""
         suffix = ":" if name.endswith(":") else ""
         bundle = self.context.client.bundles.get(name.removesuffix(":"))
-        if not isinstance(bundle, PikiBundle) or not bundle.localize:
+        if not isinstance(bundle, PikiBundle) or not bundle.is_localized(
+            self.context.client
+        ):
             return name
         locale = bundle.get_user_locale(self.context)
         return f"{bundle.translated_names.get(locale, bundle.name)}{suffix}"
@@ -502,6 +555,8 @@ class PikiHelpCommand:
         return bundle.translated_descriptions.get(locale, bundle.description)
 
     def _localized_qualified_name(self, command: commands.CommandNode) -> str:
+        if isinstance(command, _GroupCallback) and command.parent is not None:
+            command = command.parent  # it is used with the name of the group
         nodes = (*reversed(command.parents), command)
         return " ".join(self._localized_name(node) for node in nodes)
 
@@ -515,7 +570,7 @@ class PikiHelpCommand:
             *(self._localized_name(node) for node in nodes),
             f"[{'|'.join((name, *aliases))}]" if aliases else name,
         ]
-        if include_parameters and (signature := _signature(command)):
+        if include_parameters and (signature := self._signature(command)):
             path.append(signature)
         return f"{self.prefix}{' '.join(path)}"
 
@@ -596,7 +651,7 @@ class _PaginatedHelpCommand(PikiHelpCommand):
     def _category(self, command: commands.CommandNode) -> str:
         bundle = command.bundle
         if bundle is None:
-            return self.no_category
+            return tr(self.no_category)
         return getattr(bundle, "name", type(bundle).__name__)
 
     async def _by_category(self) -> list[tuple[str, list[commands.CommandNode]]]:
@@ -654,10 +709,10 @@ class PikiDefaultHelpCommand(_PaginatedHelpCommand):
         indent: int = 2,
         sort_commands: bool = True,
         show_parameter_descriptions: bool = True,
-        arguments_heading: str = "Arguments:",
-        commands_heading: str = "Commands:",
-        default_argument_description: str = "No description given",
-        no_category: str = "No Category",
+        arguments_heading: str = N_("Arguments:"),
+        commands_heading: str = N_("Commands:"),
+        default_argument_description: str = N_("No description given"),
+        no_category: str = N_("No Category"),
         dm_help: bool | None = False,
         dm_help_threshold: int = 1000,
         paginator: Paginator | None = None,
@@ -692,10 +747,11 @@ class PikiDefaultHelpCommand(_PaginatedHelpCommand):
 
     def get_ending_note(self) -> str:
         """Return the text shown at the end."""
-        name = f"{self.prefix}{self.command_name}"
-        return (
-            f"Type {name} command for more info on a command.\n"
-            f"You can also type {name} category for more info on a category."
+        name = self._help_name()
+        return tr(
+            "Type {help} command for more info on a command.\n"
+            "You can also type {help} category for more info on a category.",
+            help=name,
         )
 
     def add_ending_note(self) -> None:
@@ -776,7 +832,7 @@ class PikiDefaultHelpCommand(_PaginatedHelpCommand):
         if not commands:
             return
 
-        self.paginator.add_line(self._localized_bundle_name(heading))
+        self.paginator.add_line(self._localized_bundle_name(tr(heading)))
         names = [self._localized_name(command) for command in commands]
         max_size = max(max_size or 0, *map(_string_width, names))
 
@@ -788,29 +844,21 @@ class PikiDefaultHelpCommand(_PaginatedHelpCommand):
 
     def add_command_arguments(self, command: commands.CommandNode, /) -> None:
         """Add the parameters of a command with their descriptions."""
-        command = callable_command(command)
-        arguments = command.parameters
+        arguments = self._localized_options(command)
         if not arguments:
             return
 
-        descriptions: Mapping[str, str] = {}
-        if isinstance(command, LocalizableMixin):
-            descriptions = command.translated_parameter_descriptions.get(
-                command.get_user_locale(self.context), {}
-            )
-
-        self.paginator.add_line(self.arguments_heading)
-        max_size = self.get_max_size(list(arguments.values()))
-        for key, argument in arguments.items():
-            description = descriptions.get(key, argument.description)
+        self.paginator.add_line(tr(self.arguments_heading))
+        max_size = max(_string_width(name) for name, _, _ in arguments)
+        for name, description, argument in arguments:
             if not description or description == "...":
-                description = self.default_argument_description
-            width = max_size - (_string_width(argument.name) - len(argument.name))
+                description = tr(self.default_argument_description)
+            width = max_size - (_string_width(name) - len(name))
             entry = self.shorten_text(
-                f"{self.indent * ' '}{argument.name:<{width}} {description}"
+                f"{self.indent * ' '}{name:<{width}} {description}"
             )
             if not argument.required and argument.default not in (None, "", ()):
-                entry += f" (default: {argument.default})"
+                entry += f" {tr('(default: {value})', value=argument.default)}"
             self.paginator.add_line(entry)
 
 
@@ -847,9 +895,9 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
         self,
         *,
         sort_commands: bool = True,
-        commands_heading: str = "Commands",
-        aliases_heading: str = "Aliases:",
-        no_category: str = "No Category",
+        commands_heading: str = N_("Commands"),
+        aliases_heading: str = N_("Aliases:"),
+        no_category: str = N_("No Category"),
         dm_help: bool | None = False,
         dm_help_threshold: int = 1000,
         paginator: Paginator | None = None,
@@ -868,15 +916,16 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
 
     @override
     def get_command_signature(self, command: commands.CommandNode, /) -> str:
-        parts = (self._localized_qualified_name(command), _signature(command))
+        parts = (self._localized_qualified_name(command), self._signature(command))
         return f"{self.prefix}{' '.join(part for part in parts if part)}"
 
     def get_opening_note(self) -> str:
         """Return the text shown before the commands."""
-        name = f"{self.prefix}{self.command_name}"
-        return (
-            f"Use `{name} [command]` for more info on a command.\n"
-            f"You can also use `{name} [category]` for more info on a category."
+        name = self._help_name()
+        return tr(
+            "Use `{help} [command]` for more info on a command.\n"
+            "You can also use `{help} [category]` for more info on a category.",
+            help=name,
         )
 
     def get_ending_note(self) -> str | None:
@@ -918,7 +967,13 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
         if filtered:
             name = getattr(bundle, "name", type(bundle).__name__)
             bundle_name = self._localized_bundle_name(name)
-            self.paginator.add_line(f"**{bundle_name} {self.commands_heading}**")
+            # Translators: the heading is "Commands", such as in "Economy Commands".
+            title = tr(
+                "{category} {heading}",
+                category=bundle_name,
+                heading=tr(self.commands_heading),
+            )
+            self.paginator.add_line(f"**{title}**")
             for command in filtered:
                 self.add_subcommand_formatting(command)
             self._add_ending()
@@ -935,7 +990,7 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
         if filtered:
             if note := self.get_opening_note():
                 self.paginator.add_line(note, empty=True)
-            self.paginator.add_line(f"**{self.commands_heading}**")
+            self.paginator.add_line(f"**{tr(self.commands_heading)}**")
             for command in filtered:
                 self.add_subcommand_formatting(command)
             self._add_ending()
@@ -967,7 +1022,7 @@ class PikiMinimalHelpCommand(_PaginatedHelpCommand):
         """Add the aliases of a command."""
         if aliases:
             self.paginator.add_line(
-                f"**{self.aliases_heading}** {', '.join(aliases)}", empty=True
+                f"**{tr(self.aliases_heading)}** {', '.join(aliases)}", empty=True
             )
 
     def add_command_formatting(self, command: commands.CommandNode, /) -> None:
@@ -1016,7 +1071,7 @@ class _Section:
         if self.level and self.more_id is not None:
             button = rcrd.Button(
                 style=rcrd.ButtonStyle.SECONDARY,
-                label="See every command",
+                label=tr("See every command"),
                 custom_id=self.more_id,
             )
             parts.append(rcrd.ActionRow([button]))
@@ -1078,13 +1133,13 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         *,
         slash: bool = True,
         color: int | None = None,
-        no_category: str = "Other commands",
+        no_category: str = N_("Other commands"),
         **options: Any,
     ) -> None:
         super().__init__(**options)
         self.command_attrs = {
             **self.command_attrs,
-            "description": "See everything that the bot can do",
+            "description": N_("See everything that the bot can do"),
             **(options.get("command_attrs") or {}),
         }
         self.command_cls = PikiDuet if slash else PikiPrefixCommand
@@ -1115,7 +1170,9 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             async def suggest(interaction: rcrd.Interaction, current: str) -> list[str]:
                 help_command = self.copy()
                 help_command.context = bot.get_context(interaction, command)
-                return await help_command.get_suggestions(current)
+                # Like the answer, the names are in the language of the user.
+                with bot.use_locale(command.get_user_locale(help_command.context)):
+                    return await help_command.get_suggestions(current)
 
     @override
     def remove_from_bot(self, bot: PikiBot) -> None:
@@ -1170,34 +1227,43 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         return result
 
     def find_extension(self, name: str, /) -> Extension | None:
-        """Find a loaded module or plugin by its name."""
+        """Find a loaded module or plugin by its name, or by its localized one."""
         words = name.casefold().split()
-        return next(
-            (
-                extension
-                for extension in self.context.client.extensions
-                if extension.info.name.casefold().split() == words
-            ),
-            None,
-        )
+        for get_name in (lambda extension: extension.info.name, self._extension_name):
+            for extension in self.context.client.extensions:
+                if get_name(extension).casefold().split() == words:
+                    return extension
+        return None
+
+    @staticmethod
+    def _extension_name(extension: Extension) -> str:
+        return Texts(extension.key)(extension.info.name)
+
+    @staticmethod
+    def _extension_description(extension: Extension) -> str:
+        return Texts(extension.key)(extension.info.description or "")
 
     async def get_suggestions(self, current: str, /) -> list[str]:
         """Return the modules, groups and commands whose name contains a text."""
-        names: list[str] = []
+        # The localized names, with the ones of the code, which can be searched too.
+        names: dict[str, str] = {}
         for extension, nodes in self.get_extension_mapping().items():
             groups = await self._collect(nodes)
             if groups and extension is not None:
-                names.append(extension.info.name)
+                names.setdefault(self._extension_name(extension), extension.info.name)
             for group, found in groups:
-                names += [
-                    node.qualified_name
-                    for node in (group, *found)
-                    if node is not None and not isinstance(node, commands.ContextMenu)
-                ]
+                for node in (group, *found):
+                    if node is not None and not isinstance(node, commands.ContextMenu):
+                        name = self._localized_qualified_name(node)
+                        names.setdefault(name, node.qualified_name)
         text = current.strip().lstrip("/").casefold()
-        matching = [name for name in dict.fromkeys(names) if text in name.casefold()]
+        matching = [
+            name
+            for name, source in names.items()
+            if text in name.casefold() or text in source.casefold()
+        ]
         # The shorter names are the ones that lead to the others.
-        matching.sort(key=lambda name: (len(name.split()), names.index(name)))
+        matching.sort(key=lambda name: len(name.split()))
         return [name for name in matching if len(name) <= 100][:25]
 
     # -- formatting
@@ -1222,8 +1288,6 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         if command_id is not None and isinstance(command, commands.Command):
             return f"</{command.qualified_name}:{command_id}>"
         prefix = self._get_prefix(command)
-        if isinstance(command, _GroupCallback) and command.parent is not None:
-            command = command.parent
         return f"`{prefix}{self._localized_qualified_name(command)}`"
 
     def get_command_line(self, command: commands.CommandNode, /) -> str:
@@ -1231,8 +1295,11 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         description = self._localized_description(command)
         if isinstance(command, commands.ContextMenu) and not description:
             is_user = command.type == rcrd.ApplicationCommandType.USER
-            target = "user" if is_user else "message"
-            description = f"In the Apps menu of a {target}"
+            description = (
+                tr("In the Apps menu of a user")
+                if is_user
+                else tr("In the Apps menu of a message")
+            )
         reference = self.get_command_reference(command)
         return f"{reference} \N{MIDDLE DOT} {description}" if description else reference
 
@@ -1244,7 +1311,10 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         description = self._localized_description(node) if describe else ""
         title = f"{name} \N{MIDDLE DOT} {description}" if description else name
         names = (
-            "alone" if isinstance(item, _GroupCallback) else self._localized_name(item)
+            # Translators: the name of a group, without the one of any of its commands.
+            tr("alone")
+            if isinstance(item, _GroupCallback)
+            else self._localized_name(item)
             for item in found
         )
         return f"{title}\n-# {', '.join(names)}"
@@ -1266,25 +1336,27 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
                 for group in groups
             ),
             "\n".join(self._summarize(group, describe=False) for group in groups),
-            f"{count} commands",
+            tr("{count} commands", count=count),
         )
         section = _Section(
-            self.no_category if extension is None else extension.info.name,
-            "" if extension is None else extension.info.description or "",
+            tr(self.no_category)
+            if extension is None
+            else self._extension_name(extension),
+            "" if extension is None else self._extension_description(extension),
             tuple(dict.fromkeys(texts)),
         )
-        more_id = f"{_BUTTON_ID}{section.label}"
-        if extension is not None and len(more_id) <= 100 and ":" not in section.label:
-            section.more_id = more_id
+        if extension is not None and ":" not in extension.info.name:
+            more_id = f"{_BUTTON_ID}{extension.info.name}"
+            section.more_id = more_id if len(more_id) <= 100 else None
         return section
 
     def _group_sections(self, groups: Iterable[_CommandGroup]) -> list[_Section]:
         """Return an item for every group, with all of its commands."""
         sections: list[_Section] = []
         for group, found in groups:
-            label, description = self.no_category, ""
+            label, description = tr(self.no_category), ""
             if isinstance(found[0], commands.ContextMenu):
-                label = "Apps menu"
+                label = tr("Apps menu")
             elif group is not None:
                 name = self._localized_qualified_name(group)
                 label = f"{self._get_prefix(group)}{name}"
@@ -1296,14 +1368,18 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
 
     def get_opening_note(self) -> str:
         """Return the text shown before the modules."""
-        return "Open a module to see its commands."
+        return tr("Open a module to see its commands.")
 
     def get_ending_note(self) -> str:
         """Return the text shown at the end of the lists."""
         if self._command is None:
             return ""
         reference = self.get_command_reference(self._command)
-        return f"-# Use {reference} with the name of a module or a command to know more about it."
+        note = tr(
+            "Use {help} with the name of a module or a command to know more about it.",
+            help=reference,
+        )
+        return f"-# {note}"
 
     # -- sending
 
@@ -1324,10 +1400,10 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         query = f"?{urlencode({'prefix': chosen})}" if chosen else ""
         link = rcrd.ButtonStyle.LINK
         return [
-            rcrd.Button(style=link, label="Dashboard", url=f"{url}{home}"),
+            rcrd.Button(style=link, label=tr("Dashboard"), url=f"{url}{home}"),
             rcrd.Button(
                 style=link,
-                label="Documentation",
+                label=tr("Documentation"),
                 url=f"{url}{path}{query}{hash_}{anchor}",
             ),
         ]
@@ -1401,11 +1477,13 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             if groups:
                 sections.append(self._extension_section(extension, groups))
         client = self.context.client
-        lines = [f"## {client.user.username if client.user is not None else 'Help'}"]
+        lines = [
+            f"## {client.user.username if client.user is not None else tr('Help')}"
+        ]
         if client.description:
             lines.append(client.description)
         if not sections:
-            return await self.send("\n".join([*lines, "There are no commands."]))
+            return await self.send("\n".join([*lines, tr("There are no commands.")]))
         lines.append(self.get_opening_note())
         await self.send_sections(
             "\n".join(line for line in lines if line),
@@ -1432,7 +1510,8 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
     ) -> None:
         """Called when the help of a module or plugin is requested."""
         self._subject = extension
-        title = f"## {extension.info.name}\n{extension.info.description or ''}"
+        name = self._extension_name(extension)
+        title = f"## {name}\n{self._extension_description(extension)}"
         await self._send_groups(title.strip(), groups)
 
     @override
@@ -1463,36 +1542,31 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
         if help_text := self._localized_help(command):
             lines += ["", help_text]
         if options := self._get_options(node):
-            lines += ["", "**Options**", *options]
+            lines += ["", f"**{tr('Options')}**", *options]
         if _is_text_command(node):
-            signature = " ".join((node.qualified_name, _signature(node))).strip()
-            lines += ["", f"-# In a message: `{self.text_prefix}{signature}`"]
+            parts = (self._localized_qualified_name(node), self._signature(node))
+            usage = f"{self.text_prefix}{' '.join(parts).strip()}"
+            lines += ["", f"-# {tr('In a message: `{usage}`', usage=usage)}"]
         if aliases := getattr(command, "aliases", ()):
             names = ", ".join(f"`{alias}`" for alias in aliases)
-            lines.append(f"-# Other names in messages: {names}")
+            lines.append(f"-# {tr('Other names in messages: {names}', names=names)}")
         return lines
 
     def _get_options(self, command: commands.CommandNode) -> list[str]:
-        descriptions: Mapping[str, str] = {}
-        if isinstance(command, LocalizableMixin):
-            descriptions = command.translated_parameter_descriptions.get(
-                command.get_user_locale(self.context), {}
-            )
         lines: list[str] = []
-        for key, option in command.parameters.items():
-            line = f"`{option.name}`"
-            description = descriptions.get(key, option.description)
+        for name, description, option in self._localized_options(command):
+            line = f"`{name}`"
             if description and description != "...":
                 line += f" \N{MIDDLE DOT} {description}"
             if not option.required:
-                line += " (optional)"
+                line += f" {tr('(optional)')}"
             lines.append(line)
         return lines
 
     @override
     def command_not_found(self, string: str, /) -> str:
-        names = [
-            node.qualified_name
+        nodes = [
+            node
             for root in self.get_commands()
             if not getattr(root, "hidden", False)
             for node in (
@@ -1501,19 +1575,33 @@ class PikiCollapsibleHelpCommand(PikiHelpCommand):
             )
             if not isinstance(node, commands.ContextMenu)
         ]
+        # The names of the code also work, but the localized ones are the ones that are shown.
+        names = {
+            name: shown
+            for node in nodes
+            for shown in (self._localized_qualified_name(node),)
+            for name in (shown, node.qualified_name)
+        }
         wanted = string.casefold()
-        names = [name for name in names if name != wanted]
+        names.pop(wanted, None)
         close = [name for name in names if name.split()[-1] == wanted]
         close = close or difflib.get_close_matches(wanted, names, 3)
-        text = f"There is nothing called \u201c{string}\u201d."
-        if close:
-            options = " or ".join(f"`{name}`" for name in close[:3])
-            text += f" Did you mean {options}?"
-        return text
+        if not close:
+            return tr("There is nothing called “{name}”.", name=string)
+        options = dict.fromkeys(f"`{names[name]}`" for name in close[:3])
+        return tr(
+            "There is nothing called “{name}”. Did you mean {options}?",
+            name=string,
+            options=tr(" or ").join(options),
+        )
 
     def command_not_usable(self, command: commands.CommandNode, /) -> str:
         """Return the message sent when the user cannot use a command that exists."""
         # Hidden commands are not revealed.
         if any(getattr(node, "hidden", False) for node in (command, *command.parents)):
             return self.command_not_found(command.qualified_name)
-        return f"You cannot use `{self._get_prefix(command)}{command.qualified_name}` here."
+        name = self._localized_qualified_name(command)
+        return tr(
+            "You cannot use `{command}` here.",
+            command=f"{self._get_prefix(command)}{name}",
+        )

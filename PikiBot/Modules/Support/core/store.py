@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from PikiBot.API import Database
 
 from .errors import SupportError
+from .i18n import N_
 from .models import (
     Action,
     Agent,
@@ -255,7 +256,7 @@ async def _info(session: AsyncSession, row: Ticket) -> TicketInfo:
 
 
 def _missing() -> SupportError:
-    return SupportError("That ticket does not exist anymore.")
+    return SupportError(N_("That ticket does not exist anymore."))
 
 
 async def _row(
@@ -367,7 +368,7 @@ async def set_team(
     async with Database.acquire() as session:
         row = await session.get(Department, department_id, with_for_update=True)
         if row is None or row.guild_id != guild_id:
-            raise SupportError("That department does not exist anymore.")
+            raise SupportError(N_("That department does not exist anymore."))
         row.agent_users = sorted(user_ids)
         await session.flush()
         return _department(row)
@@ -607,7 +608,7 @@ async def reserve(
             .returning(SupportGuild.last_number)
         )
         if await session.scalar(select(Ticket.id).where(Ticket.source_id == source_id)):
-            raise SupportError("That ticket was already created.")
+            raise SupportError(N_("That ticket was already created."))
         active = await session.scalar(
             select(func.count()).where(
                 Ticket.guild_id == department.guild_id,
@@ -618,7 +619,9 @@ async def reserve(
         )
         if (active or 0) >= department.options.max_open:
             raise SupportError(
-                "You already have an open ticket about this. Use `/ticket open` to find it."
+                N_(
+                    "You already have an open ticket about this. Use `/ticket open` to find it."
+                )
             )
         agent = await _choose_agent(session, department, requester_id)
         now = _now()
@@ -709,9 +712,9 @@ async def _change(
             and not actor.is_staff(row.department_id)
             and not (requester and actor.id == row.requester_id)
         ):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         if row.status == Status.CLOSED and not closed:
-            raise SupportError("This ticket is closed. Reopen it first.")
+            raise SupportError(N_("This ticket is closed. Reopen it first."))
         row.stale = row.stale or shown
         yield session, row
 
@@ -744,7 +747,7 @@ async def set_status(
     ticket_id: int, guild_id: int, actor: Actor | None, status: Status
 ) -> TicketInfo:
     if status == Status.CREATING:
-        raise SupportError("That cannot be done.")
+        raise SupportError(N_("That cannot be done."))
     # Whoever opened it can say that it is solved, or that it is not.
     own = status in (*FINISHED, Status.WAITING_SUPPORT)
     async with _change(ticket_id, guild_id, actor, requester=own, closed=True) as (
@@ -753,7 +756,9 @@ async def set_status(
     ):
         if row.erased_at is not None:
             raise SupportError(
-                "The conversation of this ticket was already deleted. Open a new one."
+                N_(
+                    "The conversation of this ticket was already deleted. Open a new one."
+                )
             )
         _set_status(session, row, actor, status)
         await session.flush()
@@ -770,17 +775,19 @@ async def _eligible(
         )
     )
     if found is None and name is None:
-        raise SupportError("That person is not an agent of this department.")
+        raise SupportError(N_("That person is not an agent of this department."))
     return found or name or ""
 
 
 async def claim(ticket_id: int, guild_id: int, actor: Actor) -> TicketInfo:
     async with _change(ticket_id, guild_id, actor) as (session, row):
         if row.assignee_id == actor.id:
-            raise SupportError("This ticket is already yours.")
+            raise SupportError(N_("This ticket is already yours."))
         if row.assignee_id is not None:
             raise SupportError(
-                "Someone else has already claimed this ticket. It can still be assigned to you."
+                N_(
+                    "Someone else has already claimed this ticket. It can still be assigned to you."
+                )
             )
         # A manager can claim it without being an agent.
         await _assign(
@@ -845,7 +852,7 @@ async def transfer(
     async with _change(ticket_id, guild_id, actor) as (session, row):
         target = await session.get(Department, department_id)
         if target is None or target.guild_id != guild_id or not target.enabled:
-            raise SupportError("That department is not available.")
+            raise SupportError(N_("That department is not available."))
         if row.department_id != department_id:
             before = await _info(session, row)
             _event(
@@ -878,7 +885,7 @@ async def set_tags(
         dict.fromkeys(" ".join(tag.split()).lower()[:30] for tag in tags if tag.strip())
     )
     if len(clean) > MAX_TAGS:
-        raise SupportError("A ticket can have 10 tags at most.")
+        raise SupportError(N_("A ticket can have 10 tags at most."))
     # They are for the team, so the thread does not have them.
     async with _change(ticket_id, guild_id, actor, closed=True, shown=False) as (
         session,
@@ -899,7 +906,7 @@ async def add_participant(
             select(func.count()).where(Participant.ticket_id == ticket_id)
         )
         if (count or 0) >= MAX_PARTICIPANTS:
-            raise SupportError("There are too many people in this ticket.")
+            raise SupportError(N_("There are too many people in this ticket."))
         added = await session.scalar(
             insert(Participant)
             .values(ticket_id=ticket_id, user_id=user_id, name=name[:100])
@@ -922,7 +929,7 @@ async def remove_participant(
             .returning(Participant.name)
         )
         if name is None:
-            raise SupportError("That person was not added to this ticket.")
+            raise SupportError(N_("That person was not added to this ticket."))
         _event(session, row, actor, "removed", name)
         await session.flush()
         return await _info(session, row)
@@ -934,7 +941,7 @@ async def remove_participant(
 def _note_text(content: str) -> str:
     content = content.strip()
     if not 0 < len(content) <= MAX_NOTE:
-        raise SupportError("Write a note of 4000 characters at most.")
+        raise SupportError(N_("Write a note of 4000 characters at most."))
     return content
 
 
@@ -974,9 +981,9 @@ async def edit_note(
     ):
         note = await session.get(Note, note_id, with_for_update=True)
         if note is None or note.ticket_id != ticket_id:
-            raise SupportError("That note does not exist anymore.")
+            raise SupportError(N_("That note does not exist anymore."))
         if note.author_id != actor.id and not actor.manager:
-            raise SupportError("Only whoever wrote it can do this.")
+            raise SupportError(N_("Only whoever wrote it can do this."))
         if content is None:
             await session.delete(note)
             _event(session, row, actor, "note_deleted")
@@ -1150,7 +1157,7 @@ async def recovered(
     async with Database.acquire() as session:
         row = await _row(session, ticket_id)
         if row.thread_id is not None:
-            raise SupportError("This ticket already has a thread.")
+            raise SupportError(N_("This ticket already has a thread."))
         row.channel_id, row.thread_id = channel_id, thread_id
         row.header_id, row.problem = header_id, None
         _event(session, row, actor, "thread_recovered")
@@ -1298,9 +1305,9 @@ async def erase(
         row,
     ):
         if actor is not None and not actor.manager:
-            raise SupportError("You need the Manage Server permission to do this.")
+            raise SupportError(N_("You need the Manage Server permission to do this."))
         if row.status != Status.CLOSED:
-            raise SupportError("Close the ticket first.")
+            raise SupportError(N_("Close the ticket first."))
         before = await _info(session, row)
         if row.erased_at is None:
             for model in (TicketMessage, Note, Participant):

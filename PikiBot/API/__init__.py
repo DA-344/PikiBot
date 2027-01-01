@@ -51,6 +51,7 @@ from PikiBot.Core.command import (
 from PikiBot.Core.context import Context
 from PikiBot.Core.database import BaseModel, Database
 from PikiBot.Core.docs import describe_commands
+from PikiBot.Core.errors import explain_error
 from PikiBot.Core.events import DatabaseEvent, DatabaseEvents
 from PikiBot.Core.extension import (
     AuthorInfo,
@@ -58,6 +59,7 @@ from PikiBot.Core.extension import (
     EntryPointLocation,
     Extension,
     ExtensionInfo,
+    LocalesInfo,
 )
 from PikiBot.Core.help import (
     PikiCollapsibleHelpCommand,
@@ -65,7 +67,14 @@ from PikiBot.Core.help import (
     PikiHelpCommand,
     PikiMinimalHelpCommand,
 )
-from PikiBot.Core.i18n import TranslationContext, TranslationContextLocation, Translator
+from PikiBot.Core.i18n import (
+    N_,
+    Texts,
+    TranslationContext,
+    TranslationContextLocation,
+    Translator,
+)
+from PikiBot.Core.languages import GuildLanguages
 from PikiBot.Core.logs import setup_logging
 from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
 from PikiBot.Core.prefixes import GuildPrefixes
@@ -88,6 +97,7 @@ type Bot = PikiBot
 
 __all__ = (
     "ELEVATED_PERMISSIONS",
+    "N_",
     "AuthorInfo",
     "AutomationEvent",
     "AutomationMember",
@@ -104,7 +114,9 @@ __all__ = (
     "Extension",
     "ExtensionInfo",
     "GuildCache",
+    "GuildLanguages",
     "GuildPrefixes",
+    "LocalesInfo",
     "ModuleDisabled",
     "ModuleSwitches",
     "PikiBot",
@@ -121,6 +133,7 @@ __all__ = (
     "PikiPrefixCommand",
     "SystemAutomation",
     "SystemAutomations",
+    "Texts",
     "TranslationContext",
     "TranslationContextLocation",
     "Translator",
@@ -129,6 +142,7 @@ __all__ = (
     "database_model",
     "describe_commands",
     "duet",
+    "explain_error",
     "group",
     "ignores_switch",
     "notify_changes",

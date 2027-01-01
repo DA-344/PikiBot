@@ -7,6 +7,7 @@ PikiBot Noncommercial License 1.1.0
 # The pages of the economy menu. They only read data: the actions of their buttons are in ``menu.py``.
 from __future__ import annotations
 
+import re
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from functools import partial
@@ -20,10 +21,12 @@ from ..core.enums import (
     CompanyType,
     ElectionStatus,
     GovernmentType,
+    LedgerEntryKind,
     ProposalStatus,
 )
 from ..core.errors import InvalidInput, NoEconomy, NotCitizen
-from ..core.ledger import Ledger
+from ..core.i18n import LEDGER_KINDS, N_, tr, tr_value
+from ..core.ledger import HistoryRow, Ledger
 from ..core.models import (
     Candidate,
     Citizen,
@@ -62,11 +65,11 @@ __all__ = ("RULE_GROUPS", "open_page", "render")
 PAGE_SIZE = 6
 
 TABS = (
-    ("home", "Home", "🏠"),
-    ("jobs", "Jobs", "🛠️"),
-    ("market", "Market", "🛒"),
-    ("companies", "Companies", "🏭"),
-    ("country", "Country", "🏛️"),
+    ("home", N_("Home"), "🏠"),
+    ("jobs", N_("Jobs"), "🛠️"),
+    ("market", N_("Market"), "🛒"),
+    ("companies", N_("Companies"), "🏭"),
+    ("country", N_("Country"), "🏛️"),
 )
 # The tab that is selected in the pages that are not a tab.
 PARENTS = {
@@ -80,14 +83,14 @@ PARENTS = {
     "rules": "country",
 }
 RULE_GROUPS = {
-    "labor": "👷 Work and wages",
-    "business": "🏭 Companies",
-    "production": "⚙️ Production",
-    "market": "🛒 Market",
-    "trade": "🚢 Trade with other servers",
-    "citizen": "👋 Citizenship",
-    "gov": "🗳️ Elections and referendums",
-    "bank": "🏦 Debt",
+    "labor": N_("👷 Work and wages"),
+    "business": N_("🏭 Companies"),
+    "production": N_("⚙️ Production"),
+    "market": N_("🛒 Market"),
+    "trade": N_("🚢 Trade with other servers"),
+    "citizen": N_("👋 Citizenship"),
+    "gov": N_("🗳️ Elections and referendums"),
+    "bank": N_("🏦 Debt"),
 }
 
 PRIMARY = rcrd.ButtonStyle.PRIMARY
@@ -139,8 +142,10 @@ class Pages:
         if not index and not more:
             return []
         return [
-            self.go(f"{page}.{index - 1}", "Previous", slot="prev", disabled=not index),
-            self.go(f"{page}.{index + 1}", "Next", slot="next", disabled=not more),
+            self.go(
+                f"{page}.{index - 1}", tr("Previous"), slot="prev", disabled=not index
+            ),
+            self.go(f"{page}.{index + 1}", tr("Next"), slot="next", disabled=not more),
         ]
 
     # -- home
@@ -153,17 +158,22 @@ class Pages:
         text, step = await self._next_step(citizen_id, cycle, end)
         return [
             rcrd.TextDisplay(
-                f"## {info.name}\n# {info.fmt(balance)}\n"
-                f"-# Your balance · Day {cycle + 1} ends {_when(end)}"
+                tr(
+                    "## {country}\n# {balance}\n-# Your balance · Day {day} ends {end}",
+                    country=info.name,
+                    balance=info.fmt(balance),
+                    day=cycle + 1,
+                    end=_when(end),
+                )
             ),
             rcrd.Separator(),
-            rcrd.Section([f"**What to do next**\n{text}"], step),
+            rcrd.Section([tr("**What to do next**\n{step}", step=text)], step),
             rcrd.Separator(),
             rcrd.ActionRow(
                 [
-                    self.do("pay", "Send money", "💸"),
-                    self.go("history", "Transactions", "📜"),
-                    button("open", self.user_id, "guide", "How it works", "📖"),
+                    self.do("pay", tr("Send money"), "💸"),
+                    self.go("history", tr("Transactions"), "📜"),
+                    button("open", self.user_id, "guide", tr("How it works"), "📖"),
                 ]
             ),
         ]
@@ -179,9 +189,10 @@ class Pages:
             and await self.eco.can_administer(self.source)
         ):
             return (
-                "Your country has no leader. Choose who manages the treasury, the rules "
-                "and the public companies.",
-                self.do("appoint", "Choose a leader", "👑", style=PRIMARY),
+                tr(
+                    "Your country has no leader. Choose who manages the treasury, the rules and the public companies."
+                ),
+                self.do("appoint", tr("Choose a leader"), "👑", style=PRIMARY),
             )
         rules = await self.eco.rules(self.s, info)
         jobs = await companies.list_employment(self.s, rules, citizen_id, cycle)
@@ -189,13 +200,13 @@ class Pages:
             busy = await self._busy_until(citizen_id)
             if busy is not None:
                 return (
-                    f"You are working. Your shift ends {_when(busy)}.",
-                    self.go("jobs", "See my jobs", "🛠️", style=PRIMARY),
+                    tr("You are working. Your shift ends {end}.", end=_when(busy)),
+                    self.go("jobs", tr("See my jobs"), "🛠️", style=PRIMARY),
                 )
             if any(job.done < job.required for job in jobs):
                 return (
-                    "You have a shift to work today.",
-                    self.do("work", "Work a shift", "🛠️", style=PRIMARY),
+                    tr("You have a shift to work today."),
+                    self.do("work", tr("Work a shift"), "🛠️", style=PRIMARY),
                 )
         managed = await companies.managed_companies(
             self.s, info, citizen_id, self.user_id
@@ -204,29 +215,36 @@ class Pages:
             used = await production.runs_used(self.s, company.id, cycle)
             if used < await production.max_runs(self.s, rules, info, company.id):
                 return (
-                    f"**{company.name}** can still produce goods today.",
+                    tr(
+                        "**{company}** can still produce goods today.",
+                        company=company.name,
+                    ),
                     self.go(
-                        f"company.{company.id}", "Open company", "🏭", style=PRIMARY
+                        f"company.{company.id}", tr("Open company"), "🏭", style=PRIMARY
                     ),
                 )
         if jobs:
             return (
-                f"You finished your shifts. You get paid {_when(end)}.",
-                self.go("market", "Visit the market", "🛒", slot="step", style=PRIMARY),
+                tr("You finished your shifts. You get paid {end}.", end=_when(end)),
+                self.go(
+                    "market", tr("Visit the market"), "🛒", slot="step", style=PRIMARY
+                ),
             )
         if await companies.list_jobs(self.s, info):
             return (
-                "Get a job to earn your first money.",
-                self.go("openings", "Find a job", "🔎", style=PRIMARY),
+                tr("Get a job to earn your first money."),
+                self.go("openings", tr("Find a job"), "🔎", style=PRIMARY),
             )
         if managed:
             return (
-                "Your companies are done for today. See what is for sale.",
-                self.go("market", "Visit the market", "🛒", slot="step", style=PRIMARY),
+                tr("Your companies are done for today. See what is for sale."),
+                self.go(
+                    "market", tr("Visit the market"), "🛒", slot="step", style=PRIMARY
+                ),
             )
         return (
-            "Nobody is hiring yet. Start a company, produce goods and sell them.",
-            self.do("create", "Start a company", "🏭", style=PRIMARY),
+            tr("Nobody is hiring yet. Start a company, produce goods and sell them."),
+            self.do("create", tr("Start a company"), "🏭", style=PRIMARY),
         )
 
     async def _busy_until(self, citizen_id: int) -> datetime | None:
@@ -236,18 +254,38 @@ class Pages:
         end = saved[0] + saved[1]
         return end if end > datetime.now(UTC) else None
 
+    @staticmethod
+    def _transaction(row: HistoryRow, goods: dict[str, catalog.GoodData]) -> str:
+        """What a transaction was for. Only the notes of the users are shown as they were written."""
+        kind = LedgerEntryKind(row.kind)
+        if row.memo is None:
+            return tr(LEDGER_KINDS[kind])
+        if kind is LedgerEntryKind.TRANSFER:
+            return row.memo
+        # Sales have the key of the good: "3× bread", "import bread" or "export 3× bread".
+        found = re.fullmatch(r"(import |export |)(\d+× |)(\w+)", row.memo)
+        if found is None or found[3] not in goods:
+            return tr(row.memo)
+        text = f"{found[2]}{goods[found[3]].name}"
+        if found[1] == "import ":
+            return tr("Import of {goods}", goods=text)
+        if found[1] == "export ":
+            return tr("Export of {goods}", goods=text)
+        return text
+
     async def history(self) -> Parts:
         _, account = await self.citizen()
         rows = await Ledger.history(self.s, account, 15)
+        goods = await catalog.get_goods(self.s)
         lines = [
             f"{'🟢' if row.signed_amount > 0 else '🔴'} **{self.info.fmt(row.signed_amount)}** · "
-            f"{(row.memo or row.kind).replace('_', ' ')[:60]} · {_when(row.created_at.replace(tzinfo=UTC))}"
+            f"{self._transaction(row, goods)[:60]} · {_when(row.created_at.replace(tzinfo=UTC))}"
             for row in rows
         ]
         return [
-            rcrd.TextDisplay("## 📜 Transactions"),
+            rcrd.TextDisplay(tr("## 📜 Transactions")),
             rcrd.Separator(),
-            rcrd.TextDisplay("\n".join(lines) or "You have no transactions yet."),
+            rcrd.TextDisplay("\n".join(lines) or tr("You have no transactions yet.")),
         ]
 
     # -- jobs
@@ -261,26 +299,36 @@ class Pages:
         busy = await self._busy_until(citizen_id)
         pending = any(job.done < job.required for job in jobs)
         if not jobs:
-            status = "You do not have a job yet."
+            status = tr("You do not have a job yet.")
         elif busy is not None:
-            status = f"⏳ You are working. Your shift ends {_when(busy)}."
+            status = tr("⏳ You are working. Your shift ends {end}.", end=_when(busy))
         elif pending:
-            status = "You have a shift to work."
+            status = tr("You have a shift to work.")
         else:
-            status = f"✅ You are done for today. You get paid {_when(end)}."
-        parts: Parts = [rcrd.TextDisplay(f"## 🛠️ Your jobs\n{status}")]
+            status = tr(
+                "✅ You are done for today. You get paid {end}.", end=_when(end)
+            )
+        parts: Parts = [rcrd.TextDisplay(tr("## 🛠️ Your jobs\n{status}", status=status))]
         if jobs:
             parts += [
                 rcrd.Separator(),
                 rcrd.TextDisplay(
                     "\n".join(
-                        f"**{job.company}** · {self.info.fmt(job.wage)} per day\n"
-                        f"{_bar(job.done, job.required)} {job.done} of {job.required} shifts · {job.hours} h each"
+                        tr(
+                            "**{company}** · {wage} per day\n"
+                            "{bar} {done} of {required} shifts · {hours} h each",
+                            company=job.company,
+                            wage=self.info.fmt(job.wage),
+                            bar=_bar(job.done, job.required),
+                            done=job.done,
+                            required=job.required,
+                            hours=job.hours,
+                        )
                         for job in jobs
                     )
                 ),
                 rcrd.TextDisplay(
-                    "-# You are only paid if you finish every shift of the day."
+                    tr("-# You are only paid if you finish every shift of the day.")
                 ),
             ]
         row: list[rcrd.Button | rcrd.OverflowMenu] = []
@@ -288,7 +336,7 @@ class Pages:
             row.append(
                 self.do(
                     "work",
-                    "Work a shift",
+                    tr("Work a shift"),
                     "🛠️",
                     style=PRIMARY,
                     disabled=busy is not None or not pending,
@@ -297,7 +345,7 @@ class Pages:
         row.append(
             self.go(
                 "openings",
-                "Find a job",
+                tr("Find a job"),
                 "🔎",
                 style=rcrd.ButtonStyle.SECONDARY if jobs else PRIMARY,
             )
@@ -309,13 +357,13 @@ class Pages:
                         rcrd.OverflowMenuGroup(
                             [
                                 rcrd.MenuActionItem(
-                                    f"Leave {job.company}",
+                                    tr("Leave {company}", company=job.company),
                                     custom_id=f"eco:go:{self.user_id}:body:quit.{job.id}",
                                     style=rcrd.MenuActionItemStyle.DANGER,
                                 )
                                 for job in jobs[:8]
                             ],
-                            label="Leave a job",
+                            label=tr("Leave a job"),
                         )
                     ]
                 )
@@ -336,15 +384,19 @@ class Pages:
             )
         ).scalar_one_or_none()
         if company is None:
-            raise InvalidInput("You do not have that job.")
+            raise InvalidInput(tr("You do not have that job."))
         return [
             rcrd.TextDisplay(
-                f"## Leave {company}?\nYou will not be paid for today, even if you worked."
+                tr(
+                    "## Leave {company}?\n"
+                    "You will not be paid for today, even if you worked.",
+                    company=company,
+                )
             ),
             rcrd.ActionRow(
                 [
-                    self.do(f"quit.{job_id}", "Leave the job", style=DANGER),
-                    self.go("jobs", "Stay"),
+                    self.do(f"quit.{job_id}", tr("Leave the job"), style=DANGER),
+                    self.go("jobs", tr("Stay")),
                 ]
             ),
         ]
@@ -354,7 +406,10 @@ class Pages:
         shown = rows[index * PAGE_SIZE : (index + 1) * PAGE_SIZE]
         parts: Parts = [
             rcrd.TextDisplay(
-                "## 🔎 Open jobs\nThe pay is for the whole day, after you finish every shift."
+                tr(
+                    "## 🔎 Open jobs\n"
+                    "The pay is for the whole day, after you finish every shift."
+                )
             ),
             rcrd.Separator(),
         ]
@@ -362,16 +417,26 @@ class Pages:
             parts.append(
                 rcrd.Section(
                     [
-                        f"**{title}** · {company}\n{self.info.fmt(wage)} per day · "
-                        f"{shifts} × {hours} h · {slots} open"
+                        tr(
+                            "**{title}** · {company}\n"
+                            "{wage} per day · {shifts} × {hours} h · {slots} open",
+                            title=title,
+                            company=company,
+                            wage=self.info.fmt(wage),
+                            shifts=shifts,
+                            hours=hours,
+                            slots=slots,
+                        )
                     ],
-                    self.do(f"take.{job_id}", "Apply", style=SUCCESS),
+                    self.do(f"take.{job_id}", tr("Apply"), style=SUCCESS),
                 )
             )
         if not shown:
             parts.append(
                 rcrd.TextDisplay(
-                    "Nobody is hiring right now. Companies post their jobs from their own page."
+                    tr(
+                        "Nobody is hiring right now. Companies post their jobs from their own page."
+                    )
                 )
             )
         pager = self._pager("openings", index, len(rows) > (index + 1) * PAGE_SIZE)
@@ -402,13 +467,13 @@ class Pages:
             if offer.seller_kind is AccountKind.COMPANY
         )
         parts: Parts = [
-            rcrd.TextDisplay("## 🛒 Market\nThe cheapest offers are first."),
+            rcrd.TextDisplay(tr("## 🛒 Market\nThe cheapest offers are first.")),
             rcrd.ActionRow(
                 [
                     rcrd.StringSelect(
                         f"eco:pick:{self.user_id}:market",
                         [
-                            rcrd.SelectOption("All goods", "all", default=not good),
+                            rcrd.SelectOption(tr("All goods"), "all", default=not good),
                             *(
                                 rcrd.SelectOption(
                                     item.name[:100], key, default=key == good
@@ -416,7 +481,7 @@ class Pages:
                                 for key, item in list(goods.items())[:24]
                             ),
                         ],
-                        placeholder="Filter by good",
+                        placeholder=tr("Filter by good"),
                     )
                 ]
             ),
@@ -428,27 +493,35 @@ class Pages:
                 offer.seller_id in managed if company else offer.seller_id == citizen_id
             )
             seller = (
-                sellers.get(offer.seller_id, "a company") if company else "a player"
+                sellers.get(offer.seller_id, tr("a company"))
+                if company
+                else tr("a player")
             )
             parts.append(
                 rcrd.Section(
                     [
-                        f"**{offer.good_name}** · {self.info.fmt(offer.unit_price)} each\n"
-                        f"{offer.quantity:,} left · sold by {'you' if mine and not company else seller}"
-                        f"{' · 🌍 exported' if offer.international else ''}"
+                        tr(
+                            "**{good}** · {price} each\n"
+                            "{quantity:,} left · sold by {seller}{export}",
+                            good=offer.good_name,
+                            price=self.info.fmt(offer.unit_price),
+                            quantity=offer.quantity,
+                            seller=tr("you") if mine and not company else seller,
+                            export=tr(" · 🌍 exported") if offer.international else "",
+                        )
                     ],
-                    self.do(f"cancel.{offer.id}", "Take back")
+                    self.do(f"cancel.{offer.id}", tr("Take back"))
                     if mine
-                    else self.do(f"buy.{offer.id}", "Buy", style=SUCCESS),
+                    else self.do(f"buy.{offer.id}", tr("Buy"), style=SUCCESS),
                 )
             )
         if not shown:
-            parts.append(rcrd.TextDisplay("Nothing is for sale here yet."))
+            parts.append(rcrd.TextDisplay(tr("Nothing is for sale here yet.")))
         parts.append(
             rcrd.ActionRow(
                 [
-                    self.do("sell", "Sell goods", "🏷️", style=PRIMARY),
-                    self.go("imports", "Other countries", "🌍"),
+                    self.do("sell", tr("Sell goods"), "🏷️", style=PRIMARY),
+                    self.go("imports", tr("Other countries"), "🌍"),
                     *self._pager(f"market.{good}", page, more),
                 ]
             )
@@ -468,8 +541,11 @@ class Pages:
         freight = float(rules["trade.import_freight_rate"] * 100)
         parts: Parts = [
             rcrd.TextDisplay(
-                "## 🌍 Goods from other countries\n"
-                f"Prices are in your currency. Transport adds {freight:g}%, and there may be tariffs."
+                tr(
+                    "## 🌍 Goods from other countries\n"
+                    "Prices are in your currency. Transport adds {freight:g}%, and there may be tariffs.",
+                    freight=freight,
+                )
             ),
             rcrd.Separator(),
         ]
@@ -479,17 +555,26 @@ class Pages:
             parts.append(
                 rcrd.Section(
                     [
-                        f"**{name}** · ≈{self.info.fmt(price)} each\n{quantity:,} left · from {origin}"
+                        tr(
+                            "**{good}** · ≈{price} each\n"
+                            "{quantity:,} left · from {country}",
+                            good=name,
+                            price=self.info.fmt(price),
+                            quantity=quantity,
+                            country=origin,
+                        )
                     ],
-                    self.do(f"import.{offer_id}", "Import", style=SUCCESS),
+                    self.do(f"import.{offer_id}", tr("Import"), style=SUCCESS),
                 )
             )
         if len(rows) <= start:
-            parts.append(rcrd.TextDisplay("No country is exporting goods right now."))
+            parts.append(
+                rcrd.TextDisplay(tr("No country is exporting goods right now."))
+            )
         parts.append(
             rcrd.ActionRow(
                 [
-                    self.go("market", "Back to the market", slot="back"),
+                    self.go("market", tr("Back to the market"), slot="back"),
                     *self._pager("imports", index, len(rows) > start + PAGE_SIZE),
                 ]
             )
@@ -520,7 +605,9 @@ class Pages:
         start = page * PAGE_SIZE
         parts: Parts = [
             rcrd.TextDisplay(
-                "## 🏭 Your companies" if view == "mine" else "## 🏭 All companies"
+                tr("## 🏭 Your companies")
+                if view == "mine"
+                else tr("## 🏭 All companies")
             ),
             rcrd.Separator(),
         ]
@@ -528,26 +615,28 @@ class Pages:
             parts.append(
                 rcrd.Section(
                     [
-                        f"**{name}** · {self.info.fmt(balance)}\n{sectors[sector].name} · {kind.title()}"
+                        f"**{name}** · {self.info.fmt(balance)}\n{sectors[sector].name} · {tr_value(kind)}"
                     ],
-                    self.go(f"company.{company_id}", "Open"),
+                    self.go(f"company.{company_id}", tr("Open")),
                 )
             )
         if not rows:
             parts.append(
                 rcrd.TextDisplay(
-                    "You have no companies yet. A company produces goods that you can sell."
+                    tr(
+                        "You have no companies yet. A company produces goods that you can sell."
+                    )
                     if view == "mine"
-                    else "There are no companies yet."
+                    else tr("There are no companies yet.")
                 )
             )
         parts.append(
             rcrd.ActionRow(
                 [
-                    self.do("create", "Start a company", "➕", style=PRIMARY),
-                    self.go("companies.all", "Browse all", slot="view")
+                    self.do("create", tr("Start a company"), "➕", style=PRIMARY),
+                    self.go("companies.all", tr("Browse all"), slot="view")
                     if view == "mine"
-                    else self.go("companies.mine", "Only mine", slot="view"),
+                    else self.go("companies.mine", tr("Only mine"), slot="view"),
                     *self._pager(
                         f"companies.{view}", page, len(rows) > start + PAGE_SIZE
                     ),
@@ -578,18 +667,39 @@ class Pages:
         goods = "\n".join(f"{quantity:,} × {name}" for _, name, quantity in stock)
         parts: Parts = [
             rcrd.TextDisplay(
-                f"## {company.name}\n{sectors[company.sector].name} · {company.company_type.title()} company\n"
-                f"# {info.fmt(balance)}\n-# Company money"
+                tr(
+                    "## {company}\n"
+                    "{sector} · {type} company\n"
+                    "# {balance}\n"
+                    "-# Company money",
+                    company=company.name,
+                    sector=sectors[company.sector].name,
+                    type=tr_value(company.company_type),
+                    balance=info.fmt(balance),
+                )
             ),
             rcrd.Separator(),
             rcrd.TextDisplay(
-                f"**Production today**\n{_bar(used, capacity)} {used} of {capacity} batches\n"
-                f"**Workers**\n{workers}\n**Stock**\n{goods or 'Empty'}"
+                tr(
+                    "**Production today**\n"
+                    "{bar} {used} of {capacity} batches\n"
+                    "**Workers**\n"
+                    "{workers}\n"
+                    "**Stock**\n"
+                    "{stock}",
+                    bar=_bar(used, capacity),
+                    used=used,
+                    capacity=capacity,
+                    workers=workers,
+                    stock=goods or tr("Empty"),
+                )
             ),
         ]
         if manages and not workers:
             parts.append(
-                rcrd.TextDisplay("-# 💡 Every worker raises how much you can produce.")
+                rcrd.TextDisplay(
+                    tr("-# 💡 Every worker raises how much you can produce.")
+                )
             )
         if manages:
             extra = [
@@ -601,20 +711,22 @@ class Pages:
                 for action, label, description, shown in (
                     (
                         "fund",
-                        "Fund from the treasury",
-                        "Give public money to this company",
+                        tr("Fund from the treasury"),
+                        tr("Give public money to this company"),
                         public,
                     ),
                     (
                         "withdraw",
-                        "Withdraw money",
-                        "Move it to the treasury" if public else "Move it to yourself",
+                        tr("Withdraw money"),
+                        tr("Move it to the treasury")
+                        if public
+                        else tr("Move it to yourself"),
                         public or company.holders <= 1,
                     ),
                     (
                         "dividend",
-                        "Pay dividends",
-                        "Share money between the owners",
+                        tr("Pay dividends"),
+                        tr("Share money between the owners"),
                         not public,
                     ),
                 )
@@ -625,23 +737,26 @@ class Pages:
                     [
                         self.do(
                             f"produce.{company.id}",
-                            "Produce",
+                            tr("Produce"),
                             "⚙️",
                             style=PRIMARY,
                             disabled=used >= capacity,
                         ),
                         self.do(
-                            f"sell.{company.id}", "Sell goods", "🏷️", disabled=not stock
+                            f"sell.{company.id}",
+                            tr("Sell goods"),
+                            "🏷️",
+                            disabled=not stock,
                         ),
-                        self.do(f"hire.{company.id}", "Hire", "📢"),
-                        self.do(f"deposit.{company.id}", "Add money", "💰"),
+                        self.do(f"hire.{company.id}", tr("Hire"), "📢"),
+                        self.do(f"deposit.{company.id}", tr("Add money"), "💰"),
                         rcrd.OverflowMenu([rcrd.OverflowMenuGroup(extra)]),
                     ]
                 )
             )
         elif public:
             parts.append(
-                rcrd.ActionRow([self.do(f"deposit.{company.id}", "Donate", "💰")])
+                rcrd.ActionRow([self.do(f"deposit.{company.id}", tr("Donate"), "💰")])
             )
         return parts
 
@@ -658,7 +773,9 @@ class Pages:
         ).scalar_one()
         treasury = await Ledger.balance(self.s, info.treasury_id)
         supply = await Ledger.supply(self.s, info.currency_id)
-        leader = f"<@{info.representative_id}>" if info.representative_id else "Nobody"
+        leader = (
+            f"<@{info.representative_id}>" if info.representative_id else tr("Nobody")
+        )
         sectors = await catalog.get_sectors(self.s)
         unlocked = await countries.unlocked_sectors(self.s, info.id)
         points = await government.development_points(self.s, info.id)
@@ -671,47 +788,78 @@ class Pages:
         ).all()
         last = await stats.latest_snapshot(self.s, info.id)
         if last is None:
-            figures = "The first figures appear when the day ends."
+            figures = tr("The first figures appear when the day ends.")
         else:
-            figures = (
-                f"**Production (GDP)** {info.fmt(last.gdp)} ({last.gdp_growth_pct:+.1f}%)\n"
-                f"**Price changes** {last.inflation_pct:+.1f}%\n"
-                f"**Unemployment** {last.unemployment_pct:.1f}% · {last.employed} of {last.population} employed\n"
-                f"**Exports** {info.fmt(last.exports)} · **Imports** {info.fmt(last.imports)}\n"
-                f"**Tax revenue** {info.fmt(last.tax_revenue)} · **Debt** {info.fmt(last.debt)}"
+            figures = tr(
+                "**Production (GDP)** {gdp} ({growth:+.1f}%)\n"
+                "**Price changes** {inflation:+.1f}%\n"
+                "**Unemployment** {unemployment:.1f}% · {employed} of {population} employed\n"
+                "**Exports** {exports} · **Imports** {imports}\n"
+                "**Tax revenue** {taxes} · **Debt** {debt}",
+                gdp=info.fmt(last.gdp),
+                growth=last.gdp_growth_pct,
+                inflation=last.inflation_pct,
+                unemployment=last.unemployment_pct,
+                employed=last.employed,
+                population=last.population,
+                exports=info.fmt(last.exports),
+                imports=info.fmt(last.imports),
+                taxes=info.fmt(last.tax_revenue),
+                debt=info.fmt(last.debt),
             )
-        development = (
-            f"**Open sectors** {', '.join(item.name for key, item in sectors.items() if key in unlocked)}\n"
-            f"**Development points** {points}\n"
-            f"**Projects** {', '.join(f'{name} ({status})' for name, status in projects) or 'None'}"
+        development = tr(
+            "**Open sectors** {sectors}\n"
+            "**Development points** {points}\n"
+            "**Projects** {projects}",
+            sectors=", ".join(
+                item.name for key, item in sectors.items() if key in unlocked
+            ),
+            points=points,
+            projects=", ".join(
+                f"{tr(name)} ({tr_value(status)})" for name, status in projects
+            )
+            or tr("None"),
         )
         parts: Parts = [
             rcrd.TextDisplay(
-                f"## 🏛️ {info.name}\n**Leader** {leader} ({info.government_type})\n"
-                f"**Citizens** {citizens}\n**Treasury** {info.fmt(treasury)}\n"
-                f"**Money in circulation** {info.fmt(supply)} {info.code}"
+                tr(
+                    "## 🏛️ {country}\n"
+                    "**Leader** {leader} ({system})\n"
+                    "**Citizens** {citizens}\n"
+                    "**Treasury** {treasury}\n"
+                    "**Money in circulation** {supply} {code}",
+                    country=info.name,
+                    leader=leader,
+                    system=tr_value(info.government_type),
+                    citizens=citizens,
+                    treasury=info.fmt(treasury),
+                    supply=info.fmt(supply),
+                    code=info.code,
+                )
             ),
             rcrd.Collapsible(
                 [
                     rcrd.CollapsibleItem(
-                        "Economic figures",
+                        tr("Economic figures"),
                         [figures],
-                        description=f"Day {last.cycle + 1}" if last else None,
+                        description=tr("Day {day}", day=last.cycle + 1)
+                        if last
+                        else None,
                     ),
-                    rcrd.CollapsibleItem("Development", [development]),
+                    rcrd.CollapsibleItem(tr("Development"), [development]),
                 ]
             ),
         ]
         row = [
-            self.go("votes", "Votes", "🗳️", style=PRIMARY),
-            self.go("rules", "Rules", "📜"),
-            button("open", self.user_id, "sectors", "Sectors", "🗺️"),
+            self.go("votes", tr("Votes"), "🗳️", style=PRIMARY),
+            self.go("rules", tr("Rules"), "📜"),
+            button("open", self.user_id, "sectors", tr("Sectors"), "🗺️"),
         ]
         if (
             info.government_type is GovernmentType.APPOINTED
             and await self.eco.can_administer(self.source)
         ):
-            row.append(self.do("appoint", "Choose a leader", "👑"))
+            row.append(self.do("appoint", tr("Choose a leader"), "👑"))
         return [*parts, rcrd.ActionRow(row)]
 
     async def rules(self) -> Parts:
@@ -725,15 +873,17 @@ class Pages:
             )
             options.append(
                 rcrd.SelectOption(
-                    spec.description[:100], key, description=f"Now: {value}"[:100]
+                    spec.description[:100],
+                    key,
+                    description=tr("Now: {value}", value=value)[:100],
                 )
             )
         parts: Parts = [
-            rcrd.TextDisplay("## 📜 Rules\nOpen a topic to see its rules."),
+            rcrd.TextDisplay(tr("## 📜 Rules\nOpen a topic to see its rules.")),
             rcrd.Collapsible(
                 [
                     rcrd.CollapsibleItem(
-                        RULE_GROUPS.get(group, group.title()), ["\n".join(lines)]
+                        tr(RULE_GROUPS.get(group, group.title())), ["\n".join(lines)]
                     )
                     for group, lines in list(groups.items())[:10]
                 ]
@@ -746,13 +896,13 @@ class Pages:
                         rcrd.StringSelect(
                             f"eco:pick:{self.user_id}:rule",
                             options[:25],
-                            placeholder="Change a rule",
+                            placeholder=tr("Change a rule"),
                         )
                     ]
                 )
             )
         else:
-            parts.append(rcrd.TextDisplay("-# Only the leader can change them."))
+            parts.append(rcrd.TextDisplay(tr("-# Only the leader can change them.")))
         return parts
 
     async def votes(self) -> Parts:
@@ -765,9 +915,9 @@ class Pages:
                 )
             )
         ).scalar_one_or_none()
-        parts: Parts = [rcrd.TextDisplay("## 🗳️ Votes")]
+        parts: Parts = [rcrd.TextDisplay(tr("## 🗳️ Votes"))]
         if election is None:
-            parts.append(rcrd.TextDisplay("There is no election right now."))
+            parts.append(rcrd.TextDisplay(tr("There is no election right now.")))
         else:
             candidates = list(
                 (
@@ -782,8 +932,14 @@ class Pages:
             _, end = info.cycle_bounds(election.ends_cycle)
             parts.append(
                 rcrd.TextDisplay(
-                    f"**Election for leader** · ends {_when(end)}\nCandidates: "
-                    + (", ".join(f"<@{user}>" for user in candidates) or "nobody yet")
+                    tr(
+                        "**Election for leader** · ends {end}\nCandidates: ",
+                        end=_when(end),
+                    )
+                    + (
+                        ", ".join(f"<@{user}>" for user in candidates)
+                        or tr("nobody yet")
+                    )
                 )
             )
             if candidates:
@@ -792,14 +948,14 @@ class Pages:
                         [
                             rcrd.UserSelect(
                                 f"eco:pick:{self.user_id}:candidate",
-                                placeholder="Vote for a candidate",
+                                placeholder=tr("Vote for a candidate"),
                             )
                         ]
                     )
                 )
             if self.user_id not in candidates:
                 parts.append(
-                    rcrd.ActionRow([self.do("candidate", "Run for leader", "🙋")])
+                    rcrd.ActionRow([self.do("candidate", tr("Run for leader"), "🙋")])
                 )
         proposals = (
             await self.s.execute(
@@ -814,15 +970,21 @@ class Pages:
         ).all()
         parts.append(rcrd.Separator())
         if not proposals:
-            parts.append(rcrd.TextDisplay("There are no referendums right now."))
+            parts.append(rcrd.TextDisplay(tr("There are no referendums right now.")))
         for proposal_id, title, ends in proposals:
             _, end = info.cycle_bounds(ends)
             parts += [
-                rcrd.TextDisplay(f"**{title}**\nReferendum · ends {_when(end)}"),
+                rcrd.TextDisplay(
+                    tr(
+                        "**{title}**\nReferendum · ends {end}",
+                        title=title,
+                        end=_when(end),
+                    )
+                ),
                 rcrd.ActionRow(
                     [
-                        self.go(f"ballot.yes.{proposal_id}", "In favor", "👍"),
-                        self.go(f"ballot.no.{proposal_id}", "Against", "👎"),
+                        self.go(f"ballot.yes.{proposal_id}", tr("In favor"), "👍"),
+                        self.go(f"ballot.no.{proposal_id}", tr("Against"), "👎"),
                     ]
                 ),
             ]
@@ -831,7 +993,7 @@ class Pages:
     async def ballot(self, choice: str, target: str) -> Parts:
         """Ask for confirmation, because votes cannot be changed."""
         if choice == "for":
-            question = f"Vote for <@{int(target)}>?"
+            question = tr("Vote for <@{user}>?", user=int(target))
         else:
             title = (
                 await self.s.execute(
@@ -841,18 +1003,25 @@ class Pages:
                 )
             ).scalar_one_or_none()
             if title is None:
-                raise InvalidInput("That referendum does not exist.")
-            question = (
-                f"Vote {'in favor of' if choice == 'yes' else 'against'} “{title}”?"
+                raise InvalidInput(tr("That referendum does not exist."))
+            question = tr(
+                "Vote {side} “{title}”?",
+                side=tr("in favor of") if choice == "yes" else tr("against"),
+                title=title,
             )
         return [
             rcrd.TextDisplay(
-                f"## 🗳️ Confirm your vote\n{question}\n-# You cannot change it later."
+                tr(
+                    "## 🗳️ Confirm your vote\n"
+                    "{question}\n"
+                    "-# You cannot change it later.",
+                    question=question,
+                )
             ),
             rcrd.ActionRow(
                 [
-                    self.do(f"vote.{choice}.{target}", "Vote", style=SUCCESS),
-                    self.go("votes", "Back"),
+                    self.do(f"vote.{choice}.{target}", tr("Vote"), style=SUCCESS),
+                    self.go("votes", tr("Back")),
                 ]
             ),
         ]
@@ -860,17 +1029,29 @@ class Pages:
 
 async def _setup_page(eco: Economy, source: Source) -> Parts:
     assert source.author is not None
-    text = "## 💠 Economy\nTurn this server into a country with its own money, jobs, companies and market."
+    text = tr(
+        "## 💠 Economy\n"
+        "Turn this server into a country with its own money, jobs, companies and market."
+    )
     if not await eco.can_administer(source):
         return [
             rcrd.TextDisplay(
-                f"{text}\n\nAsk someone who can manage the server to set it up."
+                tr(
+                    "{text}\n\nAsk someone who can manage the server to set it up.",
+                    text=text,
+                )
             )
         ]
     return [
-        rcrd.TextDisplay(f"{text}\n\nYou only need a name and a currency."),
+        rcrd.TextDisplay(
+            tr("{text}\n\nYou only need a name and a currency.", text=text)
+        ),
         rcrd.ActionRow(
-            [button("do", source.author.id, "found", "Set it up", "🏛️", style=PRIMARY)]
+            [
+                button(
+                    "do", source.author.id, "found", tr("Set it up"), "🏛️", style=PRIMARY
+                )
+            ]
         ),
     ]
 
@@ -878,13 +1059,18 @@ async def _setup_page(eco: Economy, source: Source) -> Parts:
 def _welcome_page(owner: int, info: CountryInfo) -> Parts:
     return [
         rcrd.TextDisplay(
-            f"## 👋 Welcome to {info.name}\n"
-            f"Join to work, start companies and trade with {info.code} ({info.symbol}). It is free."
+            tr(
+                "## 👋 Welcome to {country}\n"
+                "Join to work, start companies and trade with {code} ({symbol}). It is free.",
+                country=info.name,
+                code=info.code,
+                symbol=info.symbol,
+            )
         ),
         rcrd.ActionRow(
             [
-                button("do", owner, "join", "Join", "👋", style=PRIMARY),
-                button("open", owner, "guide", "How it works", "📖"),
+                button("do", owner, "join", tr("Join"), "👋", style=PRIMARY),
+                button("open", owner, "guide", tr("How it works"), "📖"),
             ]
         ),
     ]
@@ -918,7 +1104,7 @@ async def render(
                         "go",
                         owner,
                         tab,
-                        label,
+                        tr(label),
                         emoji,
                         slot="tab",
                         # The tab stays usable in the pages below it, to go back.
@@ -961,7 +1147,7 @@ async def _build(pages: Pages, name: str, arguments: Sequence[str]) -> Parts:
     }
     if name in numbered:
         return await numbered[name](*map(int, arguments))
-    raise InvalidInput("That page does not exist anymore.")
+    raise InvalidInput(tr("That page does not exist anymore."))
 
 
 async def open_page(eco: Economy, ctx: Context, page: str = "home") -> None:

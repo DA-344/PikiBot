@@ -65,10 +65,11 @@ them, or `FORCE_COLOR` to always use them, for example in Docker.
 
 ## Commands
 
-Every module has its commands in one group, such as `/eco`, `/giveaway`, `/music`, `/pikit` or `/ticket`. After installing the bot, and when they
+Every module has its commands in one group, such as `/giveaway`, `/music`, `/pikit` or `/ticket`. The economy has three, `/eco`,
+`/company` and `/gov`, because Discord only allows 8000 characters in each one, counting the longest translation. After installing the bot, and when they
 change, register them on Discord with the `tinker sync` command.
 
-`/help` shows a collapsible for every module and plugin with the commands inside, and `/help eco job` explains a group or
+`/help` shows a collapsible for every module and plugin with the commands inside, and `/help company job` explains a group or
 a command. It is a `PikiCollapsibleHelpCommand`, which can be configured, or replaced by any other `PikiHelpCommand`:
 
 ```py
@@ -81,6 +82,18 @@ bot = PikiBot(help_command=PikiCollapsibleHelpCommand(color=0x5865F2, slash=Fals
 commands use there, and that `/help` shows. `await bot.prefixes.shown(guild_id)` returns the one of a server. They are kept in
 memory until the `settings` event says that a server changed its own, so messages do not query the database.
 
+### Languages
+
+Each module and plugin has its own translations, in the folder set by the `locales` key of its `extension.yml`. See the
+[guide for plugins](./PikiBot/Plugins/README.md#translations).
+
+`PikiBot(default_locale="en", ...)` is the default language. Each server can choose one in the dashboard, and the ones that do
+not use the language that they have in Discord. `await bot.languages.resolve(guild_id)` returns the one of a server. The
+dashboard only offers the languages that something is translated to.
+
+`locales_path` is a folder for the commands that are not part of any extension, and for the extensions without `locales`. Pass
+`use_i18n=False` to not translate anything.
+
 ### Documentation
 
 With `dashboard_url`, `/help` has buttons that open the dashboard and the documentation of what it is showing. `main.py` reads
@@ -92,9 +105,9 @@ it from `DASHBOARD_URL`. The Dashboard module sends the commands of the modules 
 A big group can be written in several bundles. `PikiGroup.include` moves the commands of the others into it:
 
 ```py
-country, business = Country(), Business()
-country.eco.include(business)  # /eco company create
-for bundle in (country, business):
+country, market = Country(), Market()
+country.eco.include(market)  # /eco market offers
+for bundle in (country, market):
     bot.add(bundle)
 ```
 

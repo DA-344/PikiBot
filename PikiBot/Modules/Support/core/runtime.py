@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import suppress
+from contextlib import AbstractContextManager, suppress
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from time import monotonic
@@ -20,6 +20,7 @@ from PikiBot.API import AutomationMember, Database, DatabaseEvent
 
 from . import store, views
 from .errors import SupportError
+from .i18n import N_
 from .options import Notice, Priority
 from .store import (
     ActionInfo,
@@ -53,11 +54,11 @@ _DISCORD_EPOCH = 1420070400000
 
 _P = rcrd.Permissions
 _NEEDED = {
-    _P.VIEW_CHANNEL: "View Channel",
-    _P.READ_MESSAGE_HISTORY: "Read Message History",
-    _P.CREATE_PRIVATE_THREADS: "Create Private Threads",
-    _P.SEND_MESSAGES_IN_THREADS: "Send Messages in Threads",
-    _P.MANAGE_THREADS: "Manage Threads",
+    _P.VIEW_CHANNEL: N_("View Channel"),
+    _P.READ_MESSAGE_HISTORY: N_("Read Message History"),
+    _P.CREATE_PRIVATE_THREADS: N_("Create Private Threads"),
+    _P.SEND_MESSAGES_IN_THREADS: N_("Send Messages in Threads"),
+    _P.MANAGE_THREADS: N_("Manage Threads"),
 }
 # What Discord answers when something does not exist, or cannot be changed.
 _UNKNOWN_CHANNEL = 10003
@@ -66,14 +67,16 @@ _ARCHIVED = 50083
 
 
 def _explain(error: rcrd.HTTPException) -> str | None:
-    """Explain an error that will not solve itself."""
+    """Explain an error that will not solve itself. It is in English, as it can be saved."""
     match error.status:
         case 403:
-            return "Discord does not let me do it. Check my permissions in the channel of the department."
+            return N_(
+                "Discord does not let me do it. Check my permissions in the channel of the department."
+            )
         case 404:
-            return "It does not exist in Discord anymore."
+            return N_("It does not exist in Discord anymore.")
         case 400:
-            return "Discord did not accept it."
+            return N_("Discord did not accept it.")
     return None
 
 
@@ -116,7 +119,9 @@ def _thread_at(http: Any, guild_id: int, channel_id: int, thread_id: int) -> Any
 def _thread(http: Any, info: TicketInfo) -> Any:
     if info.thread_id is None:
         raise SupportError(
-            "The thread of this ticket was deleted. It can be created again in the dashboard."
+            N_(
+                "The thread of this ticket was deleted. It can be created again in the dashboard."
+            )
         )
     return _thread_at(http, info.guild_id, info.channel_id, info.thread_id)
 
@@ -322,6 +327,10 @@ class SupportDesk:
         """Do something that nobody has to wait for."""
         self._launch((name, monotonic()), work, *args)
 
+    async def _language(self, guild_id: int) -> AbstractContextManager[None]:
+        """Use the language of a server, for what is not the answer to a command or a button."""
+        return self.bot.use_locale(await self.bot.languages.resolve(guild_id))
+
     async def _check_switches(self) -> None:
         """Find out which servers turned the module off, and catch up with the ones that are back."""
         off = await self.bot.switches.disabled_guilds(__name__)
@@ -502,7 +511,7 @@ class SupportDesk:
         try:
             return await self.bot.http.fetch_member(guild_id, user_id)
         except rcrd.NotFound as error:
-            raise SupportError("That person is not in the server.") from error
+            raise SupportError(N_("That person is not in the server.")) from error
 
     # -- panels
 
@@ -514,11 +523,11 @@ class SupportDesk:
                 channel = await self.bot.http.fetch_channel(channel_id)
         except (rcrd.Forbidden, rcrd.NotFound) as error:
             raise SupportError(
-                "I cannot see the channel, or it does not exist anymore."
+                N_("I cannot see the channel, or it does not exist anymore.")
             ) from error
         # The dashboard chooses the channels, so it is not enough to have an ID.
         if channel.guild_id != guild_id or not isinstance(channel, rcrd.TextChannel):
-            raise SupportError("It has to be a normal text channel of this server.")
+            raise SupportError(N_("It has to be a normal text channel of this server."))
         return channel
 
     async def _publish(self, panel: PanelInfo) -> None:
@@ -551,9 +560,12 @@ class SupportDesk:
                 available[item] for item in panel.departments if item in available
             ]
             if not departments:
-                raise SupportError("Choose at least one department that is enabled.")
+                raise SupportError(
+                    N_("Choose at least one department that is enabled.")
+                )
             channel = await self._text_channel(panel.guild_id, panel.channel_id)
-            parts = views.panel_message(panel, departments)
+            with await self._language(panel.guild_id):
+                parts = views.panel_message(panel, departments)
             if old[0] and old[1]:
                 with suppress(rcrd.NotFound):
                     await _message(http, old[0], old[1]).edit(
@@ -593,14 +605,21 @@ class SupportDesk:
     async def check(self, department: DepartmentInfo, member: rcrd.Member) -> None:
         """Check that someone can open tickets in a department."""
         if not department.enabled:
-            raise SupportError("You cannot open tickets for this right now.")
+            raise SupportError(N_("You cannot open tickets for this right now."))
         roles = {*member.roles}
         options = department.options
         if roles & {*options.blocked_roles}:
-            raise SupportError("You cannot open tickets here.")
+            raise SupportError(N_("You cannot open tickets here."))
         if options.required_roles and not roles & {*options.required_roles}:
-            needed = " or ".join(f"<@&{role}>" for role in options.required_roles)
-            raise SupportError(f"You need the role {needed} to open this ticket.")
+            needed = ", ".join(f"<@&{role}>" for role in options.required_roles)
+            if len(options.required_roles) == 1:
+                raise SupportError(
+                    N_("You need the role {role} to open this ticket."), role=needed
+                )
+            raise SupportError(
+                N_("You need one of these roles to open this ticket: {roles}."),
+                roles=needed,
+            )
 
     async def _parent(self, department: DepartmentInfo, user_id: int) -> Any:
         """The channel for the threads of a department, once it is known that they can be created."""
@@ -613,12 +632,17 @@ class SupportDesk:
             missing = _missing(await channel.fetch_permissions_for(me.id))
             if missing:
                 raise SupportError(
-                    f"I need these permissions in <#{channel.id}>: {', '.join(missing)}."
+                    N_("I need these permissions in {channel}: {permissions}."),
+                    channel=f"<#{channel.id}>",
+                    permissions=missing,
                 )
         except SupportError as error:
             await store.set_department_problem(department.id, str(error))
             raise SupportError(
-                f"Tickets cannot be opened here right now. Tell the team of the server:\n> {error}"
+                N_(
+                    "Tickets cannot be opened here right now. Tell the team of the server:\n> {problem}"
+                ),
+                problem=error,
             ) from error
         if department.problem:
             await store.set_department_problem(department.id, None)
@@ -628,8 +652,10 @@ class SupportDesk:
             or not permissions & _P.SEND_MESSAGES_IN_THREADS
         ):
             raise SupportError(
-                f"You could not write in the ticket, because you do not have access to <#{channel.id}>. "
-                "Tell the team of the server."
+                N_(
+                    "You could not write in the ticket, because you do not have access to {channel}. Tell the team of the server."
+                ),
+                channel=f"<#{channel.id}>",
             )
         return channel
 
@@ -644,7 +670,9 @@ class SupportDesk:
         if thread.kind != rcrd.ChannelType.PRIVATE_THREAD:
             with suppress(rcrd.HTTPException):
                 await thread.delete()
-            raise SupportError("Discord did not create a private thread. Try again.")
+            raise SupportError(
+                N_("Discord did not create a private thread. Try again.")
+            )
         return thread
 
     @staticmethod
@@ -688,9 +716,12 @@ class SupportDesk:
             # Even if it is being cancelled, as the ticket would be reserved until the next restart.
             await asyncio.shield(self._undo(info, thread_id))
             if isinstance(error, rcrd.HTTPException):
-                problem = _explain(error) or "Discord is not working well."
+                problem = _explain(error) or N_("Discord is not working well.")
                 raise SupportError(
-                    f"The ticket could not be opened. {problem} Try again in a moment."
+                    N_(
+                        "The ticket could not be opened. {problem} Try again in a moment."
+                    ),
+                    problem=SupportError(problem),
                 ) from error
             raise
         self._threads[thread_id] = info.id
@@ -770,8 +801,10 @@ class SupportDesk:
         role = options.notify_role if kind != Notice.CLOSED else 0
         try:
             channel = await self._text_channel(info.guild_id, options.notify_channel)
+            with await self._language(info.guild_id):
+                parts = views.notice(info, detail or kind, role)
             await channel.send(
-                components=views.notice(info, detail or kind, role),
+                components=parts,
                 flags=views.COMPONENTS_V2,
                 allowed_mentions={"roles": [str(role)]} if role else views.NO_PINGS,
             )
@@ -785,17 +818,19 @@ class SupportDesk:
     async def _recover(self, info: TicketInfo, actor: Actor) -> None:
         """Create again the thread of a ticket."""
         if info.thread_id is not None:
-            raise SupportError("This ticket already has a thread.")
+            raise SupportError(N_("This ticket already has a thread."))
         if info.status == Status.CLOSED:
-            raise SupportError("This ticket is closed. Reopen it first.")
+            raise SupportError(N_("This ticket is closed. Reopen it first."))
         if info.department is None:
-            raise SupportError("Move the ticket to a department first.")
+            raise SupportError(N_("Move the ticket to a department first."))
         channel = await self._parent(info.department, info.requester_id)
         thread = await self._create_thread(channel, info)
         try:
             await thread.add_thread_member(info.requester_id)
+            with await self._language(info.guild_id):
+                parts = views.header(info)
             message = await thread.send(
-                components=views.header(info),
+                components=parts,
                 flags=views.COMPONENTS_V2,
                 allowed_mentions={"users": [str(info.requester_id)]},
             )
@@ -850,8 +885,10 @@ class SupportDesk:
                     return
                 if info.erased_at is None:
                     await self._edit_header(info)
+                    with await self._language(info.guild_id):
+                        parts = views.closed()
                     await thread.send(
-                        components=views.closed(),
+                        components=parts,
                         flags=views.COMPONENTS_V2,
                         allowed_mentions=views.NO_PINGS,
                     )
@@ -875,7 +912,8 @@ class SupportDesk:
 
     async def _edit_header(self, info: TicketInfo) -> None:
         assert info.thread_id is not None
-        parts = views.header(info)
+        with await self._language(info.guild_id):
+            parts = views.header(info)
         if info.header_id is not None:
             message = _message(self.bot.http, info.thread_id, info.header_id)
             try:
@@ -1016,7 +1054,7 @@ class SupportDesk:
         """Do something in a ticket. Discord and the dashboard use this in the same way."""
         before = await store.get(ticket_id, guild_id)
         if before.status == Status.CREATING:
-            raise SupportError("That ticket does not exist anymore.")
+            raise SupportError(N_("That ticket does not exist anymore."))
         target = ticket_id, guild_id, actor
         info = before
         match kind:
@@ -1055,13 +1093,13 @@ class SupportDesk:
                 info = await store.erase(*target)
             case "recover" | "join":
                 if not actor.is_staff(before.department_id):
-                    raise SupportError("Only the support team can do this.")
+                    raise SupportError(N_("Only the support team can do this."))
                 if kind == "recover":
                     await self._recover(before, actor)
                 else:
                     await self._join(before, actor)
             case _:
-                raise SupportError("That cannot be done.")
+                raise SupportError(N_("That cannot be done."))
         await self._after(before, info, actor)
         self.wake()
         return info
@@ -1111,9 +1149,11 @@ class SupportDesk:
         )
 
     async def _say_solved(self, info: TicketInfo) -> None:
+        with await self._language(info.guild_id):
+            parts = views.solved(info)
         with suppress(rcrd.HTTPException):
             await _thread(self.bot.http, info).send(
-                components=views.solved(info),
+                components=parts,
                 flags=views.COMPONENTS_V2,
                 allowed_mentions={"users": [str(info.requester_id)]},
             )
@@ -1122,17 +1162,19 @@ class SupportDesk:
         self, info: TicketInfo, actor: Actor, user_id: int
     ) -> TicketInfo:
         if not actor.is_staff(info.department_id):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         thread = _thread(self.bot.http, info)
         if user_id == info.requester_id:
-            raise SupportError("That person opened the ticket.")
+            raise SupportError(N_("That person opened the ticket."))
         member = await self._member(info.guild_id, user_id)
         if member.bot:
-            raise SupportError("Bots cannot be added.")
+            raise SupportError(N_("Bots cannot be added."))
         channel = await self._text_channel(info.guild_id, info.channel_id)
         permissions = await channel.fetch_permissions_for(user_id)
         if not permissions & (_P.VIEW_CHANNEL | _P.ADMINISTRATOR):
-            raise SupportError(f"That person cannot see <#{info.channel_id}>.")
+            raise SupportError(
+                N_("That person cannot see {channel}."), channel=f"<#{info.channel_id}>"
+            )
         info = await store.add_participant(
             info.id, info.guild_id, actor, user_id, member.display_name
         )
@@ -1150,7 +1192,7 @@ class SupportDesk:
 
     async def _join(self, info: TicketInfo, actor: Actor) -> None:
         if info.status == Status.CLOSED:
-            raise SupportError("This ticket is closed. Reopen it first.")
+            raise SupportError(N_("This ticket is closed. Reopen it first."))
         await _thread(self.bot.http, info).add_thread_member(actor.id)
 
     async def _reply(
@@ -1158,16 +1200,17 @@ class SupportDesk:
     ) -> None:
         """Send an answer written in the dashboard."""
         if not actor.is_staff(info.department_id):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         if info.status == Status.CLOSED:
-            raise SupportError("This ticket is closed. Reopen it first.")
+            raise SupportError(N_("This ticket is closed. Reopen it first."))
         text = text.strip()
         if not 0 < len(text) <= views.MAX_REPLY:
             raise SupportError(
-                f"Write an answer of {views.MAX_REPLY} characters at most."
+                N_("Write an answer of {n} characters at most."), n=views.MAX_REPLY
             )
         thread = _thread(self.bot.http, info)
-        content = views.reply(actor.name, text)
+        with await self._language(info.guild_id):
+            content = views.reply(actor.name, text)
         message_id = None
         if action is not None and action.attempts > 1:
             # The bot could have stopped after sending it.
@@ -1203,12 +1246,14 @@ class SupportDesk:
         self, info: TicketInfo, actor: Actor, message_id: int
     ) -> None:
         if not actor.is_staff(info.department_id):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         author = await store.web_message_author(info.id, message_id)
         if author is None:
-            raise SupportError("Only answers from the dashboard can be deleted here.")
+            raise SupportError(
+                N_("Only answers from the dashboard can be deleted here.")
+            )
         if author != actor.id and not actor.manager:
-            raise SupportError("Only whoever wrote it can do this.")
+            raise SupportError(N_("Only whoever wrote it can do this."))
         if info.thread_id is not None:
             with suppress(rcrd.NotFound):
                 message = _message(self.bot.http, info.thread_id, message_id)
@@ -1219,7 +1264,7 @@ class SupportDesk:
         """Do something that was asked in the dashboard, as if it was done in Discord."""
         try:
             if action.attempts > store.MAX_ATTEMPTS:
-                raise SupportError("It was tried many times, but it did not work.")
+                raise SupportError(N_("It was tried many times, but it did not work."))
             # The dashboard already checked it, but they could have lost their role since then.
             member = await self._member(action.guild_id, action.actor_id)
             actor = await self.actor(action.guild_id, member)

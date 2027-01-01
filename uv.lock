@@ -710,6 +710,7 @@ dependencies = [
     { name = "async-lru" },
     { name = "asyncpg" },
     { name = "attrs" },
+    { name = "babel" },
     { name = "packaging" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
@@ -723,9 +724,6 @@ default-modules-deps = [
     { name = "antlr4-python3-runtime" },
     { name = "lavalink" },
     { name = "msgspec" },
-]
-i18n = [
-    { name = "babel" },
 ]
 lint = [
     { name = "ruff" },
@@ -741,6 +739,7 @@ requires-dist = [
     { name = "async-lru", specifier = ">=2.4.0,<3" },
     { name = "asyncpg", specifier = ">=0.29" },
     { name = "attrs", specifier = ">=23.2,<27" },
+    { name = "babel", specifier = ">=2.18.0,<3" },
     { name = "packaging", specifier = ">=26.3,<27" },
     { name = "python-dotenv", specifier = ">=1.1,<2" },
     { name = "pyyaml", specifier = ">=6.0.3,<7" },
@@ -755,7 +754,6 @@ default-modules-deps = [
     { name = "lavalink", specifier = ">=5.11.1,<6" },
     { name = "msgspec", specifier = ">=0.18.0,<1" },
 ]
-i18n = [{ name = "babel", specifier = ">=2.18.0,<3" }]
 lint = [
     { name = "ruff", specifier = "==0.17.7" },
     { name = "ty", specifier = "==1.4.0" },

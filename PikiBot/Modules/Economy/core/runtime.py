@@ -22,6 +22,7 @@ from ..domain import catalog
 from ..domain.countries import CountryInfo, load_country
 from .cycles import process_pending_cycles
 from .errors import EconomyError, PermissionDenied
+from .i18n import tr
 from .models import Country
 from .rules import Rules
 from .rules_store import load_rules, seed_rules
@@ -104,10 +105,10 @@ class Economy:
         self, ctx: Context | rcrd.Interaction
     ) -> AsyncGenerator[AsyncSession]:
         if ctx.guild_id is None:
-            raise EconomyError("This command can only be used in a server.")
+            raise EconomyError(tr("This command can only be used in a server."))
         if not Database.is_initialized():
             raise EconomyError(
-                "The database is not available yet. Try again in a few seconds."
+                tr("The database is not available yet. Try again in a few seconds.")
             )
         async with Database.acquire() as s:
             yield s
@@ -152,8 +153,8 @@ class Economy:
     async def require_admin(self, ctx: Context | rcrd.Interaction) -> None:
         """Discord administration permission; it does not grant policy authority or ownership."""
         if not await self.can_administer(ctx):
-            raise PermissionDenied("You need the Manage Server permission.")
+            raise PermissionDenied(tr("You need the Manage Server permission."))
 
     async def require_owner(self, ctx: Context) -> None:
         if not await self.bot.is_owner(ctx.author):
-            raise PermissionDenied("Only the bot owner can do this.")
+            raise PermissionDenied(tr("Only the bot owner can do this."))

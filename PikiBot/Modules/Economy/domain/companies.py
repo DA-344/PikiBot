@@ -18,6 +18,7 @@ from ..core.catalog import COMPANY_TYPES
 from ..core.dbutil import bigsum, insert_unique
 from ..core.enums import AccountKind, CompanyType, LedgerEntryKind, PolicyScope
 from ..core.errors import EconomyError, InvalidInput, NotFound, PermissionDenied
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..core.models import (
     Citizen,
@@ -120,7 +121,9 @@ async def get_company(
         )
     ).first()
     if row is None:
-        raise NotFound(f"Company #{company_id} does not exist in this country.")
+        raise NotFound(
+            tr("Company #{id} does not exist in this country.", id=company_id)
+        )
     acc = await Ledger.find_account(
         session, AccountKind.COMPANY, row[0], info.currency_id
     )
@@ -166,11 +169,13 @@ def assert_can_manage(
     if company.company_type is CompanyType.PUBLIC:
         if info.representative_id != user_id:
             raise PermissionDenied(
-                "Public companies are managed by the country's representative."
+                tr("Public companies are managed by the country's representative.")
             )
     elif citizen_id not in company.controllers:
         raise PermissionDenied(
-            "Only a company controller (owner, majority shareholder, or partner) can do this."
+            tr(
+                "Only a company controller (owner, majority shareholder, or partner) can do this."
+            )
         )
 
 
@@ -247,16 +252,23 @@ async def create_company(
         company_type = CompanyType(company_type)
     except ValueError:
         raise InvalidInput(
-            f"Invalid company type. Choose one of: {', '.join(COMPANY_TYPES)}."
+            tr(
+                "Invalid company type. Choose one of: {types}.",
+                types=", ".join(COMPANY_TYPES),
+            )
         ) from None
     sector_data = await catalog.get_sector(session, sector)
     if not 3 <= len(name) <= 40:
-        raise InvalidInput("Company names must be between 3 and 40 characters long.")
+        raise InvalidInput(
+            tr("Company names must be between 3 and 40 characters long.")
+        )
     if sector not in await unlocked_sectors(session, info.id):
-        raise PermissionDenied("That sector has not been unlocked for this country.")
+        raise PermissionDenied(
+            tr("That sector has not been unlocked for this country.")
+        )
     if company_type is not CompanyType.PUBLIC:
         if citizen_id is None or citizen_account is None:
-            raise InvalidInput("A registered citizen must own the company.")
+            raise InvalidInput(tr("A registered citizen must own the company."))
         owned = (
             await session.execute(
                 select(func.count())
@@ -271,7 +283,10 @@ async def create_company(
         ).scalar_one()
         if owned >= rules["business.max_companies_per_citizen"]:
             raise InvalidInput(
-                f"Current decree: each citizen may found at most {rules['business.max_companies_per_citizen']} companies."
+                tr(
+                    "Current decree: each citizen may found at most {limit} companies.",
+                    limit=rules["business.max_companies_per_citizen"],
+                )
             )
     cycle = info.cycle_now()
     ev = evaluate(
@@ -300,7 +315,7 @@ async def create_company(
             session.add(company)
             await session.flush()
     except IntegrityError:
-        raise InvalidInput("A company with that name already exists.") from None
+        raise InvalidInput(tr("A company with that name already exists.")) from None
     await Ledger.ensure_account(
         session,
         country_id=info.id,
@@ -381,7 +396,9 @@ async def withdraw(
     """Withdrawal by a controller. Companies with multiple shareholders must distribute dividends instead."""
     if company.holders > 1 and company.company_type is not CompanyType.PUBLIC:
         raise InvalidInput(
-            "This company has multiple shareholders. Use `eco company dividend` to distribute funds according to their shares."
+            tr(
+                "This company has multiple shareholders. Use `company dividend` to distribute funds according to their shares."
+            )
         )
     await Ledger.post(
         session,
@@ -423,7 +440,7 @@ async def pay_dividends(
     ).all()
     total = sum(q for _, q in rows)
     if total == 0:
-        raise InvalidInput("This company has no active shareholders.")
+        raise InvalidInput(tr("This company has no active shareholders."))
     legs = []
     for cid, qty in rows:
         part = (
@@ -447,7 +464,7 @@ async def pay_dividends(
                 )
             )
     if not legs:
-        raise InvalidInput("The amount is too small to distribute.")
+        raise InvalidInput(tr("The amount is too small to distribute."))
     await Ledger.post(session, LedgerEntryKind.DIVIDEND, legs, key=key, actor_id=actor)
     return len(legs)
 
@@ -466,16 +483,16 @@ async def transfer_shares(
 ) -> None:
     """Transfer shares in a private company, with atomic payment when a price is set."""
     if company.company_type is not CompanyType.PRIVATE:
-        raise InvalidInput("Shares can only be transferred in private companies.")
+        raise InvalidInput(tr("Shares can only be transferred in private companies."))
     if quantity <= 0 or from_citizen == to_citizen:
-        raise InvalidInput("Invalid quantity or recipient.")
+        raise InvalidInput(tr("Invalid quantity or recipient."))
     active = (
         await session.execute(
             select(Citizen.id).where(Citizen.id == to_citizen, Citizen.active.is_(True))
         )
     ).first()
     if active is None:
-        raise NotFound("The recipient is not an active citizen.")
+        raise NotFound(tr("The recipient is not an active citizen."))
     if price > 0:
         src = await Ledger.find_account(
             session, AccountKind.CITIZEN, to_citizen, info.currency_id
@@ -514,7 +531,7 @@ async def transfer_shares(
         .execution_options(synchronize_session=False)
     )
     if taken.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise InvalidInput("You do not own that many shares.")
+        raise InvalidInput(tr("You do not own that many shares."))
     given = await session.execute(
         update(Share)
         .where(Share.company_id == company.id, Share.citizen_id == to_citizen)
@@ -525,7 +542,7 @@ async def transfer_shares(
         await insert_unique(
             session,
             Share(company_id=company.id, citizen_id=to_citizen, quantity=quantity),
-            "A concurrent operation changed these shares.",
+            tr("A concurrent operation changed these shares."),
         )
 
 
@@ -533,7 +550,7 @@ async def coop_add_member(
     session: AsyncSession, company: CompanyInfo, citizen_id: int
 ) -> None:
     if company.company_type is not CompanyType.COOPERATIVE:
-        raise InvalidInput("Only cooperatives can add shareholders by invitation.")
+        raise InvalidInput(tr("Only cooperatives can add shareholders by invitation."))
     exists = (
         await session.execute(
             select(Share.id).where(
@@ -542,11 +559,11 @@ async def coop_add_member(
         )
     ).first()
     if exists:
-        raise InvalidInput("This citizen is already a partner.")
+        raise InvalidInput(tr("This citizen is already a partner."))
     await insert_unique(
         session,
         Share(company_id=company.id, citizen_id=citizen_id, quantity=1),
-        "This citizen is already a partner.",
+        tr("This citizen is already a partner."),
     )
 
 
@@ -567,25 +584,39 @@ async def post_job(
 ) -> int:
     if not 3 <= len(title) <= 48 or not 1 <= slots <= 50:
         raise InvalidInput(
-            "Job titles must be 3 to 48 characters long, with 1 to 50 openings."
+            tr("Job titles must be 3 to 48 characters long, with 1 to 50 openings.")
         )
     if not 1 <= hours <= rules["labor.max_hours_per_shift"]:
         raise PermissionDenied(
-            f"Current decree: shifts can be at most {rules['labor.max_hours_per_shift']} hours long."
+            tr(
+                "Current decree: shifts can be at most {limit} hours long.",
+                limit=rules["labor.max_hours_per_shift"],
+            )
         )
     if not 1 <= shifts <= rules["labor.max_shifts_per_cycle"]:
         raise PermissionDenied(
-            f"Current decree: maximum {rules['labor.max_shifts_per_cycle']} shifts per cycle."
+            tr(
+                "Current decree: maximum {limit} shifts per cycle.",
+                limit=rules["labor.max_shifts_per_cycle"],
+            )
         )
     max_hours = min(rules["labor.max_hours_per_cycle"], MAX_WORK_HOURS_PER_DAY)
     if shifts * hours > max_hours:
         raise PermissionDenied(
-            f"This job asks for {shifts * hours} work hours per day. The limit is {max_hours}, leaving at least 5 hours free."
+            tr(
+                "This job asks for {hours} work hours per day. The limit is {limit}, leaving at least 5 hours free.",
+                hours=shifts * hours,
+                limit=max_hours,
+            )
         )
     minimum = rules["labor.min_wage_per_hour"] * shifts * hours
     if wage < minimum:
         raise PermissionDenied(
-            f"Current minimum wage is {info.fmt(rules['labor.min_wage_per_hour'])}/h → at least {info.fmt(minimum)} for this position."
+            tr(
+                "Current minimum wage is {wage}/h → at least {minimum} for this position.",
+                wage=info.fmt(rules["labor.min_wage_per_hour"]),
+                minimum=info.fmt(minimum),
+            )
         )
     ev = evaluate(
         await load_active(session, info.id, PolicyScope.LABOR),
@@ -654,7 +685,7 @@ async def take_job(
         )
     ).first()
     if job is None:
-        raise NotFound("Job offer not found.")
+        raise NotFound(tr("Job offer not found."))
     company_id, wage, shifts, hours, title = job
     if (
         await session.execute(
@@ -666,7 +697,7 @@ async def take_job(
         )
     ).first():
         raise InvalidInput(
-            "You cannot work for a company in which you are a shareholder."
+            tr("You cannot work for a company in which you are a shareholder.")
         )
     mine = (
         await session.execute(
@@ -677,7 +708,10 @@ async def take_job(
     ).scalar_one()
     if mine >= rules["labor.max_jobs_per_citizen"]:
         raise PermissionDenied(
-            f"Current decree: the maximum is {rules['labor.max_jobs_per_citizen']} concurrent jobs."
+            tr(
+                "Current decree: the maximum is {limit} concurrent jobs.",
+                limit=rules["labor.max_jobs_per_citizen"],
+            )
         )
     staff = (
         await session.execute(
@@ -688,7 +722,9 @@ async def take_job(
     ).scalar_one()
     if staff >= rules["labor.max_workers_per_company"]:
         raise PermissionDenied(
-            "The company has reached the maximum number of workers allowed by decree."
+            tr(
+                "The company has reached the maximum number of workers allowed by decree."
+            )
         )
     scheduled_shifts = scheduled_hours = 0
     active_jobs = (
@@ -710,11 +746,19 @@ async def take_job(
     max_hours = min(rules["labor.max_hours_per_cycle"], MAX_WORK_HOURS_PER_DAY)
     if scheduled_shifts + required > max_shifts:
         raise PermissionDenied(
-            f"You would need {scheduled_shifts + required} shifts per day across your jobs, but the limit is {max_shifts}."
+            tr(
+                "You would need {shifts} shifts per day across your jobs, but the limit is {limit}.",
+                shifts=scheduled_shifts + required,
+                limit=max_shifts,
+            )
         )
     if scheduled_hours + required * hours > max_hours:
         raise PermissionDenied(
-            f"You would need {scheduled_hours + required * hours} work hours per day across your jobs, but the limit is {max_hours} (with 5 hours kept free)."
+            tr(
+                "You would need {hours} work hours per day across your jobs, but the limit is {limit} (with 5 hours kept free).",
+                hours=scheduled_hours + required * hours,
+                limit=max_hours,
+            )
         )
 
     res = await session.execute(
@@ -724,7 +768,7 @@ async def take_job(
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise InvalidInput("This offer has no openings remaining.")
+        raise InvalidInput(tr("This offer has no openings remaining."))
     prev = (
         await session.execute(
             select(Employment).where(
@@ -735,7 +779,7 @@ async def take_job(
     cycle = info.cycle_now()
     if prev is not None:
         if prev.active:
-            raise InvalidInput("You already work for this company.")
+            raise InvalidInput(tr("You already work for this company."))
         (
             prev.active,
             prev.wage,
@@ -754,7 +798,7 @@ async def take_job(
                 hours_per_shift=hours,
                 started_cycle=cycle,
             ),
-            "You already work for this company.",
+            tr("You already work for this company."),
         )
     return title
 
@@ -797,7 +841,7 @@ async def quit_job(session: AsyncSession, citizen_id: int, employment_id: int) -
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise NotFound("You do not have that job.")
+        raise NotFound(tr("You do not have that job."))
 
 
 async def work_cooldown(
@@ -881,7 +925,10 @@ async def register_shift(
         if remaining > 0:
             minutes = max(1, ceil(remaining / 60))
             raise PermissionDenied(
-                f"Your last shift is still in progress. Try again in about {minutes} minute(s)."
+                tr(
+                    "Your last shift is still in progress. Try again in about {minutes} minute(s).",
+                    minutes=minutes,
+                )
             )
     shifts_total, hours_total = (
         await session.execute(
@@ -906,9 +953,13 @@ async def register_shift(
         note = ""
         if done < need:
             if shifts_total + 1 > max_shifts:
-                note = f"legal limit of {max_shifts} shifts per cycle reached"
+                note = tr(
+                    "legal limit of {limit} shifts per cycle reached", limit=max_shifts
+                )
             elif hours_total + hps > max_hours:
-                note = f"legal limit of {max_hours} hours per cycle reached"
+                note = tr(
+                    "legal limit of {limit} hours per cycle reached", limit=max_hours
+                )
             else:
                 try:
                     async with session.begin_nested():
@@ -929,10 +980,23 @@ async def register_shift(
                 except IntegrityError:
                     pass
         out.append(
-            f"🛠️ **{name}**: {done} of {need} shifts, {hps} h each{' — ' + note if note else ''}"
+            tr(
+                "🛠️ **{company}**: {done} of {required} shifts, {hours} h each{note}",
+                company=name,
+                done=done,
+                required=need,
+                hours=hps,
+                note=" — " + note if note else "",
+            )
         )
     out.append(
-        f"Today: {shifts_total} of {max_shifts} shifts and {hours_total} of {max_hours} hours allowed"
+        tr(
+            "Today: {shifts} of {max_shifts} shifts and {hours} of {max_hours} hours allowed",
+            shifts=shifts_total,
+            max_shifts=max_shifts,
+            hours=hours_total,
+            max_hours=max_hours,
+        )
     )
     if not recorded_hours:
         return ShiftRegistration(out)
@@ -1122,7 +1186,7 @@ async def close_periods(session: AsyncSession, info: CountryInfo, cycle: int) ->
                 costs=costs,
                 profit=profit,
             ),
-            "This accounting period is already closed.",
+            tr("This accounting period is already closed."),
         )
         ev = evaluate(
             policies,

@@ -1,0 +1,284 @@
+# German translations of the texts of PikiBot itself, such as the help command.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 19:25+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: de\n"
+"Language-Team: German\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "help"
+msgstr "hilfe"
+
+#. /help, up to 100 characters
+#: help.py
+msgid "See everything that the bot can do"
+msgstr "Sieh dir alles an, was der Bot kann"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "command"
+msgstr "befehl"
+
+#. /help command, up to 100
+msgid "The name of what you want to know more about"
+msgstr "Der Name von dem, worüber du mehr wissen möchtest"
+
+#: errors.py
+msgid "You cannot use this command."
+msgstr "Du kannst diesen Befehl nicht verwenden."
+
+#: errors.py
+msgid "You do not have permission to use this command."
+msgstr "Du hast keine Berechtigung, diesen Befehl zu verwenden."
+
+#: errors.py
+msgid "This command cannot be used here."
+msgstr "Dieser Befehl kann hier nicht verwendet werden."
+
+#: errors.py
+msgid "This command can only be used in age-restricted channels."
+msgstr "Dieser Befehl kann nur in Kanälen mit Altersbeschränkung verwendet werden."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is missing. Usage: `{usage}`"
+msgstr "`{option}` fehlt. Verwendung: `{usage}`"
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is not valid."
+msgstr "`{option}` ist ungültig."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` is not the right type of channel."
+msgstr "`{option}` ist nicht die richtige Art von Kanal."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` was not found. Use a mention or an ID."
+msgstr "`{option}` wurde nicht gefunden. Nutze eine Erwähnung oder eine ID."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a member of this server."
+msgstr "`{option}` muss ein Mitglied dieses Servers sein."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be one of {names}."
+msgstr "`{option}` muss einer dieser Werte sein: {names}."
+
+#. only the words "yes" and "no" are accepted, so they have to stay in English.
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be `yes` or `no`."
+msgstr "`{option}` muss `yes` (ja) oder `no` (nein) sein."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must have at least {count} characters."
+msgstr "`{option}` muss mindestens {count} Zeichen haben."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must have at most {count} characters."
+msgstr "`{option}` darf höchstens {count} Zeichen haben."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a whole number."
+msgstr "`{option}` muss eine ganze Zahl sein."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be a number."
+msgstr "`{option}` muss eine Zahl sein."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be at least {value}."
+msgstr "`{option}` muss mindestens {value} sein."
+
+#: errors.py
+#, python-brace-format
+msgid "`{option}` must be at most {value}."
+msgstr "`{option}` darf höchstens {value} sein."
+
+#: errors.py
+#, python-brace-format
+msgid "{name} is turned off in this server. Whoever manages the server can turn it on in the dashboard."
+msgstr "Das Modul {name} ist auf diesem Server ausgeschaltet. Wer den Server verwaltet, kann es auf der Website einschalten."
+
+#: help.py
+msgid "Shows this message"
+msgstr "Zeigt diese Nachricht"
+
+#: help.py
+#, python-brace-format
+msgid "No command called \"{name}\" found."
+msgstr "Es gibt keinen Befehl namens \"{name}\"."
+
+#: help.py
+#, python-brace-format
+msgid "Command \"{command}\" has no subcommand named {name}"
+msgstr "Der Befehl \"{command}\" hat keinen Unterbefehl namens {name}"
+
+#: help.py
+#, python-brace-format
+msgid "Command \"{command}\" has no subcommands."
+msgstr "Der Befehl \"{command}\" hat keine Unterbefehle."
+
+#: help.py
+msgid "Arguments:"
+msgstr "Argumente:"
+
+#: help.py
+msgid "Commands:"
+msgstr "Befehle:"
+
+#: help.py
+msgid "No description given"
+msgstr "Keine Beschreibung"
+
+#: help.py
+msgid "No Category"
+msgstr "Ohne Kategorie"
+
+#: help.py
+#, python-brace-format
+msgid ""
+"Type {help} command for more info on a command.\n"
+"You can also type {help} category for more info on a category."
+msgstr ""
+"Schreib {help} Befehl, um mehr über einen Befehl zu erfahren.\n"
+"Du kannst auch {help} Kategorie schreiben, um mehr über eine Kategorie zu erfahren."
+
+#: help.py
+#, python-brace-format
+msgid "(default: {value})"
+msgstr "(Standard: {value})"
+
+#: help.py
+msgid "Commands"
+msgstr "Befehle"
+
+#: help.py
+msgid "Aliases:"
+msgstr "Aliasse:"
+
+#: help.py
+#, python-brace-format
+msgid ""
+"Use `{help} [command]` for more info on a command.\n"
+"You can also use `{help} [category]` for more info on a category."
+msgstr ""
+"Nutze `{help} [Befehl]`, um mehr über einen Befehl zu erfahren.\n"
+"Du kannst auch `{help} [Kategorie]` nutzen, um mehr über eine Kategorie zu erfahren."
+
+#. the heading is "Commands", such as in "Economy Commands".
+#: help.py
+#, python-brace-format
+msgid "{category} {heading}"
+msgstr "{category}: {heading}"
+
+#: help.py
+msgid "See every command"
+msgstr "Alle Befehle ansehen"
+
+#: help.py
+msgid "Other commands"
+msgstr "Andere Befehle"
+
+#: help.py
+msgid "In the Apps menu of a user"
+msgstr "Im Apps-Menü eines Nutzers"
+
+#: help.py
+msgid "In the Apps menu of a message"
+msgstr "Im Apps-Menü einer Nachricht"
+
+#. the name of a group, without the one of any of its commands.
+#: help.py
+msgid "alone"
+msgstr "allein"
+
+#: help.py
+#, python-brace-format
+msgid "{count} commands"
+msgstr "{count} Befehle"
+
+#: help.py
+msgid "Apps menu"
+msgstr "Apps-Menü"
+
+#: help.py
+msgid "Open a module to see its commands."
+msgstr "Öffne ein Modul, um seine Befehle zu sehen."
+
+#: help.py
+#, python-brace-format
+msgid "Use {help} with the name of a module or a command to know more about it."
+msgstr "Nutze {help} mit dem Namen eines Moduls oder Befehls, um mehr darüber zu erfahren."
+
+#: help.py
+msgid "Dashboard"
+msgstr "Website"
+
+#: help.py
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: help.py
+msgid "Help"
+msgstr "Hilfe"
+
+#: help.py
+msgid "There are no commands."
+msgstr "Es gibt keine Befehle."
+
+#: help.py
+msgid "Options"
+msgstr "Optionen"
+
+#: help.py
+#, python-brace-format
+msgid "In a message: `{usage}`"
+msgstr "In einer Nachricht: `{usage}`"
+
+#: help.py
+#, python-brace-format
+msgid "Other names in messages: {names}"
+msgstr "Andere Namen in Nachrichten: {names}"
+
+#: help.py
+msgid "(optional)"
+msgstr "(optional)"
+
+#: help.py
+#, python-brace-format
+msgid "There is nothing called “{name}”."
+msgstr "Es gibt nichts namens „{name}“."
+
+#: help.py
+#, python-brace-format
+msgid "There is nothing called “{name}”. Did you mean {options}?"
+msgstr "Es gibt nichts namens „{name}“. Meintest du {options}?"
+
+#: help.py
+msgid " or "
+msgstr " oder "
+
+#: help.py
+#, python-brace-format
+msgid "You cannot use `{command}` here."
+msgstr "Du kannst `{command}` hier nicht verwenden."
+

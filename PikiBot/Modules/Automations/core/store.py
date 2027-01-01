@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from PikiBot.API import Database
 
+from .i18n import tr
 from .models import (
     DisabledSystemRule,
     ExtensionEvent,
@@ -58,7 +59,7 @@ async def _rule(session: AsyncSession, guild_id: int, name: str) -> GuildAutomat
         )
     )
     if row is None:
-        raise AutomationError("No automation with that name exists in this server.")
+        raise AutomationError(tr("No automation with that name exists in this server."))
     return row
 
 
@@ -88,7 +89,7 @@ async def save_rule(guild_id: int, name: str, source: str) -> None:
             )
             if len(existing.all()) >= MAX_RULES:
                 raise AutomationError(
-                    f"This server already has {MAX_RULES} automations."
+                    tr("This server already has {n} automations.", n=MAX_RULES)
                 ) from None
             session.add(GuildAutomations(guild_id=guild_id, name=name, source=source))
         else:

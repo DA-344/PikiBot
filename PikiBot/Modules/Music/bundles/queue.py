@@ -14,6 +14,7 @@ from rcrd.commands import Choice, Option
 from PikiBot.API import Context, group
 
 from ..core import views
+from ..core.i18n import tr
 from ..core.views import COMPONENTS_V2, NO_PINGS
 from ..wrapper import QueueMode
 from .base import MusicBundle
@@ -70,7 +71,8 @@ class QueueBundle(MusicBundle, name="Queue", contexts=[rcrd.InteractionContextTy
         index = self.music.find_index(player, song)
         new = min(position, len(player.queue)) - 1
         track = player.queue.move(index, new)
-        await self.done(ctx, player, f"↕️ {views.link(track)} is now number {new + 1}.")
+        text = tr("↕️ {song} is now number {position}.", song=views.link(track), position=new + 1)
+        await self.done(ctx, player, text)
 
     @queue.duet(name="remove")
     async def remove(self, ctx: Context, song: int) -> None:
@@ -83,7 +85,7 @@ class QueueBundle(MusicBundle, name="Queue", contexts=[rcrd.InteractionContextTy
         """
         player = await self.start(ctx)
         track = player.queue.remove_at(self.music.find_index(player, song))
-        await self.done(ctx, player, f"🗑️ Removed {views.link(track)}.")
+        await self.done(ctx, player, tr("🗑️ Removed {song}.", song=views.link(track)))
 
     async def _suggest(self, interaction: rcrd.Interaction, current: str) -> list[Choice]:
         player = self.music.client.player_manager.get(interaction.guild_id or 0)
@@ -113,7 +115,7 @@ class QueueBundle(MusicBundle, name="Queue", contexts=[rcrd.InteractionContextTy
         """
         player = await self.start(ctx)
         value = self.music.toggle_shuffle(player, enabled)
-        await self.done(ctx, player, "🔀 Random order." if value else "➡️ In order.")
+        await self.done(ctx, player, tr("🔀 Random order.") if value else tr("➡️ In order."))
 
     @queue.duet(name="loop", aliases=("repeat",))
     async def loop(
@@ -141,7 +143,11 @@ class QueueBundle(MusicBundle, name="Queue", contexts=[rcrd.InteractionContextTy
         """
         player = await self.start(ctx)
         value = self.music.toggle_autoplay(player, enabled)
-        text = "♾️ Related songs will play when the queue ends." if value else "♾️ Autoplay is off."
+        text = (
+            tr("♾️ Related songs will play when the queue ends.")
+            if value
+            else tr("♾️ Autoplay is off.")
+        )
         await self.done(ctx, player, text)
 
     @queue.duet(name="clear")
@@ -149,4 +155,4 @@ class QueueBundle(MusicBundle, name="Queue", contexts=[rcrd.InteractionContextTy
         """Remove every song from the queue. The current one continues."""
         player = await self.start(ctx)
         player.queue.clear()
-        await self.done(ctx, player, "🗑️ The queue is empty.")
+        await self.done(ctx, player, tr("🗑️ The queue is empty."))

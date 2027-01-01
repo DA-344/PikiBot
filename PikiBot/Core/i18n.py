@@ -6,14 +6,17 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+import copy
 import enum
 import gettext
+import io
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
-from functools import lru_cache
 from pathlib import Path
-from typing import Any, overload
+from typing import TYPE_CHECKING, Any, overload, override
 
 import rcrd
 from rcrd import commands
@@ -21,14 +24,46 @@ from rcrd.commands.options import check_name, shorten
 
 from .command import LocalizableMixin
 
+if TYPE_CHECKING:
+    from .bot import PikiBot
+
 _log = logging.getLogger(__name__)
 
 __all__ = (
+    "N_",
     "CommandTranslator",
+    "Texts",
     "TranslationContext",
     "TranslationContextLocation",
     "Translator",
 )
+
+
+def _read_catalog(path: Path) -> gettext.GNUTranslations:
+    """Read the catalog at ``path``, which does not have a suffix.
+
+    The ``.po`` file is enough. The compiled one is only used if it is not older.
+    """
+    source = path.with_name(f"{path.name}.po")
+    compiled = path.with_name(f"{path.name}.mo")
+    if compiled.is_file() and (
+        not source.is_file() or compiled.stat().st_mtime >= source.stat().st_mtime
+    ):
+        with compiled.open("rb") as file:
+            return gettext.GNUTranslations(file)
+
+    from babel.messages.mofile import write_mo
+    from babel.messages.pofile import read_po
+
+    buffer = io.BytesIO()
+    with source.open("rb") as file:
+        write_mo(buffer, read_po(file, abort_invalid=True))
+    buffer.seek(0)
+    return gettext.GNUTranslations(buffer)
+
+
+def _tag(locale: str) -> str:
+    return locale.replace("_", "-").casefold()
 
 
 class Translator:
@@ -37,12 +72,13 @@ class Translator:
     Parameters
     ----------
     path: :class:`pathlib.Path`
-        Root directory of compiled catalogs, arranged as
-        ``<path>/<locale>/LC_MESSAGES/<domain>.mo``.
+        Root directory of the catalogs, arranged as
+        ``<path>/<locale>/LC_MESSAGES/<domain>.po``. They do not have to be compiled, but the
+        ``.mo`` files are used if they are up to date.
     default_locale: :class:`str`
         Locale used as the fallback for untranslated messages.
     default_domain: :class:`str`
-        Domain used when a translation call does not specify one. The ``.mo`` suffix is optional.
+        Domain used when a translation call does not specify one. The suffix is optional.
     available_locales: :class:`Sequence`[:class:`str`] | :data:`None`
         Locales to load. If omitted, locales are discovered under ``path``.
     auto_load_catalogs: :class:`bool`
@@ -53,12 +89,13 @@ class Translator:
     available_locales: :class:`tuple`[:class:`str`, ...]
         Locales configured for this translator.
     available_domains: :class:`tuple`[:class:`str`, ...]
-        Domains found in the configured compiled catalogs.
+        Domains found in the configured catalogs.
 
     Notes
     -----
-    Catalogs are cached by locale and domain. Non-default locales fall back to
-    ``default_locale`` when a message is missing.
+    Catalogs are cached by locale and domain. Any locale of Discord can be used: ``es-ES`` and
+    ``es-419`` use ``es`` if they do not have a folder of their own, or if it does not have a message.
+    Then they fall back to ``default_locale``, and finally to the message itself.
     """
 
     def __init__(
@@ -72,37 +109,19 @@ class Translator:
     ) -> None:
         self.path: Path = path
         self.default_locale: str = default_locale
-        self.default_domain: str = default_domain.removesuffix(".mo")
-        self.available_locales: tuple[str, ...]
+        self.default_domain: str = _domain(default_domain)
+        self.available_locales: tuple[str, ...] = tuple(available_locales or ())
+        # Everything that was asked for, and the files themselves.
+        self._catalogs: dict[tuple[str, str], gettext.NullTranslations] = {}
+        self._files: dict[tuple[str, str], gettext.NullTranslations] = {}
 
         if available_locales is None:
-            self.available_locales = tuple(
-                directory.name
-                for directory in path.iterdir()
-                if directory.is_dir() and (directory / "LC_MESSAGES").is_dir()
-            )
-        else:
-            self.available_locales = tuple(available_locales)
-
-        self._locale_catalog: dict[str, tuple[str, ...]] = {
-            locale: tuple(
-                catalog.stem
-                for catalog in (self.path / locale / "LC_MESSAGES").glob("*.mo")
-            )
-            for locale in self.available_locales
-        }
-
+            self._find_locales()
+        self._reload_locale_catalog()
         # unlike _locale_catalog, this registers all catalogs that were at least
         # seen once in any locale.
-        self.available_domains: tuple[str, ...] = tuple(
-            sorted(
-                {
-                    domain
-                    for domains in self._locale_catalog.values()
-                    for domain in domains
-                }
-            )
-        )
+        self.available_domains: tuple[str, ...] = ()
+        self.reload_automatic_available_domains()
 
         if auto_load_catalogs:
             self.load_catalogs()
@@ -120,10 +139,25 @@ class Translator:
                 _log.debug("Loading locale %s domain %s", locale, domain)
                 self.load_catalog(locale, domain)
 
-    @lru_cache(maxsize=None)
-    def load_catalog(
-        self, locale: str, domain: str
-    ) -> gettext.GNUTranslations | gettext.NullTranslations:
+    def match_locales(self, locale: str) -> tuple[str, ...]:
+        """Return the available locales that can be used for another one, the best ones first.
+
+        The default locale is not included unless it matches.
+        """
+        requested = _tag(locale)
+        language = requested.partition("-")[0]
+        tags = {_tag(available): available for available in self.available_locales}
+        found = [
+            tags[tag] for tag in dict.fromkeys((requested, language)) if tag in tags
+        ]
+        if not found:
+            # Portuguese from Portugal is closer to the one from Brazil than to English.
+            found = [
+                tags[tag] for tag in sorted(tags) if tag.partition("-")[0] == language
+            ][:1]
+        return tuple(found)
+
+    def load_catalog(self, locale: str, domain: str) -> gettext.NullTranslations:
         """Load the translation catalog for the specified locale.
 
         Parameters
@@ -135,23 +169,36 @@ class Translator:
 
         Returns
         -------
-        :class:`gettext.GNUTranslations` | :class:`gettext.NullTranslations`
-            The loaded translation catalog for the specified locale and domain.
+        :class:`gettext.NullTranslations`
+            The loaded translation catalog for the specified locale and domain, with its fallbacks.
         """
-        domain = domain.removesuffix(".mo")
-        catalog = gettext.translation(
-            domain=domain,
-            localedir=str(self.path),
-            languages=[locale],
-            fallback=True,
-        )
-        if locale != self.default_locale:
-            catalog.add_fallback(self.load_catalog(self.default_locale, domain))
-        return catalog
+        key = (locale, _domain(domain))
+        if key not in self._catalogs:
+            catalog = gettext.NullTranslations()
+            locales = (
+                *self.match_locales(locale),
+                *self.match_locales(self.default_locale),
+            )
+            for name in dict.fromkeys(locales):
+                catalog.add_fallback(copy.copy(self._load_file(name, key[1])))
+            self._catalogs[key] = catalog
+        return self._catalogs[key]
 
-    def default_catalog(
-        self, domain: str
-    ) -> gettext.GNUTranslations | gettext.NullTranslations:
+    def _load_file(self, locale: str, domain: str) -> gettext.NullTranslations:
+        key = (locale, domain)
+        if key not in self._files:
+            found = gettext.NullTranslations()
+            if domain in self.get_locale_domains(locale):
+                path = self.path / locale / "LC_MESSAGES" / domain
+                try:
+                    found = _read_catalog(path)
+                except Exception:
+                    # A mistake in a translation should not stop the bot.
+                    _log.exception("Could not read the translations of %s", path)
+            self._files[key] = found
+        return self._files[key]
+
+    def default_catalog(self, domain: str) -> gettext.NullTranslations:
         """Alias for :meth:`load_catalog` with ``locale`` as :attr:`default_locale`."""
         return self.load_catalog(self.default_locale, domain)
 
@@ -288,12 +335,17 @@ class Translator:
 
     def reload_automatic_available_locales(self) -> None:
         """Reload the list of automatically available locales."""
-        self.available_locales = tuple(
-            directory.name
-            for directory in self.path.iterdir()
-            if directory.is_dir() and (directory / "LC_MESSAGES").is_dir()
-        )
+        self._find_locales()
         self._reload_locale_catalog()
+
+    def _find_locales(self) -> None:
+        self.available_locales = tuple(
+            sorted(
+                directory.name
+                for directory in self.path.iterdir()
+                if (directory / "LC_MESSAGES").is_dir()
+            )
+        )
 
     def reload_automatic_available_domains(self) -> None:
         """Reload the list of automatically available domains."""
@@ -308,10 +360,16 @@ class Translator:
         )
 
     def _reload_locale_catalog(self) -> None:
-        self._locale_catalog = {
+        self._locale_catalog: dict[str, tuple[str, ...]] = {
             locale: tuple(
-                catalog.stem
-                for catalog in (self.path / locale / "LC_MESSAGES").glob("*.mo")
+                sorted(
+                    {
+                        catalog.stem
+                        for catalog in (self.path / locale / "LC_MESSAGES").glob(
+                            "*.[mp]o"
+                        )
+                    }
+                )
             )
             for locale in self.available_locales
         }
@@ -322,7 +380,8 @@ class Translator:
         This means that whenever a translation is requested after clearing the cache,
         the catalogs will be reloaded from disk.
         """
-        self.load_catalog.cache_clear()
+        self._catalogs.clear()
+        self._files.clear()
 
     def reload(self) -> None:
         """Reload the whole translator.
@@ -332,6 +391,114 @@ class Translator:
         self.clear_cache()
         self.reload_automatic_available_locales()
         self.reload_automatic_available_domains()
+
+
+class CoreTranslator(Translator):
+    """The translations of the bot itself, such as the ones of the help command.
+
+    Parameters
+    ----------
+    default_locale: :class:`str`
+        Locale used as the fallback for untranslated messages.
+    custom: :class:`Translator` | :data:`None`
+        The translations of whoever hosts the bot, which replace the ones that come with it.
+    """
+
+    PATH = Path(__file__).parent / "locales"
+
+    def __init__(
+        self, *, default_locale: str, custom: Translator | None = None
+    ) -> None:
+        super().__init__(path=self.PATH, default_locale=default_locale)
+        self.custom: Translator | None = custom
+
+    @override
+    def translate_sync(
+        self, message: str, locale: str, *, domain: str | None = None
+    ) -> str:
+        if self.custom is not None and self.custom.match_locales(locale):
+            found = self.custom.translate_sync(message, locale, domain=domain)
+            if found != message:
+                return found
+        # The domain can only be one of the custom ones.
+        return super().translate_sync(message, locale)
+
+
+# The bot and the language of what is being answered in the current task.
+_answering: ContextVar[tuple[PikiBot, str] | None] = ContextVar(
+    "answering", default=None
+)
+
+
+@contextmanager
+def answering(bot: PikiBot, locale: str | None) -> Generator[None]:
+    """Make :class:`Texts` use a language. See :meth:`PikiBot.use_locale`."""
+    token = _answering.set((bot, locale) if locale is not None else None)
+    try:
+        yield
+    finally:
+        _answering.reset(token)
+
+
+def N_(message: str) -> str:
+    """Mark a text that is translated later, such as the ones of a constant. It is returned as it is."""
+    return message
+
+
+class Texts:
+    """Translates the texts of a module or plugin without waiting, and without a context.
+
+    It uses the language of the command, button or form that is being answered, so it can be used in
+    any function that they call, even for the message of an error::
+
+        tr = Texts(__name__)
+
+        raise NotEnoughMoney(tr("You need {amount}.", amount=amount))
+
+    Anywhere else, such as in a loop, the language is set with :meth:`PikiBot.use_locale`. Texts are
+    not translated without it.
+
+    Parameters
+    ----------
+    module: :class:`str`
+        The import name of any file of the extension, such as ``__name__``.
+    domain: :class:`str` | :data:`None`
+        The catalog. If omitted, the one set in ``extension.yml`` is used.
+    """
+
+    def __init__(self, module: str, *, domain: str | None = None) -> None:
+        self.module = module
+        self.domain = domain
+
+    def __call__(self, message: str, /, **values: Any) -> str:
+        """Translate a text, and then replace its ``{placeholders}`` if there are values."""
+        found = self._translate(message)
+        if not values:
+            return found
+        try:
+            return found.format(**values)
+        except (LookupError, ValueError, AttributeError):
+            if found == message:
+                raise
+            # A mistake in a translation should not stop the command.
+            _log.exception("Ignoring a translation with wrong placeholders: %r", found)
+            return message.format(**values)
+
+    def _translate(self, message: str) -> str:
+        current = _answering.get()
+        if current is None:
+            return message
+        bot, locale = current
+        translator = bot.translator_for(self.module)
+        if translator is None:
+            return message
+        if LocalizableMixin.GLOBAL_CATALOG_VALIDATOR is not None:
+            locale = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR(locale)
+        return translator.translate_sync(message, locale, domain=self.domain)
+
+
+def _domain(name: str) -> str:
+    return name.removesuffix(".mo").removesuffix(".po")
 
 
 class TranslationContextLocation(enum.Enum):
@@ -357,18 +524,14 @@ class TranslationContext:
 
 
 class CommandTranslator:
-    """Localizes the commands registered on Discord with a :class:`~.Translator`."""
+    """Localizes the commands registered on Discord with the :class:`~.Translator` of each one."""
 
-    def __init__(self, translator: Translator) -> None:
-        self._underlying: Translator = translator
-
-    def load(self) -> None:
-        """Load every catalog."""
-        # we can call it here, because if it was already called it'd be cached
-        self._underlying.load_catalogs()
+    def __init__(self, bot: PikiBot) -> None:
+        self._bot: PikiBot = bot
 
     def translate(
         self,
+        translator: Translator,
         string: str,
         locale: rcrd.Locale,
         context: TranslationContext,
@@ -379,12 +542,21 @@ class CommandTranslator:
         catalog_name = locale.value
         if LocalizableMixin.GLOBAL_CATALOG_VALIDATOR is not None:
             catalog_name = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR(catalog_name)
-        if domain is None and LocalizableMixin.GLOBAL_DOMAIN_GETTER is not None:
+        if (
+            domain is None
+            and LocalizableMixin.GLOBAL_DOMAIN_GETTER is not None
+            # The extensions with their own translations choose the catalog too.
+            and (
+                translator is self._bot.translator
+                or isinstance(translator, CoreTranslator)
+            )
+        ):
             domain = LocalizableMixin.GLOBAL_DOMAIN_GETTER(catalog_name, context)
-        return self._underlying.translate_sync(string, catalog_name, domain=domain)
+        return translator.translate_sync(string, catalog_name, domain=domain)
 
     def _translations(
         self,
+        translator: Translator,
         string: str,
         location: str,
         data: Any,
@@ -395,7 +567,9 @@ class CommandTranslator:
         context = TranslationContext(TranslationContextLocation[location], data)
         translations: dict[str, str] = {}
         for locale in rcrd.Locale:
-            translated = self.translate(string, locale, context, domain=domain)
+            translated = self.translate(
+                translator, string, locale, context, domain=domain
+            )
             if translated == string:
                 continue
             try:
@@ -415,8 +589,11 @@ class CommandTranslator:
         if (
             not isinstance(command, LocalizableMixin)
             or not isinstance(command, commands.BaseCommand)
-            or not command.localize
+            or not command.is_localized(self._bot)
         ):
+            return
+        translator = command.get_translator(self._bot)
+        if translator is None:
             return
 
         # The original values are kept, so the commands can be localized again.
@@ -432,6 +609,7 @@ class CommandTranslator:
         kind = "group" if isinstance(command, commands.Group) else "command"
         is_menu = isinstance(command, commands.ContextMenu)
         command.name_localizations = self._translations(
+            translator,
             command.name,
             f"{kind}_name",
             command,
@@ -442,6 +620,7 @@ class CommandTranslator:
         if is_menu:
             return
         command.description_localizations = self._translations(
+            translator,
             command.description,
             f"{kind}_description",
             command,
@@ -451,18 +630,22 @@ class CommandTranslator:
         )
         if isinstance(command, commands.Command):
             command.parameters = {
-                name: self._localize_parameter(parameter, domain)
+                name: self._localize_parameter(translator, parameter, domain)
                 for name, parameter in given[2].items()
             }
 
     def _localize_parameter(
-        self, parameter: commands.CommandParameter, domain: str | None
+        self,
+        translator: Translator,
+        parameter: commands.CommandParameter,
+        domain: str | None,
     ) -> commands.CommandParameter:
         settings = parameter.settings
         choices = tuple(
             replace(
                 choice,
                 name_localizations=self._translations(
+                    translator,
                     choice.name,
                     "choice_name",
                     choice,
@@ -479,6 +662,7 @@ class CommandTranslator:
             settings=replace(
                 settings,
                 name_localizations=self._translations(
+                    translator,
                     parameter.name,
                     "parameter_name",
                     parameter,
@@ -487,6 +671,7 @@ class CommandTranslator:
                     check_name,
                 ),
                 description_localizations=self._translations(
+                    translator,
                     parameter.description,
                     "parameter_description",
                     parameter,

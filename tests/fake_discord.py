@@ -14,6 +14,7 @@ from typing import Any
 import rcrd
 
 from PikiBot.API import ModuleSwitches, SystemAutomations
+from PikiBot.Core.i18n import answering
 
 GUILD = 100
 CHANNEL, STAFF_CHANNEL, FORUM = 200, 201, 202
@@ -167,6 +168,20 @@ class Discord:
         self.extensions: list[Any] = []
         bot: Any = self
         self.switches = ModuleSwitches(bot)
+        # The language of every server, and what translates to it.
+        self.locale = "en"
+        self.translator: Any = None
+        self.languages = SimpleNamespace(resolve=self._resolve)
+
+    async def _resolve(self, _: int) -> str:
+        return self.locale
+
+    def use_locale(self, locale: str | None) -> Any:
+        bot: Any = self
+        return answering(bot, locale)
+
+    def translator_for(self, _: str) -> Any:
+        return self.translator
 
     def new_id(self) -> int:
         now = (int(time.time() * 1000) - 1420070400000) << 22

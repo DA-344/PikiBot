@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from . import schemas as sc
 from .enums import PolicyScope
 from .errors import InvalidInput, NotFound, PolicyValidationError
+from .i18n import N_, tr
 from .models import Policy, PolicyApplication, PolicyVersion
 from .policy_engine import (
     Evaluation,
@@ -97,7 +98,7 @@ def _check(scope: str, definition: Any) -> sc.PolicyDefinition:
         raise PolicyValidationError(errors)
     if len(msgspec.json.encode(parsed)) > MAX_DEFINITION_BYTES:
         raise PolicyValidationError(
-            [f"The definition exceeds {MAX_DEFINITION_BYTES} bytes"]
+            [tr("The definition exceeds {limit} bytes", limit=MAX_DEFINITION_BYTES)]
         )
     return parsed
 
@@ -111,7 +112,7 @@ async def _get(session: AsyncSession, country_id: int, policy_id: int) -> Policy
         )
     ).scalar_one_or_none()
     if p is None:
-        raise NotFound(f"Policy #{policy_id} does not exist in this country.")
+        raise NotFound(tr("Policy #{id} does not exist in this country.", id=policy_id))
     return p
 
 
@@ -129,9 +130,9 @@ async def create_policy(
     valid_until_cycle: int | None = None,
 ) -> int:
     if not 3 <= len(name) <= 48:
-        raise InvalidInput("Policy names must be between 3 and 48 characters long.")
+        raise InvalidInput(tr("Policy names must be between 3 and 48 characters long."))
     if not -1000 <= priority <= 1000:
-        raise InvalidInput("Priority must be between -1000 and 1000.")
+        raise InvalidInput(tr("Priority must be between -1000 and 1000."))
     scope = PolicyScope(scope)
     definition = _check(scope.value, definition)
     active = (
@@ -143,7 +144,10 @@ async def create_policy(
     ).scalar_one()
     if active >= settings.max_active_policies:
         raise InvalidInput(
-            f"Maximum of {settings.max_active_policies} active policies reached."
+            tr(
+                "Maximum of {limit} active policies reached.",
+                limit=settings.max_active_policies,
+            )
         )
     clash = (
         await session.execute(
@@ -153,7 +157,9 @@ async def create_policy(
         )
     ).scalar_one_or_none()
     if clash is not None:
-        raise InvalidInput(f"A policy named “{name}” already exists (#{clash}).")
+        raise InvalidInput(
+            tr("A policy named “{name}” already exists (#{id}).", name=name, id=clash)
+        )
     p = Policy(
         country_id=country_id,
         name=name,
@@ -228,7 +234,9 @@ async def rollback_policy(
         )
     ).scalar_one_or_none()
     if old is None:
-        raise NotFound(f"Policy #{policy_id} has no version {version}.")
+        raise NotFound(
+            tr("Policy #{id} has no version {version}.", id=policy_id, version=version)
+        )
     return await edit_policy(
         session,
         country_id,
@@ -268,33 +276,33 @@ TEMPLATES: dict[str, tuple[PolicyScope, int, str]] = {
     "vat": (
         PolicyScope.TRANSACTION,
         0,
-        "5% VAT on sales, paid by the buyer (tag `vat`)",
+        N_("5% VAT on sales, paid by the buyer (tag `vat`)"),
     ),
     "food_exempt": (
         PolicyScope.TRANSACTION,
         10,
-        "Exempt food and agricultural products from VAT",
+        N_("Exempt food and agricultural products from VAT"),
     ),
     "corporate_tax": (
         PolicyScope.COMPANY_PERIOD,
         0,
-        "Progressive corporate tax (10/20/30%)",
+        N_("Progressive corporate tax (10/20/30%)"),
     ),
     "mining_license": (
         PolicyScope.ACTIVITY,
         0,
-        "Require a license to produce in the mining sector",
+        N_("Require a license to produce in the mining sector"),
     ),
-    "import_tariff": (PolicyScope.IMPORT, 0, "General 10% tariff on imports"),
+    "import_tariff": (PolicyScope.IMPORT, 0, N_("General 10% tariff on imports")),
     "farm_subsidy": (
         PolicyScope.TRANSACTION,
         0,
-        "3% subsidy for sales of agricultural goods",
+        N_("3% subsidy for sales of agricultural goods"),
     ),
     "min_wage": (
         PolicyScope.LABOR,
         0,
-        "Minimum wage of 5 major currency units per cycle",
+        N_("Minimum wage of 5 major currency units per cycle"),
     ),
 }
 
@@ -302,7 +310,12 @@ TEMPLATES: dict[str, tuple[PolicyScope, int, str]] = {
 def build_template(name: str, decimals: int) -> tuple[PolicyScope, int, dict[str, Any]]:
     """Return (scope, priority, definition) for a template, with amounts in major currency units."""
     if name not in TEMPLATES:
-        raise NotFound(f"Unknown template. Available templates: {', '.join(TEMPLATES)}")
+        raise NotFound(
+            tr(
+                "Unknown template. Available templates: {templates}",
+                templates=", ".join(TEMPLATES),
+            )
+        )
     scope, prio, _ = TEMPLATES[name]
     d: dict[str, Any]
     if name == "vat":
@@ -331,7 +344,7 @@ def build_template(name: str, decimals: int) -> tuple[PolicyScope, int, dict[str
             "effects": [
                 {
                     "type": "tax",
-                    "label": "Corporate tax",
+                    "label": tr("Corporate tax"),
                     "bracket_mode": "marginal",
                     "brackets": [
                         {"up_to": _m(1_000, decimals), "rate": "0.10"},
@@ -351,16 +364,19 @@ def build_template(name: str, decimals: int) -> tuple[PolicyScope, int, dict[str
                 ]
             },
             "effects": [
-                {"type": "prohibit", "message": "Mining requires a government license."}
+                {
+                    "type": "prohibit",
+                    "message": tr("Mining requires a government license."),
+                }
             ],
         }
     elif name == "import_tariff":
-        d = {"effects": [{"type": "tariff", "rate": "0.10", "label": "Arancel"}]}
+        d = {"effects": [{"type": "tariff", "rate": "0.10", "label": tr("Tariff")}]}
     elif name == "farm_subsidy":
         d = {
             "when": {"var": "good.sector", "op": "eq", "value": "agriculture"},
             "effects": [
-                {"type": "subsidy", "rate": "0.03", "label": "Agricultural subsidy"}
+                {"type": "subsidy", "rate": "0.03", "label": tr("Agricultural subsidy")}
             ],
         }
     else:
@@ -370,7 +386,7 @@ def build_template(name: str, decimals: int) -> tuple[PolicyScope, int, dict[str
                     "type": "limit",
                     "var": "wage",
                     "min": _m(5, decimals),
-                    "message": "Wage is below the minimum.",
+                    "message": tr("Wage is below the minimum."),
                 }
             ]
         }

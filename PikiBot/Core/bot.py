@@ -11,7 +11,7 @@ import io
 import logging
 import signal
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import redirect_stdout, suppress
+from contextlib import AbstractContextManager, redirect_stdout, suppress
 from pathlib import Path
 from typing import Any, Final
 
@@ -25,13 +25,27 @@ from .bundle import PikiBundle
 from .command import LocalizableMixin, PikiCommandTree, PikiGroup, lookup_context
 from .context import Context
 from .database import Database
+from .errors import explain_error
 from .events import direct_url
 from .extension import Extension, ExtensionInfo
 from .help import PikiCollapsibleHelpCommand, PikiHelpCommand
-from .i18n import CommandTranslator, TranslationContext, Translator
+from .i18n import (
+    CommandTranslator,
+    CoreTranslator,
+    TranslationContext,
+    Translator,
+    answering,
+)
+from .languages import GuildLanguages
 from .logs import setup_logging
 from .prefixes import GuildPrefixes
-from .switches import ModuleDisabled, ModuleSwitches, guild_of, owner_of
+from .switches import (
+    ModuleDisabled,
+    ModuleSwitches,
+    extension_key,
+    guild_of,
+    owner_of,
+)
 
 _log = logging.getLogger(__name__)
 
@@ -57,19 +71,22 @@ class PikiBot(
     auto_load_plugins: :class:`bool`
         Load plugins during :meth:`setup_hook`.
     use_i18n: :class:`bool`
-        Create a :class:`Translator` and enable command localization.
-    default_locale: :class:`str` | :data:`None`
-        Fallback catalog locale. Required when ``use_i18n`` is true.
+        Use the translations of the modules and plugins that have them, and of ``locales_path``.
+    default_locale: :class:`str`
+        Language of the servers that did not choose one and whose language is not known, and
+        fallback of the texts that are not translated.
     locales_path: :class:`pathlib.Path` | :data:`None`
-        Directory containing compiled locale catalogs. Required when ``use_i18n`` is true.
+        Directory with the catalogs for the commands that are not part of an extension, and for the
+        extensions without ``locales`` in their ``extension.yml``.
     available_locales: :class:`Sequence`[:class:`str`] | :data:`None`
         Catalog locales to load. If omitted, locales are discovered from ``locales_path``.
     default_translator_domain: :class:`str`
         Gettext domain used when a command does not specify one.
     auto_load_translator_catalogs: :class:`bool`
-        Load discovered catalogs when the translator is created.
+        Load the catalogs of ``locales_path`` when the bot is created.
     global_catalog_validator: :class:`Callable` | :data:`None`
-        Normalize Discord locale values to catalog names.
+        Normalize Discord locale values to catalog names. It is rarely needed, because ``es-ES``
+        already uses ``es`` if there is nothing more specific.
     global_domain_getter: :class:`Callable` | :data:`None`
         Select a gettext domain from a catalog and a :class:`TranslationContext`.
     tree_cls: :class:`type`
@@ -100,7 +117,10 @@ class PikiBot(
     Attributes
     ----------
     translator: :class:`Translator` | :data:`None`
-        Configured translator, if ``use_i18n`` is enabled.
+        The translations in ``locales_path``, if ``use_i18n`` is enabled. The extensions can have
+        their own, see :meth:`translate`.
+    languages: :class:`GuildLanguages`
+        The language that each server chose.
     database: :class:`type`[:class:`Database`]
         Database facade used by the bot.
     automations: :class:`SystemAutomations`
@@ -136,10 +156,10 @@ class PikiBot(
         intents: rcrd.Intents | int,
         auto_load_default_modules: bool = True,
         auto_load_plugins: bool = True,
-        default_locale: str | None = None,
+        default_locale: str = "en",
         locales_path: Path | None = None,
         available_locales: Sequence[str] | None = None,
-        use_i18n: bool = False,
+        use_i18n: bool = True,
         default_translator_domain: str = "messages",
         auto_load_translator_catalogs: bool = True,
         global_catalog_validator: Callable[[str], str] | None = None,
@@ -160,6 +180,8 @@ class PikiBot(
         self.auto_load_default_modules: bool = auto_load_default_modules
         self.auto_load_plugins: bool = auto_load_plugins
 
+        self.use_i18n: bool = use_i18n
+        self.default_locale: str = default_locale
         self._translator: Translator | None = None
 
         LocalizableMixin.GLOBAL_CATALOG_VALIDATOR = global_catalog_validator
@@ -172,10 +194,7 @@ class PikiBot(
         self._use_db_events: bool = use_db_events
         self._db_events_url: str | None = db_events_url
 
-        if use_i18n:
-            assert default_locale and locales_path, (
-                "i18n requires default_locale, locales_path, and locales_messages_file to be set"
-            )
+        if use_i18n and locales_path is not None:
             self._translator = Translator(
                 default_locale=default_locale,
                 path=locales_path,
@@ -184,6 +203,13 @@ class PikiBot(
                 auto_load_catalogs=auto_load_translator_catalogs,
             )
 
+        self._core_translator: CoreTranslator | None = (
+            CoreTranslator(default_locale=default_locale, custom=self._translator)
+            if use_i18n
+            else None
+        )
+
+        self._languages = GuildLanguages(self)
         self._prefixes = GuildPrefixes(prefix)
         super().__init__(
             intents=intents,
@@ -192,6 +218,8 @@ class PikiBot(
             **kwargs,
         )
         self._commands = tree_cls(self)
+        if use_i18n:
+            self._commands.translator = CommandTranslator(self)
         self.description: str | None = description
         self.dashboard_url: str | None = (dashboard_url or "").rstrip("/") or None
 
@@ -217,6 +245,107 @@ class PikiBot(
     def translator(self) -> Translator | None:
         """Returns the translator instance associated with the bot, if applicable."""
         return self._translator
+
+    @property
+    def languages(self) -> GuildLanguages:
+        """Returns the language that each server chose."""
+        return self._languages
+
+    @property
+    def available_locales(self) -> tuple[str, ...]:
+        """The default language, and the ones that something is translated to."""
+        translators = (
+            self._core_translator,
+            self._translator,
+            *(ext.translator for ext in self.extensions),
+        )
+        found = {
+            locale.replace("_", "-")
+            for translator in translators
+            if translator is not None
+            for locale in translator.available_locales
+        }
+        return (self.default_locale, *sorted(found - {self.default_locale}))
+
+    def find_extension(self, module: str | None) -> Extension | None:
+        """Return the loaded extension that a Python module is part of.
+
+        Parameters
+        ----------
+        module: :class:`str` | :data:`None`
+            The import name of any of its files, such as ``__name__``, or its
+            :attr:`Extension.key`.
+        """
+        key = extension_key(module) or module
+        return next((ext for ext in self._extensions.values() if ext.key == key), None)
+
+    def translator_for(self, module: str | None) -> Translator | None:
+        """Return the translations of an extension, or the ones of the bot if it has none.
+
+        The parameter is the one of :meth:`find_extension`. The files of ``PikiBot.Core``, such as
+        the one of the help command, have their own translations.
+        """
+        if module is not None and module.startswith("PikiBot.Core."):
+            return self._core_translator
+        extension = self.find_extension(module)
+        if extension is not None and extension.info.locales is not None:
+            return extension.translator
+        return self._translator
+
+    async def translate(
+        self,
+        object: Any,
+        module: str | None,
+        *,
+        guild_id: int | None = None,
+        locale: str | None = None,
+        domain: str | None = None,
+    ) -> Any:
+        """Translate something with the translations of a module or plugin.
+
+        This is for what is not a command, such as a loop or a button. Commands can use
+        :meth:`Context.translate`::
+
+            text = await bot.translate("The giveaway ended", __name__, guild_id=guild_id)
+
+        Parameters
+        ----------
+        object: Any
+            A string, an embed, a component, or a list of components.
+        module: :class:`str` | :data:`None`
+            The import name of any file of the extension, such as ``__name__``.
+        guild_id: :class:`int` | :data:`None`
+            The server whose language is used.
+        locale: :class:`str` | :data:`None`
+            The language to use instead of the one of the server.
+        domain: :class:`str` | :data:`None`
+            The catalog. If omitted, the one set in ``extension.yml`` is used.
+
+        Returns
+        -------
+        Any
+            The translated object, or the same one if there are no translations.
+        """
+        translator = self.translator_for(module)
+        if translator is None:
+            return object
+        locale = locale or await self.languages.resolve(guild_id)
+        validator = LocalizableMixin.GLOBAL_CATALOG_VALIDATOR
+        if validator is not None:
+            locale = validator(locale)
+        return await translator.translate_object(object, locale, domain=domain)
+
+    def use_locale(self, locale: str | None) -> AbstractContextManager[None]:
+        """Set the language that :class:`Texts` uses in the current task.
+
+        It is already set while a command, a button or a form is answered. This is for the rest::
+
+            with bot.use_locale(await bot.languages.resolve(guild_id)):
+                await channel.send(tr("The giveaway ended"))
+
+        With ``None``, texts are not translated, such as the ones that are read by other programs.
+        """
+        return answering(self, locale)
 
     @property
     def database(self) -> type[Database]:
@@ -286,10 +415,6 @@ class PikiBot(
         if self.auto_load_plugins:
             await self.load_plugins()
 
-        if self.translator is not None:
-            self.commands.translator = CommandTranslator(self.translator)
-            self.commands.translator.load()
-
         if self.use_db:
             if not self._db_engine:
                 raise RuntimeError("Database engine not provided.")
@@ -331,7 +456,11 @@ class PikiBot(
 
         # This is how servers stop or restart a process. By default it ends immediately, without
         # closing the bot, so the modules could not store anything.
-        loop, task, terminated = asyncio.get_running_loop(), asyncio.current_task(), False
+        loop, task, terminated = (
+            asyncio.get_running_loop(),
+            asyncio.current_task(),
+            False,
+        )
 
         def terminate() -> None:
             nonlocal terminated
@@ -376,7 +505,8 @@ class PikiBot(
     async def _run_text(self, message: rcrd.Message) -> None:
         # rcrd resolves prefix commands by their registered (source) names.
         # The tree uses this context to try the localized names too.
-        with lookup_context(self.get_context(message)):
+        locale = await self.languages.resolve(message.guild_id)
+        with lookup_context(self.get_context(message)), self.use_locale(locale):
             await super()._run_text(message)
 
     # -- modules that are turned off
@@ -395,7 +525,7 @@ class PikiBot(
             getattr(item, "callback", None), getattr(item, "bundle", None)
         )
         if module is not None and not await self.switches.is_enabled(guild_id, module):
-            raise ModuleDisabled(self.switches.title(module))
+            raise ModuleDisabled(self.switches.title(module), module)
 
     async def _run_handler(
         self, event: str, handler: Callable[[Any], Any], payload: Any
@@ -403,6 +533,21 @@ class PikiBot(
         # Every listener goes through here. For commands, buttons and forms, the handler is a
         # method of rcrd that finds which one it is.
         module = owner_of(handler)
+        if isinstance(payload, rcrd.Interaction):
+            # The contexts cannot wait for the database, so it is read before.
+            await self.languages.get(payload.guild_id)
+            with self.use_locale(self.languages.of_interaction(payload)):
+                await self._run_enabled(event, handler, payload, module)
+        else:
+            await self._run_enabled(event, handler, payload, module)
+
+    async def _run_enabled(
+        self,
+        event: str,
+        handler: Callable[[Any], Any],
+        payload: Any,
+        module: str | None,
+    ) -> None:
         if module is None or await self.switches.is_enabled(guild_of(payload), module):
             await super()._run_handler(event, handler, payload)
 
@@ -430,7 +575,7 @@ class PikiBot(
         try:
             await self._require_module(interaction.guild_id, listener)
         except ModuleDisabled as error:
-            await interaction.respond(f"❌ {error}", ephemeral=True)
+            await interaction.respond(f"❌ {explain_error(error)}", ephemeral=True)
             return False
         return True
 
@@ -591,7 +736,7 @@ class PikiBot(
                 raise ImportError(
                     f"Failed to create the tables of extension {extension.info.name!r}"
                 ) from e
-            self.switches.extensions_changed()
+            self._extensions_changed()
 
     async def _create_missing_tables(self, extension: Extension) -> None:
         # The tables of the extensions that load before connecting are created by the connection.
@@ -647,7 +792,7 @@ class PikiBot(
             self._extensions = {
                 item.info.name: item for item in self._extensions.values()
             }
-        self.switches.extensions_changed()
+        self._extensions_changed()
 
     async def unload_extension(self, name: str) -> None:
         """Unload an extension by its name.
@@ -658,6 +803,11 @@ class PikiBot(
             The name of the extension to unload.
         """
         await self._unload_extension(name)
+        self._extensions_changed()
+
+    def _extensions_changed(self) -> None:
+        # The commands that were reloaded could be in the cache.
+        self.clear_commands_translation_cache()
         self.switches.extensions_changed()
 
     async def _unload_extension(self, name: str) -> None:

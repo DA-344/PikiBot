@@ -19,13 +19,23 @@ from PikiBot.API import (
     PikiBundle,
     PikiDuet,
     context_menu,
+    explain_error,
     group,
 )
 
 from ..core import store, views
 from ..core.durations import DAY, parse_duration
 from ..core.errors import GiveawayError
-from ..core.options import MAX_ROLES, MAX_TICKETS, MAX_WINNERS, Options, Perk, is_emoji
+from ..core.i18n import tr, tr_problem
+from ..core.options import (
+    MAX_AMOUNT,
+    MAX_ROLES,
+    MAX_TICKETS,
+    MAX_WINNERS,
+    Options,
+    Perk,
+    is_emoji,
+)
 from ..core.runtime import Giveaways
 from ..core.store import GiveawayInfo, Status
 from . import forms
@@ -39,13 +49,32 @@ __all__ = ("PanelBundle",)
 _P = rcrd.Permissions
 
 
-def _number(text: str, name: str, maximum: int, minimum: int = 0) -> int:
+def _number(text: str, maximum: int, minimum: int = 0) -> int:
     text = re.sub(r"[\s.,]", "", text)
-    if not text:
-        return 0
     if not text.isdecimal() or not minimum <= int(text) <= maximum:
-        raise GiveawayError(f"{name} has to be a number from {minimum} to {maximum:,}.")
+        raise GiveawayError(
+            tr(
+                "Write a whole number from {min} to {max}.",
+                min=minimum,
+                max=f"{maximum:,}",
+            )
+        )
     return int(text)
+
+
+def _wait(join: str, duration: int, *, started: bool = False) -> int:
+    """Seconds before the end when people can no longer enter, from how long they can."""
+    join = join.strip()
+    if not join:
+        return 0
+    if started and join == "0":
+        return duration
+    time = parse_duration(join)
+    if time > duration:
+        raise GiveawayError(
+            tr("People cannot join for longer than the giveaway lasts.")
+        )
+    return duration - time
 
 
 async def _allowed(member: rcrd.Member, permission: rcrd.Permissions) -> bool:
@@ -59,7 +88,7 @@ async def _allowed(member: rcrd.Member, permission: rcrd.Permissions) -> bool:
 def _prize(text: str) -> str:
     prize = " ".join(text.split())
     if not 0 < len(prize) <= 200:
-        raise GiveawayError("The prize needs between 1 and 200 characters.")
+        raise GiveawayError(tr("The prize needs between 1 and 200 characters."))
     return prize
 
 
@@ -94,10 +123,10 @@ class PanelBundle(
         """Check that someone can manage the giveaways of the server they are in."""
         guild_id, member = source.guild_id, source.member
         if guild_id is None or member is None:
-            raise GiveawayError("Giveaways only work in servers.")
+            raise GiveawayError(tr("Giveaways only work in servers."))
         if not Database.is_initialized():
             raise GiveawayError(
-                "The database is not available yet. Try again in a few seconds."
+                tr("The database is not available yet. Try again in a few seconds.")
             )
         if not await _allowed(member, _P.MANAGE_GUILD):
             managers = (await store.settings(guild_id)).manager_roles
@@ -105,7 +134,9 @@ class PanelBundle(
             owner = user is not None and await self.bot.is_owner(user)
             if not owner and not managers & set(member.roles):
                 raise GiveawayError(
-                    "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaway panel`."
+                    tr(
+                        "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaway panel`."
+                    )
                 )
         return guild_id, member
 
@@ -114,7 +145,7 @@ class PanelBundle(
         guild_id, member = await self.require_manager(interaction)
         if not await _allowed(member, _P.MANAGE_GUILD):
             raise GiveawayError(
-                "You need the Manage Server permission to change the settings."
+                tr("You need the Manage Server permission to change the settings.")
             )
         return guild_id
 
@@ -130,7 +161,9 @@ class PanelBundle(
         if not roles:
             return
         if not await _allowed(member, _P.MANAGE_ROLES):
-            raise GiveawayError("You need the Manage Roles permission to give roles.")
+            raise GiveawayError(
+                tr("You need the Manage Roles permission to give roles.")
+            )
         cache = self.bot.cache
         guild, user = cache.guild(guild_id), self.bot.user
         limit = await self._top_role(guild_id, member)
@@ -142,16 +175,26 @@ class PanelBundle(
             own = await self._top_role(guild_id, me)
         for role in roles:
             if role.managed or role.id == guild_id:
-                raise GiveawayError(f"{role.mention} cannot be given to anyone.")
+                raise GiveawayError(
+                    tr("{role} cannot be given to anyone.", role=role.mention)
+                )
             if role.permissions & ELEVATED_PERMISSIONS:
                 raise GiveawayError(
-                    f"{role.mention} can moderate the server, so it cannot be a prize."
+                    tr(
+                        "{role} can moderate the server, so it cannot be a prize.",
+                        role=role.mention,
+                    )
                 )
             if role.position >= limit:
-                raise GiveawayError(f"{role.mention} is not below your highest role.")
+                raise GiveawayError(
+                    tr("{role} is not below your highest role.", role=role.mention)
+                )
             if role.position >= own:
                 raise GiveawayError(
-                    f"I cannot give {role.mention}. Drag my role above it in the settings of the server."
+                    tr(
+                        "I cannot give {role}. Drag my role above it in the settings of the server.",
+                        role=role.mention,
+                    )
                 )
 
     # -- commands
@@ -160,7 +203,9 @@ class PanelBundle(
     async def on_command_error(self, ctx: Any, error: Exception) -> None:
         if isinstance(error, (UsageError, GiveawayError)):
             await ctx.respond(
-                components=views.card(f"❌ {error}", views.ERROR_COLOR),
+                components=views.card(
+                    f"❌ {explain_error(error, ctx)}", views.ERROR_COLOR
+                ),
                 flags=views.COMPONENTS_V2,
                 allowed_mentions=views.NO_PINGS,
                 ephemeral=True,
@@ -169,7 +214,10 @@ class PanelBundle(
         raise error
 
     @group(
-        "giveaway", "Giveaways of this server", fallback="panel", aliases=("giveaways",)
+        "giveaway",
+        "Giveaways of this server",
+        fallback="panel",
+        aliases=("giveaways",),
     )
     async def giveaway(self, ctx: Context) -> None:
         """Open the panel of the giveaways, where everything can be done."""
@@ -193,9 +241,11 @@ class PanelBundle(
         guild_id, member = await self.require_manager(source)
         channel_id = channel_id or source.channel_id
         if channel_id is None:
-            raise GiveawayError("Choose a channel.")
+            raise GiveawayError(tr("Choose a channel."))
         if not 1 <= winners <= MAX_WINNERS:
-            raise GiveawayError(f"There can be from 1 to {MAX_WINNERS} winners.")
+            raise GiveawayError(
+                tr("There can be from 1 to {max} winners.", max=MAX_WINNERS)
+            )
         giveaway_id = await store.create(
             guild_id=guild_id,
             channel_id=channel_id,
@@ -239,7 +289,9 @@ class PanelBundle(
         info = await self._quick(ctx, *options)
         if info.status == Status.DRAFT:
             await store.remove(info.id, info.guild_id)
-            raise GiveawayError(info.problem or "It could not start.")
+            raise GiveawayError(
+                tr_problem(info.problem) if info.problem else tr("It could not start.")
+            )
 
     @answered(new=True)
     async def _quick_panel(
@@ -252,11 +304,28 @@ class PanelBundle(
     ) -> None:
         """Start a giveaway, and show the panel to manage it to whoever started it."""
         info = await self._quick(interaction, duration, prize, winners, channel_id)
+        await tell(interaction, self._started(info))
+
+    def _started(self, info: GiveawayInfo) -> views.Parts:
+        """What whoever starts a giveaway sees. If it could not start, it can be fixed."""
         if info.status == Status.DRAFT:
-            parts = views.editor(info)
+            return views.editor(info)
+        channel = f"<#{info.channel_id}>"
+        if info.status == Status.SCHEDULED:
+            notice = tr(
+                "🗓️ It will start {when} in {channel}.",
+                when=views.when(info.starts_at),
+                channel=channel,
+            )
         else:
-            parts = views.manage(info, f"🚀 The giveaway is in <#{info.channel_id}>.")
-        await tell(interaction, parts)
+            notice = tr("🚀 The giveaway is in {channel}.", channel=channel)
+        return views.manage(info, notice)
+
+    @giveaway.command(name="create")
+    async def create(self, ctx: Context) -> None:
+        """Build a giveaway step by step: requirements, extra tickets, look and more."""
+        if ctx.interaction is not None:
+            await self.new_form(ctx.interaction, "build")
 
     @context_menu("Manage giveaway")
     async def manage_message(
@@ -265,7 +334,7 @@ class PanelBundle(
         guild_id, _ = await self.require_manager(interaction)
         giveaway_id = await store.find_by_message(message.id, guild_id)
         if giveaway_id is None:
-            raise GiveawayError("That message is not a giveaway.")
+            raise GiveawayError(tr("That message is not a giveaway."))
         await interaction.respond(
             components=views.manage(await store.get(giveaway_id, guild_id)),
             flags=views.COMPONENTS_V2,
@@ -309,7 +378,7 @@ class PanelBundle(
         guild_id = await self._require_admin(interaction)
         roles = {int(value) for value in interaction.values} - {guild_id}  # everyone
         await store.set_manager_roles(guild_id, roles)
-        await self._show_settings(interaction, guild_id, "✅ Saved.")
+        await self._show_settings(interaction, guild_id, tr("✅ Saved."))
 
     @rcrd.component_listener("gw:blocked")
     @answered()
@@ -318,7 +387,7 @@ class PanelBundle(
     ) -> None:
         guild_id, _ = await self.require_manager(interaction)
         await store.toggle_blocked(guild_id, map(int, interaction.values))
-        await self._show_settings(interaction, guild_id, "✅ Saved.")
+        await self._show_settings(interaction, guild_id, tr("✅ Saved."))
 
     @rcrd.component_listener("gw:reset:0")
     @answered()
@@ -326,53 +395,51 @@ class PanelBundle(
         guild_id, _ = await self.require_manager(interaction)
         await store.set_defaults(guild_id, None)
         await self._show_settings(
-            interaction, guild_id, "✅ New giveaways will start from scratch."
+            interaction, guild_id, tr("✅ New giveaways will start from scratch.")
         )
 
     # -- creating
 
-    @rcrd.component_listener("gw:new:0")
-    async def new_form(self, interaction: rcrd.Interaction) -> None:
+    @rcrd.component_listener("gw:new:{kind}")
+    async def new_form(self, interaction: rcrd.Interaction, kind: str) -> None:
         try:
             await self.require_manager(interaction)
-            await interaction.send_modal(
-                "gw:create",
-                "New giveaway",
-                [
-                    rcrd.Label(
-                        "What is the prize?", rcrd.TextInput("prize", max_length=200)
-                    ),
-                    rcrd.Label(
-                        "How long does it last?",
-                        rcrd.TextInput("duration", max_length=40, value="1 day"),
-                        description="For example: 30m, 2h 30m, 3 days",
-                    ),
-                    rcrd.Label(
-                        "How many winners?",
-                        rcrd.TextInput("winners", max_length=2, value="1"),
-                        description="You can change everything else before it starts",
-                    ),
-                ],
-            )
+            title, fields = forms.new(kind == "quick")
+            await interaction.send_modal(f"gw:create:{kind}", title, fields)
         except GiveawayError as error:
             await respond_error(interaction, error, deferred=False)
 
-    @rcrd.modal_listener("gw:create")
+    @rcrd.modal_listener("gw:create:{kind}")
     @answered()
     async def on_create(
-        self, interaction: rcrd.Interaction, prize: str, duration: str, winners: str
+        self,
+        interaction: rcrd.Interaction,
+        kind: str,
+        prize: str,
+        duration: str,
+        winners: str,
+        join: str = "",
     ) -> None:
+        amount = _number(winners, MAX_WINNERS, 1)
+        if kind == "quick":
+            info = await self._quick(interaction, duration, prize, amount)
+            await show(interaction, self._started(info))
+            return
         guild_id, member = await self.require_manager(interaction)
         if interaction.channel_id is None:
-            raise GiveawayError("Giveaways only work in servers.")
+            raise GiveawayError(tr("Giveaways only work in servers."))
+        lasts = parse_duration(duration)
+        wait = _wait(join, lasts)
         giveaway_id = await store.create(
             guild_id=guild_id,
             channel_id=interaction.channel_id,
             host_id=member.id,
             prize=_prize(prize),
-            duration=parse_duration(duration),
-            winners=_number(winners, "The number of winners", MAX_WINNERS, 1),
+            duration=lasts,
+            winners=amount,
         )
+        if wait:
+            await store.edit(giveaway_id, guild_id, options={"wait": wait})
         await show(interaction, views.editor(await store.get(giveaway_id)))
 
     async def _start(
@@ -393,15 +460,7 @@ class PanelBundle(
     async def launch(self, interaction: rcrd.Interaction, giveaway_id: int) -> None:
         guild_id, _ = await self.require_manager(interaction)
         info = await self._start(giveaway_id, guild_id)
-        if info.status == Status.DRAFT:
-            await show(interaction, views.editor(info))
-            return
-        notice = (
-            f"🗓️ It will start {views.when(info.starts_at)} in <#{info.channel_id}>."
-            if info.status == Status.SCHEDULED
-            else f"🚀 The giveaway is in <#{info.channel_id}>."
-        )
-        await show(interaction, views.manage(info, notice))
+        await show(interaction, self._started(info))
 
     @rcrd.component_listener("gw:default:{giveaway_id}")
     @answered()
@@ -413,7 +472,7 @@ class PanelBundle(
         await store.set_defaults(guild_id, info.options)
         await show(
             interaction,
-            views.editor(info, "📌 New giveaways will start with these settings."),
+            views.editor(info, tr("📌 New giveaways will start with these settings.")),
         )
 
     @rcrd.component_listener("gw:discard:{giveaway_id}")
@@ -436,7 +495,7 @@ class PanelBundle(
         guild_id, _ = await self.require_manager(interaction)
         info = await store.get(giveaway_id, guild_id)
         if info.status not in (Status.DRAFT, Status.SCHEDULED):
-            raise GiveawayError("The channel cannot be changed after it starts.")
+            raise GiveawayError(tr("The channel cannot be changed after it starts."))
         await store.edit(giveaway_id, guild_id, channel_id=int(interaction.values[0]))
         await show(interaction, views.editor(await store.get(giveaway_id, guild_id)))
 
@@ -502,7 +561,7 @@ class PanelBundle(
             options,
             prize=_prize(prize),
             description=description.strip()[:1000],
-            winners=_number(winners, "The number of winners", MAX_WINNERS, 1),
+            winners=_number(winners, MAX_WINNERS, 1),
         )
 
     @rcrd.modal_listener("gw:form:{giveaway_id}:time")
@@ -514,19 +573,25 @@ class PanelBundle(
         duration: str,
         repeat: int = 0,
         starts_in: str = "",
+        join: str | None = None,
     ) -> None:
         guild_id, _ = await self.require_manager(interaction)
         info = await store.get(giveaway_id, guild_id)
         starts = parse_duration(starts_in) if starts_in.strip() else 0
         if info.status == Status.SCHEDULED and not starts:
             raise GiveawayError(
-                "Write when it starts, or press **Start now** in its panel."
+                tr("Write when it starts, or press **Start now** in its panel.")
             )
+        lasts = parse_duration(duration)
+        options = {"repeat": repeat}
+        if join is not None or not info.options.drop:  # drops do not have the field
+            started = info.status in (Status.RUNNING, Status.PAUSED)
+            options["wait"] = _wait(join or "", lasts, started=started)
         await self._save(
             interaction,
             giveaway_id,
-            {"repeat": repeat},
-            time_left=parse_duration(duration),
+            options,
+            time_left=lasts,
             starts_in=starts,
         )
 
@@ -545,16 +610,21 @@ class PanelBundle(
         emoji, image = emoji.strip() or "🎉", image.strip()
         if not is_emoji(emoji):
             raise GiveawayError(
-                "That is not an emoji. To use one of this server, write a backslash before it in a message and copy the result."
+                tr(
+                    "That is not an emoji. To use one of this server, write a backslash before it in a message and copy the result."
+                )
             )
         if image and not re.fullmatch(r"https://[^\s.]+\.\S+", image):
             raise GiveawayError(
-                "The image has to be a link that starts with `https://`."
+                tr("The image has to be a link that starts with `https://`.")
             )
         if ping is not None and not ping.mentionable:
             if not await _allowed(member, _P.MENTION_EVERYONE):
                 raise GiveawayError(
-                    f"You do not have permission to mention {ping.mention}."
+                    tr(
+                        "You do not have permission to mention {role}.",
+                        role=ping.mention,
+                    )
                 )
         await self._save(
             interaction,
@@ -567,59 +637,159 @@ class PanelBundle(
             },
         )
 
-    @rcrd.modal_listener("gw:form:{giveaway_id}:roles")
+    # -- requirements
+
+    async def _save_needs(
+        self, interaction: rcrd.Interaction, giveaway_id: int, options: dict[str, Any]
+    ) -> None:
+        """Change the requirements, and show them again to go on adding."""
+        guild_id, _ = await self.require_manager(interaction)
+        await store.edit(giveaway_id, guild_id, options=options)
+        self.giveaways.wake()
+        info = await store.get(giveaway_id, guild_id)
+        await show(interaction, views.requirements(info))
+
+    @rcrd.component_listener("gw:needs:{giveaway_id}")
     @answered()
-    async def on_roles(
+    async def needs(self, interaction: rcrd.Interaction, giveaway_id: int) -> None:
+        guild_id, _ = await self.require_manager(interaction)
+        info = await store.get(giveaway_id, guild_id)
+        await show(interaction, views.requirements(info))
+
+    @rcrd.component_listener("gw:need:{giveaway_id}")
+    async def need(
+        self,
+        interaction: rcrd.Interaction,
+        select: rcrd.StringSelect,
+        giveaway_id: int,
+    ) -> None:
+        name = interaction.values[0]
+        if name not in forms.NEEDS:
+            await self._need_switch(interaction, giveaway_id, name)
+            return
+        try:
+            guild_id, _ = await self.require_manager(interaction)
+            info = await store.get(giveaway_id, guild_id)
+            await interaction.send_modal(
+                f"gw:need:{giveaway_id}:{name}",
+                tr(views.REQUIREMENTS[name][1]),
+                forms.NEEDS[name](info),
+            )
+        except GiveawayError as error:
+            await respond_error(interaction, error, deferred=False)
+
+    @answered()
+    async def _need_switch(
+        self, interaction: rcrd.Interaction, giveaway_id: int, name: str
+    ) -> None:
+        """Add a requirement that has nothing to choose."""
+        if name in ("boosting", "tag"):
+            await self._save_needs(interaction, giveaway_id, {name: True})
+
+    @rcrd.component_listener("gw:unneed:{giveaway_id}:{name}")
+    @answered()
+    async def unneed(
+        self, interaction: rcrd.Interaction, giveaway_id: int, name: str
+    ) -> None:
+        if name not in views.REQUIREMENTS:
+            return
+        options = {name: getattr(Options(), name)}
+        if name == "messages":
+            options["message_channels"] = []
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.component_listener("gw:match:{giveaway_id}:{match}")
+    @answered()
+    async def set_match(
+        self, interaction: rcrd.Interaction, giveaway_id: int, match: str
+    ) -> None:
+        await self._save_needs(interaction, giveaway_id, {"match_any": match == "any"})
+
+    async def _check_both(
         self,
         interaction: rcrd.Interaction,
         giveaway_id: int,
-        required: list[rcrd.Role],
-        blocked: list[rcrd.Role],
-        bypass: list[rcrd.Role],
-        match: str = "any",
+        roles: list[rcrd.Role],
+        other: str,
     ) -> None:
-        await self.require_manager(interaction)
-        needed = {role.id for role in required}
-        both = [role.mention for role in blocked if role.id in needed]
+        """Nobody could enter if a role was needed and forbidden."""
+        guild_id, _ = await self.require_manager(interaction)
+        options = (await store.get(giveaway_id, guild_id)).options
+        both = [role.mention for role in roles if role.id in getattr(options, other)]
         if both:
             raise GiveawayError(
-                f"{', '.join(both)} cannot be needed and forbidden at the same time."
+                tr(
+                    "{roles} cannot be needed and forbidden at the same time.",
+                    roles=", ".join(both),
+                )
             )
-        await self._save(
-            interaction,
-            giveaway_id,
-            {
-                "required_roles": [role.id for role in required],
-                "required_all": match == "all" and len(required) > 1,
-                "blocked_roles": [role.id for role in blocked],
-                "bypass_roles": [role.id for role in bypass],
-            },
-        )
 
-    @rcrd.modal_listener("gw:form:{giveaway_id}:rules")
+    @rcrd.modal_listener("gw:need:{giveaway_id}:required_roles")
     @answered()
-    async def on_rules(
+    async def on_required_roles(
         self,
         interaction: rcrd.Interaction,
         giveaway_id: int,
-        messages: str = "",
-        member_days: str = "",
-        account_days: str = "",
-        win_days: str = "",
-        boosting: bool = False,
+        roles: list[rcrd.Role],
+        match: str = "any",
     ) -> None:
-        await self.require_manager(interaction)
-        await self._save(
-            interaction,
-            giveaway_id,
-            {
-                "messages": _number(messages, "The amount of messages", 100_000),
-                "member_days": _number(member_days, "The days in the server", 3650),
-                "account_days": _number(account_days, "The age of the account", 3650),
-                "win_days": _number(win_days, "The days without winning", 3650),
-                "boosting": boosting,
-            },
-        )
+        await self._check_both(interaction, giveaway_id, roles, "blocked_roles")
+        options = {
+            "required_roles": [role.id for role in roles],
+            "required_all": match == "all" and len(roles) > 1,
+        }
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.modal_listener("gw:need:{giveaway_id}:blocked_roles")
+    @answered()
+    async def on_blocked_roles(
+        self, interaction: rcrd.Interaction, giveaway_id: int, roles: list[rcrd.Role]
+    ) -> None:
+        await self._check_both(interaction, giveaway_id, roles, "required_roles")
+        options = {"blocked_roles": [role.id for role in roles]}
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.modal_listener("gw:form:{giveaway_id}:bypass")
+    @answered()
+    async def on_bypass(
+        self, interaction: rcrd.Interaction, giveaway_id: int, roles: list[rcrd.Role]
+    ) -> None:
+        options = {"bypass_roles": [role.id for role in roles]}
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.modal_listener("gw:need:{giveaway_id}:messages")
+    @answered()
+    async def on_messages(
+        self,
+        interaction: rcrd.Interaction,
+        giveaway_id: int,
+        amount: str,
+        channels: list[rcrd.Channel],
+    ) -> None:
+        options = {
+            "messages": _number(amount, MAX_AMOUNT, 1),
+            "message_channels": [channel.id for channel in channels],
+        }
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.modal_listener("gw:need:{giveaway_id}:voice")
+    @answered()
+    async def on_voice(
+        self, interaction: rcrd.Interaction, giveaway_id: int, amount: str
+    ) -> None:
+        options = {"voice": _number(amount, MAX_AMOUNT, 1)}
+        await self._save_needs(interaction, giveaway_id, options)
+
+    @rcrd.modal_listener("gw:need:{giveaway_id}:{name}")
+    @answered()
+    async def on_days(
+        self, interaction: rcrd.Interaction, giveaway_id: int, name: str, amount: str
+    ) -> None:
+        if name in ("member_days", "account_days", "win_days"):
+            options = {name: _number(amount, 3650, 1)}
+            await self._save_needs(interaction, giveaway_id, options)
+
+    # -- the rest of the forms
 
     @rcrd.modal_listener("gw:form:{giveaway_id}:perks")
     @answered()
@@ -633,7 +803,7 @@ class PanelBundle(
     ) -> None:
         guild_id, _ = await self.require_manager(interaction)
         info = await store.get(giveaway_id, guild_id)
-        amount = _number(tickets, "The amount of tickets", MAX_TICKETS)
+        amount = _number(tickets, MAX_TICKETS)
         extra = parse_duration(claim, maximum=30 * DAY) if claim.strip() else 0
         chosen = {role.id for role in roles}
         perks = [perk for perk in info.options.perks if perk.role not in chosen]
@@ -641,7 +811,10 @@ class PanelBundle(
             perks += [Perk(role.id, amount, extra) for role in roles]
         if len(perks) > MAX_ROLES:
             raise GiveawayError(
-                f"There can be at most {MAX_ROLES} roles with extra tickets."
+                tr(
+                    "There can be at most {max} roles with extra tickets.",
+                    max=MAX_ROLES,
+                )
             )
         await self._save(interaction, giveaway_id, {"perks": perks})
 
@@ -693,7 +866,7 @@ class PanelBundle(
             guild_id, _ = await self.require_manager(interaction)
             info = await store.get(giveaway_id, guild_id)
             if not info.current:
-                raise GiveawayError("Nobody won this giveaway.")
+                raise GiveawayError(tr("Nobody won this giveaway."))
             title, fields = forms.reroll(info)
             await interaction.send_modal(f"gw:reroll:{giveaway_id}", title, fields)
         except GiveawayError as error:
@@ -712,22 +885,26 @@ class PanelBundle(
                 return
             case "end!":
                 await store.end(giveaway_id, guild_id)
-                notice = "🏁 The giveaway has ended."
+                notice = tr("🏁 The giveaway has ended.")
             case "cancel!":
                 await store.cancel(giveaway_id, guild_id)
-                notice = "🚫 The giveaway was cancelled."
+                notice = tr("🚫 The giveaway was cancelled.")
             case "pause":
                 await store.pause(giveaway_id, guild_id)
-                notice = "⏸️ Nobody can enter until you resume it, and the time does not pass."
+                notice = tr(
+                    "⏸️ Nobody can enter until you resume it, and the time does not pass."
+                )
             case "resume":
                 await store.resume(giveaway_id, guild_id)
-                notice = "▶️ The giveaway goes on."
+                notice = tr("▶️ The giveaway goes on.")
             case "start":
                 info = await self._start(giveaway_id, guild_id, now=True)
                 if info.status == Status.DRAFT:
                     await show(interaction, views.editor(info))
                     return
-                notice = f"🚀 The giveaway is in <#{info.channel_id}>."
+                notice = tr(
+                    "🚀 The giveaway is in {channel}.", channel=f"<#{info.channel_id}>"
+                )
             case "copy":
                 copied = await store.copy(giveaway_id, guild_id, member.id)
                 await show(interaction, views.editor(await store.get(copied, guild_id)))
@@ -736,7 +913,7 @@ class PanelBundle(
                 await store.remove(giveaway_id, guild_id)
                 found = await store.list_guild(guild_id)
                 await show(
-                    interaction, views.hub(found, 0, "🗑️ The giveaway was deleted.")
+                    interaction, views.hub(found, 0, tr("🗑️ The giveaway was deleted."))
                 )
                 return
         await self.giveaways.run(giveaway_id)
@@ -759,6 +936,8 @@ class PanelBundle(
         info = await store.get(giveaway_id, guild_id)
         new = [winner.mention for winner in info.current if winner.id not in before]
         notice = (
-            f"🎲 New: {', '.join(new)}" if new else "Nobody else who entered can win."
+            tr("🎲 New: {names}", names=", ".join(new))
+            if new
+            else tr("Nobody else who entered can win.")
         )
         await show(interaction, views.manage(info, notice))

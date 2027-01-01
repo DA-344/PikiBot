@@ -15,6 +15,7 @@ import rcrd
 
 from ..core import views
 from ..core.errors import SupportError
+from ..core.i18n import tr
 from ..core.views import COMPONENTS_V2, ERROR_COLOR, NO_PINGS, Parts
 
 __all__ = ("answered", "respond_error", "show", "tell")
@@ -49,12 +50,14 @@ async def respond_error(
     interaction: rcrd.Interaction, error: Exception, *, deferred: bool
 ) -> None:
     if isinstance(error, SupportError):
-        text = f"❌ {error}"
+        text = f"❌ {error.translated()}"
     elif isinstance(error, (rcrd.Forbidden, rcrd.NotFound)):
-        text = "❌ Discord does not let me do it. Tell the team of the server to check my permissions."
+        text = tr(
+            "❌ Discord does not let me do it. Tell the team of the server to check my permissions."
+        )
     else:
         _log.error("Unexpected support error", exc_info=error)
-        text = "❌ Something went wrong. The error has been logged."
+        text = tr("❌ Something went wrong. The error has been logged.")
     send = interaction.followup if deferred else interaction.respond
     await send(
         components=views.card(text, ERROR_COLOR),

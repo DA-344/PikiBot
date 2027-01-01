@@ -9,10 +9,12 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import re
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -25,7 +27,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from test_client import Api, connected, user
 
 from PikiBot.API import Database
+from PikiBot.Core.i18n import Translator, answering
 from PikiBot.Core.permissions import ELEVATED_PERMISSIONS
+from PikiBot.Modules.Pikit.bundles.proposals import ProposalBundle
 from PikiBot.Modules.Pikit.core import (
     guild_settings,
     outside,
@@ -36,8 +40,9 @@ from PikiBot.Modules.Pikit.core import (
     store,
     views,
 )
-from PikiBot.Modules.Pikit.core.errors import PikitError
+from PikiBot.Modules.Pikit.core.errors import ERRORS, PikitError
 from PikiBot.Modules.Pikit.core.operations import (
+    PLACE,
     CreateOperation,
     DeleteOperation,
     MoveOperation,
@@ -51,6 +56,7 @@ from PikiBot.Modules.Pikit.core.planner import Outcome
 from PikiBot.Modules.Pikit.core.runtime import Pikit
 from PikiBot.Modules.Pikit.core.state import Overwrite, Place
 
+LOCALES = Path(runtime.__file__).parents[1] / "locales"
 GUILD, OTHER_GUILD = 100, 101
 CHAT, RULES, VOICE = 200, 201, 202
 ME, OWNER, MOD, HELPER = 1, 2, 10, 11
@@ -790,6 +796,10 @@ class Discord:
         self.off: set[int] = set()
         self.edits: list[tuple[int, Any, str]] = []
         self.premium_tier = 0
+        # The language of every server, and what translates to it.
+        self.locale = "en"
+        self.translator: Any = None
+        self.languages = SimpleNamespace(resolve=self._resolve)
         self.features: list[str] = []
         self.emojis: list[Any] = []
         self.rules_channel_id = self.public_updates_channel_id = None
@@ -831,6 +841,16 @@ class Discord:
         self.premium_progress_bar_enabled = False
         self.rules: list[Any] = []
         self.onboarding: Any = None
+
+    async def _resolve(self, _: int) -> str:
+        return self.locale
+
+    def use_locale(self, locale: str | None) -> Any:
+        bot: Any = self
+        return answering(bot, locale)
+
+    def translator_for(self, _: str) -> Any:
+        return self.translator
 
     async def edit(self, *, reason: str, **sent: Any) -> Discord:
         await self.happens("before_edit")
@@ -1820,8 +1840,8 @@ def test_what_commands_show_of_each_change(play: Any) -> None:
         shown = views.proposal(found, None)[0].to_dict()["components"][0]["content"]
         for expected in (
             "topic, ~~Hello~~ → **Bye**",
-            "Send messages for **role100** ❌",
-            "**role302**: Kick members ✅",
+            "Send Messages for **role100** ❌",
+            "**role302**: Kick Members ✅",
             "🔊Talk: to **Two**, to the top",
             "#chat: after #rules",
             "sound quality, ~~64 kbps~~ → **96 kbps**",
@@ -3535,3 +3555,208 @@ def test_two_things_with_the_same_name() -> None:
     found = planner.adapt(base, operations, names)
     assert [item.target for item in found] == [CHAT, 9002, 9003]
     assert parse(dump(found)) == found
+
+
+# -- languages
+
+
+def _shown(data: Any) -> list[str]:
+    """Every text that people see, also the ones of the buttons."""
+    if isinstance(data, list):
+        return [found for item in data for found in _shown(item)]
+    if not isinstance(data, dict):
+        return []
+    found = [
+        data[key]
+        for key in ("content", "label", "placeholder", "description")
+        if isinstance(data.get(key), str)
+    ]
+    assert len(data.get("label") or "") <= 80
+    return found + [item for value in data.values() for item in _shown(value)]
+
+
+class Person:
+    """Someone who uses the commands and the buttons. Keeps everything that is answered."""
+
+    def __init__(self, world: World, user_id: int = MOD) -> None:
+        self.world, self.seen = world, []
+        self.bundle = ProposalBundle(world.discord, world.pikit)  # ty: ignore[invalid-argument-type]
+        self.guild_id = GUILD
+        self.member = SimpleNamespace(
+            id=user_id, permissions=rcrd.Permissions.MANAGE_GUILD
+        )
+        self.modal_values: dict[str, Any] = {}
+
+    async def defer(self, **_: Any) -> None: ...
+
+    async def respond(self, *, components: Any, **_: Any) -> None:
+        self.seen += _shown([part.to_dict() for part in components])
+
+    async def send_modal(self, _: str, title: str, fields: Any) -> None:
+        data = [field.to_dict() for field in fields]
+        assert len(title) <= 45 and all(len(item["label"]) <= 45 for item in data)
+        self.seen += [title, *_shown(data)]
+
+    async def use(self, listener: Any, *args: Any) -> None:
+        """Like the bot does, which sets the language and explains the errors."""
+        handler: Any = ProposalBundle.on_command_error
+        with self.world.discord.use_locale(self.world.discord.locale):
+            try:
+                await listener.callback(self.bundle, self, *args)
+            except PikitError as problem:
+                await handler.callback(self.bundle, self, problem)
+
+
+def _translator(locale: str | None) -> Any:
+    """Without a language, every translation is marked, to find the texts that do not have one."""
+    if locale is not None:
+        return Translator(path=LOCALES, default_locale="en")
+    return SimpleNamespace(translate_sync=lambda text, *_, **__: f"«{text}»")
+
+
+def _unmarked(text: str) -> str:
+    """What is left without the translations, the mentions and the names."""
+    while (inner := re.sub(r"«[^«»]*»", "", text)) != text:
+        text = inner
+    return re.sub(r"<[^>]*>|[#🔊]\w+|\*\*[^*]*\*\*|ID \d+|kbps|720p", "", text)
+
+
+_LOCALE_NAMES = [None, *sorted(path.name for path in LOCALES.iterdir())]
+
+
+@pytest.mark.parametrize("locale", _LOCALE_NAMES)
+def test_every_change_is_translated(locale: str | None) -> None:
+    """Every setting with every value that has a name, and every way of moving something."""
+    discord = Discord()
+    discord.translator = _translator(locale)
+    names = {"1": ["ñ1", 0], "2": ["ñ2", 4], "3": ["ñ3", "role"]}
+    nowhere, first = {"parent": None, "after": None}, {"parent": "2", "after": None}
+    changes: list[tuple[str, str, Any, Any]] = [
+        ("channel", "create", None, {"parent": None}),
+        ("channel", "create", None, {"parent": "2"}),
+        ("channel", "delete", {}, None),
+        ("server", "raids", False, True),
+        ("onboarding", "enabled", True, False),
+        ("channel", "slowmode", 0, 5),
+        ("channel", "topic", "", "1"),
+        ("channel", "reaction", "", "123"),
+        ("rule", "words", [], ["a"]),
+        ("rule", "presets", [1, 2, 3], []),
+        ("rule", "exempt_roles", [], ["3"] * 7),
+        ("server", "rules_channel", None, "1"),
+        ("channel", PLACE, nowhere, {"parent": None, "after": "3"}),
+        ("channel", PLACE, nowhere, nowhere),
+        ("channel", PLACE, first, nowhere),
+        ("channel", PLACE, first, {"parent": None, "after": "3"}),
+        ("channel", PLACE, nowhere, first),
+        ("channel", PLACE, nowhere, {"parent": "2", "after": "3"}),
+    ]
+    for path, values in views._VALUES.items():
+        changes += [("channel", path, value, value) for value in values]
+    for path in views._SETTINGS:
+        if (
+            path not in views._VALUES
+            and path not in ("words", "patterns", "allowed", "presets", "questions")
+            and path not in ("slowmode", "archive_after", "bitrate", "tags", "reaction")
+            and not any(path == other for _, other in state.REFERENCES)
+        ):
+            changes.append(("x", path, False, True))
+    for name in permissions.PERMISSIONS:
+        changes.append(("role", f"permissions.{name}", False, True))
+        for found in ("allow", "deny", "inherit"):
+            changes.append(("channel", f"overwrites.3.{name}", "allow", found))
+    with discord.use_locale(locale or "marked"):
+        for kind, path, before, after in changes:
+            shown = views._sentence(kind, 1, path, before, after, names)
+            assert "{" not in shown
+            if locale is None:
+                # The ones with names inside are in bold, so look at them before.
+                plain = _unmarked(shown.replace("**", ""))
+                assert not re.search(r"[A-Za-z]{2}", plain), shown
+        for code in ERRORS:
+            [text] = _shown([part.to_dict() for part in views.error(code)])
+            assert locale is not None or "«" in text
+    # What is written has to have a name.
+    assert views.PERMISSIONS.keys() == permissions.PERMISSIONS.keys()
+
+
+@pytest.mark.parametrize("locale", _LOCALE_NAMES)
+def test_every_message_is_translated(play: Any, locale: str | None) -> None:
+    async def scenario(world: World) -> None:
+        discord, bundle = world.discord, ProposalBundle
+        discord.locale = locale or "marked"
+        discord.translator = _translator(locale)
+        sent: list[str] = []
+
+        async def send(bot: Any, notice: Any, parts: Any) -> int | None:
+            sent.extend(_shown([part.to_dict() for part in parts]))
+            return 777
+
+        async def settled() -> None:
+            await sql("UPDATE pikit_proposal SET updated_at = now() - interval '6 s'")
+            await world.settle()
+
+        runtime_send, runtime.send = runtime.send, send
+        try:
+            mod, helper = Person(world), Person(world, HELPER)
+            await mod.use(bundle.list_proposals)
+            await mod.use(bundle.history)
+            await configure(channel_id=CHAT, approvals=1)
+            await sql("UPDATE pikit_settings SET updated_at = now() - interval '1 day'")
+            number = await propose(
+                rename(CHAT, "chat", "ñ1"), rename(RULES, "rules", "ñ2", "op2")
+            )
+            await mod.use(bundle.show, 1)
+            await mod.use(bundle.show, 99)
+            await world.ask("review", number)
+            await settled()
+            assert sent
+            await mod.use(bundle.approve, number, 1)
+            await helper.use(bundle.changes, number, 1)
+            helper.modal_values = {"text": "1"}
+            await helper.use(bundle.on_changes, number, 1)
+            await settled()
+            await helper.use(bundle.approve, number, 1)
+            await settled()
+            await mod.use(bundle.list_proposals)
+            await mod.use(bundle.apply, number, 1)
+            await settled()
+            assert await world.status(number) == "applied"
+            await mod.use(bundle.history)
+            await mod.use(bundle.show, 1)
+            found = await store.by_number(GUILD, 1)
+            [change, *_] = await store.history(GUILD, 5)
+            operations = [rename(CHAT, "chat", "ñ", f"op{n}") for n in range(20)]
+            with discord.use_locale(discord.locale):
+                for parts in (
+                    views.history(
+                        [replace(change, is_ours=False, actor_name="")], None
+                    ),
+                    views.proposals([replace(found, title="")] * 20, None),
+                    views.proposal(
+                        replace(
+                            found,
+                            operations=dump(operations),
+                            scheduled_at=datetime.now(UTC),
+                            scheduled_by="1",
+                        ),
+                        None,
+                    ),
+                    views.proposal(replace(found, title="", undoes_id=1), None),
+                    views.proposal(replace(found, operations=[]), None),
+                ):
+                    mod.seen += _shown([part.to_dict() for part in parts])
+        finally:
+            runtime.send = runtime_send
+        everything = [*sent, *mod.seen, *helper.seen]
+        for shown in everything:
+            assert "{" not in shown
+            if locale is None:
+                plain = re.sub(r"\bchat\b|\brules\b|user\d*|[Mm]od\b|#\w+", "", shown)
+                assert not re.search(r"[A-Za-z]{2}", _unmarked(plain)), shown
+            else:
+                assert not re.search(
+                    r"Applied|Approve\b|proposal|Rename|Open |approvals|changes", shown
+                ), shown
+
+    play(scenario)

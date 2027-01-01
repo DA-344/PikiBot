@@ -41,16 +41,14 @@ async def setup(bot: Bot) -> None:
     _economy = Economy(bot, SETTINGS)
     _business = BusinessBundle(bot, _economy)
     citizen = CitizenBundle(bot, _economy)
-    others = (
-        _business,
-        MarketBundle(bot, _economy),
-        BankBundle(bot, _economy),
-        GovernmentBundle(bot, _economy),
-        AdminBundle(bot, _economy),
-    )
-    # Everything is a subcommand of /eco.
-    citizen.eco_group.include(*others)
-    for bundle in (citizen, *others, MenuBundle(bot, _economy, _business)):
+    market, bank = MarketBundle(bot, _economy), BankBundle(bot, _economy)
+    government, admin = GovernmentBundle(bot, _economy), AdminBundle(bot, _economy)
+    # Discord allows 8000 characters in each command with its subcommands, counting the longest
+    # translation, so there are three: /eco, /company and /gov.
+    citizen.eco_group.include(market, bank)
+    government.gov.include(admin)
+    menu = MenuBundle(bot, _economy, _business)
+    for bundle in (citizen, market, bank, _business, government, admin, menu):
         bot.add(bundle)
         _bundles.append(bundle)
     _business.start()

@@ -14,6 +14,7 @@ import lavalink
 import rcrd
 
 from ..wrapper import AutoPlayMode, Player, QueueMode, ShuffleMode
+from .i18n import N_, tr, tr_count
 from .icons import icon, progress
 from .options import Artwork, GuildOptions, PanelOptions
 
@@ -36,9 +37,9 @@ PAGE_SIZE = 10
 # The songs to choose from after a search. More would not fit in the screen of a phone.
 CHOICES = 6
 _LOOPS = {
-    QueueMode.NORMAL: "Nothing is repeated",
-    QueueMode.LOOP_ALL: "🔁 Repeating the queue",
-    QueueMode.LOOP: "🔂 Repeating this song",
+    QueueMode.NORMAL: N_("Nothing is repeated"),
+    QueueMode.LOOP_ALL: N_("🔁 Repeating the queue"),
+    QueueMode.LOOP: N_("🔂 Repeating this song"),
 }
 
 
@@ -55,7 +56,7 @@ def clock(milliseconds: float) -> str:
 
 
 def length(track: lavalink.AudioTrack) -> str:
-    return "live" if track.is_stream else clock(track.duration)
+    return tr("live") if track.is_stream else clock(track.duration)
 
 
 def escape(text: str) -> str:
@@ -65,7 +66,7 @@ def escape(text: str) -> str:
 
 def link(track: lavalink.AudioTrack, size: int = 80) -> str:
     """The title of a song, with its link if it has one."""
-    title = escape(cut(track.title, size)) or "Unknown"
+    title = escape(cut(track.title, size)) or tr("Unknown")
     if track.uri and re.fullmatch(r"https?://[^\s()<>]+", track.uri):
         return f"[{title}](<{track.uri}>)"
     return title
@@ -96,7 +97,7 @@ def button(
 
 def _bar(player: Player, track: lavalink.AudioTrack) -> str:
     if track.is_stream:
-        return "🔴 **Live**"
+        return tr("🔴 **Live**")
     position = player.position
     line = progress(position / max(track.duration, 1))
     return f"`{clock(position)}` {line} `{clock(track.duration)}`"
@@ -106,11 +107,11 @@ def _status(player: Player) -> str:
     queue = player.queue
     parts = [f"🔊 {player.volume}%"]
     if queue.shuffle_mode is ShuffleMode.PERSISTENT:
-        parts.append("🔀 Random order")
+        parts.append(tr("🔀 Random order"))
     if queue.mode is not QueueMode.NORMAL:
-        parts.append(_LOOPS[queue.mode])
+        parts.append(tr(_LOOPS[queue.mode]))
     if player.autoplay_settings.mode is not AutoPlayMode.DISABLED:
-        parts.append("♾️ Autoplay")
+        parts.append("♾️ " + tr("Autoplay"))
     return "-# " + " · ".join(parts)
 
 
@@ -137,17 +138,22 @@ def player_panel(
     if track is None:
         body.append(
             rcrd.TextDisplay(
-                "### Nothing is playing\nAdd a song with the button below, or with `/music play`."
+                tr(
+                    "### Nothing is playing\nAdd a song with the button below, or with `/music play`."
+                )
             )
         )
     else:
-        where = f" in <#{player.channel_id}>"
-        title = f"⏸️ Paused{where}" if player.paused else f"🎶 Now playing{where}"
+        title = (
+            tr("⏸️ Paused in <#{channel}>", channel=player.channel_id)
+            if player.paused
+            else tr("🎶 Now playing in <#{channel}>", channel=player.channel_id)
+        )
         lines = [f"-# {title}", f"### {link(track, 150)}", escape(cut(track.author, 100))]
         if track.extra.get("autoplay"):
-            lines.append("-# ♾️ Chosen by autoplay")
+            lines.append("-# " + tr("♾️ Chosen by autoplay"))
         elif track.requester and options.requester:
-            lines.append(f"-# Added by <@{track.requester}>")
+            lines.append("-# " + tr("Added by {user}", user=f"<@{track.requester}>"))
         text = rcrd.TextDisplay("\n".join(line for line in lines if line))
         artwork = track.artwork_url
         if artwork and options.artwork is Artwork.SMALL:
@@ -192,22 +198,29 @@ def player_panel(
         rcrd.ActionRow(
             [
                 *(volume if options.volume else ()),
-                button("add", icon("add"), "Add"),
-                button("queue:0", icon("queue"), f"Queue ({len(queue)})" if queue else "Queue"),
+                button("add", icon("add"), tr("Add")),
+                button(
+                    "queue:0",
+                    icon("queue"),
+                    tr("Queue ({n})", n=len(queue)) if queue else tr("Queue"),
+                ),
                 button("stop", icon("stop"), style=DANGER),
             ]
         ),
     ]
     parts: Parts = [*body, *controls]
     if queue and options.upcoming:
-        total = f"{len(queue)} song{'s' if len(queue) > 1 else ''}"
         parts.append(
             rcrd.ActionRow(
                 [
                     rcrd.StringSelect(
                         "mu:jump",
                         _options(player, 0, 25),
-                        placeholder=f"Up next: {total}. Choose one to play it now",
+                        placeholder=tr_count(
+                            len(queue),
+                            N_("Up next: {n} song. Choose it to play it now"),
+                            N_("Up next: {n} songs. Choose one to play it now"),
+                        ),
                     )
                 ]
             )
@@ -219,7 +232,7 @@ def player_panel(
 
 def ended() -> Parts:
     """What is left of the panel after the bot leaves the channel."""
-    return card("### ⏹️ The music ended\nStart again with `/music play`.", None)
+    return card(tr("### ⏹️ The music ended\nStart again with `/music play`."), None)
 
 
 def added(result: Added) -> Parts:
@@ -227,17 +240,32 @@ def added(result: Added) -> Parts:
     first = result.tracks[0]
     if result.playlist is not None:
         name = escape(cut(result.playlist, 100))
-        text = f"➕ Added **{len(result.tracks)} songs** from **{name}**"
+        text = tr_count(
+            len(result.tracks),
+            N_("➕ Added **{n} song** from **{playlist}**"),
+            N_("➕ Added **{n} songs** from **{playlist}**"),
+            playlist=name,
+        )
     else:
-        text = f"➕ Added {link(first)} · {length(first)}"
+        text = tr("➕ Added {song}", song=f"{link(first)} · {length(first)}")
     if result.started:
-        text += "\n-# Playing now"
+        text += "\n-# " + tr("Playing now")
     else:
-        text += f"\n-# Number {result.position} in the queue"
-        if result.wait:
-            text += f", in about {clock(result.wait)}"
+        text += "\n-# " + (
+            tr(
+                "Number {position} in the queue, in about {time}",
+                position=result.position,
+                time=clock(result.wait),
+            )
+            if result.wait
+            else tr("Number {position} in the queue", position=result.position)
+        )
     if result.left_out:
-        text += f"\n-# {result.left_out} songs did not fit in the queue."
+        text += "\n-# " + tr_count(
+            result.left_out,
+            N_("{n} song did not fit in the queue."),
+            N_("{n} songs did not fit in the queue."),
+        )
     body: Parts = [rcrd.TextDisplay(text)]
     if first.artwork_url:
         body = [rcrd.Section(body, rcrd.Thumbnail(first.artwork_url))]
@@ -246,7 +274,7 @@ def added(result: Added) -> Parts:
 
 def choices(tracks: list[lavalink.AudioTrack], user_id: int, origin: str) -> Parts:
     """The results of a search. ``origin`` is ``play`` for the command, or ``panel``."""
-    body: Parts = [rcrd.TextDisplay("### 🔎 Choose a song")]
+    body: Parts = [rcrd.TextDisplay(tr("### 🔎 Choose a song"))]
     options = []
     for number, track in enumerate(tracks[:CHOICES], 1):
         author = cut(track.author, 60)
@@ -264,7 +292,7 @@ def choices(tracks: list[lavalink.AudioTrack], user_id: int, origin: str) -> Par
                 description=cut(f"{author} · {length(track)}", 100),
             )
         )
-    menu = rcrd.StringSelect(f"mu:pick:{user_id}:{origin}", options, placeholder="Add a song…")
+    menu = rcrd.StringSelect(f"mu:pick:{user_id}:{origin}", options, placeholder=tr("Add a song…"))
     body.append(rcrd.ActionRow([menu]))
     return [rcrd.Container(body, accent_color=COLOR)]
 
@@ -276,11 +304,11 @@ def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:
     page = min(max(page, 0), pages - 1)
     start = page * PAGE_SIZE
 
-    lines = ["### 📜 Queue"]
+    lines = ["### 📜 " + tr("Queue")]
     if notice:
         lines.append(notice)
     if current is not None:
-        lines.append(f"**Now:** {link(current)} · {length(current)}")
+        lines.append(tr("**Now:** {song}", song=f"{link(current)} · {length(current)}"))
     body: Parts = [rcrd.TextDisplay("\n".join(lines))]
     if queue:
         songs = [
@@ -290,15 +318,17 @@ def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:
         body.append(rcrd.TextDisplay("\n".join(songs)))
         total = queue.total_duration(with_autoplay=False)
         time = f" · {clock(total)}" if total != float("inf") else ""
-        summary = f"-# Page {page + 1} of {pages} · {len(queue)} songs{time}"
+        where = tr("Page {page} of {pages}", page=page + 1, pages=pages)
+        count = tr_count(len(queue), N_("{n} song"), N_("{n} songs"))
+        summary = f"-# {where} · {count}{time}"
         body.append(rcrd.TextDisplay(summary))
     else:
         related = queue.autoplay_tracks
         body.append(
             rcrd.TextDisplay(
-                f"Next, from autoplay: {link(related[0])}"
+                tr("Next, from autoplay: {song}", song=link(related[0]))
                 if related
-                else "There are no more songs. Add one with `/music play`."
+                else tr("There are no more songs. Add one with `/music play`.")
             )
         )
     body.append(rcrd.TextDisplay(_status(player)))
@@ -314,7 +344,7 @@ def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:
                     rcrd.StringSelect(
                         f"mu:remove:{page}",
                         _options(player, start, PAGE_SIZE),
-                        placeholder="Remove a song…",
+                        placeholder=tr("Remove a song…"),
                     )
                 ]
             )
@@ -335,13 +365,13 @@ def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:
                 button(
                     f"list:autoplay:{page}",
                     icon("autoplay"),
-                    "Autoplay",
+                    tr("Autoplay"),
                     style=SUCCESS if autoplay else SECONDARY,
                 ),
                 button(
                     f"list:clear:{page}",
                     icon("clear"),
-                    "Clear",
+                    tr("Clear"),
                     style=DANGER,
                     disabled=not queue,
                 ),
@@ -362,25 +392,35 @@ def queue_page(player: Player, page: int, notice: str | None = None) -> Parts:
 
 
 def loop_text(mode: QueueMode) -> str:
-    return _LOOPS[mode]
-
+    return tr(_LOOPS[mode])
 
 
 def poll(poll: Poll) -> Parts:
     """A vote to change the song, or its result."""
     if poll.result is not None:
-        return card(f"{poll.result}\n-# 🗳️ {poll.yes} of {poll.needed} votes", None)
+        votes = tr("{yes} of {needed} votes", yes=poll.yes, needed=poll.needed)
+        return card(f"{poll.result}\n-# 🗳️ {votes}", None)
     lines = [
-        f"### 🗳️ <@{poll.author_id}> wants to {poll.action.title}",
-        f"**{poll.yes} of {poll.needed} votes** · Ends <t:{int(poll.ends_at)}:R>",
-        "-# Only the people who are listening can vote.",
+        # Translators: {action} is another text, such as "skip {song}" or "stop the music".
+        tr(
+            "### 🗳️ {user} wants to {action}",
+            user=f"<@{poll.author_id}>",
+            action=poll.action.title,
+        ),
+        tr(
+            "**{yes} of {needed} votes** · Ends {when}",
+            yes=poll.yes,
+            needed=poll.needed,
+            when=f"<t:{int(poll.ends_at)}:R>",
+        ),
+        "-# " + tr("Only the people who are listening can vote."),
     ]
     return [
         *card("\n".join(lines)),
         rcrd.ActionRow(
             [
-                button(f"vote:{poll.id}:yes", icon("yes"), f"Yes ({poll.yes})", style=SUCCESS),
-                button(f"vote:{poll.id}:no", icon("no"), f"No ({poll.no})"),
+                button(f"vote:{poll.id}:yes", icon("yes"), tr("Yes ({n})", n=poll.yes), style=SUCCESS),
+                button(f"vote:{poll.id}:no", icon("no"), tr("No ({n})", n=poll.no)),
             ]
         ),
     ]
@@ -389,48 +429,50 @@ def poll(poll: Poll) -> Parts:
 # -- settings
 
 _VOTES = {
-    "off": "No vote",
-    "50%": "Half of the listeners",
-    "66%": "Two thirds of the listeners",
-    "100%": "Every listener",
-    **{str(number): f"{number} votes" for number in (2, 3, 4, 5, 10)},
+    "off": N_("No vote"),
+    "50%": N_("Half of the listeners"),
+    "66%": N_("Two thirds of the listeners"),
+    "100%": N_("Every listener"),
+    **dict.fromkeys(("2", "3", "4", "5", "10"), N_("{n} votes")),
 }
 SHOWS = {
-    "bar": "Progress bar",
-    "requester": "Who added the song",
-    "upcoming": "Menu with the next songs",
-    "volume": "Volume buttons",
-    "repost": "Send it again with every song",
+    "bar": N_("Progress bar"),
+    "requester": N_("Who added the song"),
+    "upcoming": N_("Menu with the next songs"),
+    "volume": N_("Volume buttons"),
+    "repost": N_("Send it again with every song"),
 }
 _ARTWORK = {
-    Artwork.SMALL: "Small artwork",
-    Artwork.LARGE: "Large artwork",
-    Artwork.HIDDEN: "No artwork",
+    Artwork.SMALL: N_("Small artwork"),
+    Artwork.LARGE: N_("Large artwork"),
+    Artwork.HIDDEN: N_("No artwork"),
 }
 _COLORS = {
-    None: "The color of YouTube, Spotify…",
-    0x5865F2: "Blurple",
-    0x9B59B6: "Purple",
-    0xE0559F: "Pink",
-    0xF0474B: "Red",
-    0xF2A33A: "Orange",
-    0xF7D154: "Yellow",
-    0x2DC770: "Green",
-    0x1ABC9C: "Turquoise",
-    0xFFFFFF: "White",
+    None: N_("The color of YouTube, Spotify…"),
+    0x5865F2: N_("Blurple"),
+    0x9B59B6: N_("Purple"),
+    0xE0559F: N_("Pink"),
+    0xF0474B: N_("Red"),
+    0xF2A33A: N_("Orange"),
+    0xF7D154: N_("Yellow"),
+    0x2DC770: N_("Green"),
+    0x1ABC9C: N_("Turquoise"),
+    0xFFFFFF: N_("White"),
 }
 
 
 def _menu(name: str, choices: dict[str, str], chosen: str) -> rcrd.ActionRow:
     """A menu with one value, which could have been set to something else in the dashboard."""
-    choices = choices if chosen in choices else {chosen: f"Custom: {chosen}", **choices}
+    labels = {value: tr(label, n=value) for value, label in choices.items()}
+    if chosen not in labels:
+        labels = {chosen: tr("Custom: {value}", value=chosen), **labels}
     return rcrd.ActionRow(
         [
             rcrd.StringSelect(
                 f"mu:set:{name}",
                 [
                     rcrd.SelectOption(label, value, default=value == chosen)
-                    for value, label in choices.items()
+                    for value, label in labels.items()
                 ],
             )
         ]
@@ -446,14 +488,20 @@ def settings(options: GuildOptions, *, admin: bool) -> Parts:
         rcrd.Container(
             [
                 rcrd.TextDisplay(
-                    "## ⚙️ Music settings\n**DJ roles**\nThey change the song without votes, and can edit these settings."
-                    + ("" if admin else "\n-# Only people with Manage Server can choose them.")
+                    tr(
+                        "## ⚙️ Music settings\n**DJ roles**\nThey change the song without votes, and can edit these settings."
+                    )
+                    + (
+                        ""
+                        if admin
+                        else "\n-# " + tr("Only people with Manage Server can choose them.")
+                    )
                 ),
                 rcrd.ActionRow(
                     [
                         rcrd.RoleSelect(
                             "mu:dj",
-                            placeholder="Choose roles",
+                            placeholder=tr("Choose roles"),
                             min_values=0,
                             max_values=10,
                             disabled=not admin,
@@ -465,22 +513,24 @@ def settings(options: GuildOptions, *, admin: bool) -> Parts:
                 ),
                 rcrd.Separator(),
                 rcrd.TextDisplay(
-                    "**Votes to skip**\nAlso to choose another song of the queue, or to stop the music."
+                    tr(
+                        "**Votes to skip**\nAlso to choose another song of the queue, or to stop the music."
+                    )
                 ),
                 _menu("skip", _VOTES, options.skip_votes),
-                rcrd.TextDisplay("**Votes to go back**"),
+                rcrd.TextDisplay(tr("**Votes to go back**")),
                 _menu("previous", _VOTES, options.previous_votes),
                 rcrd.Separator(),
-                rcrd.TextDisplay("**What the player shows**"),
+                rcrd.TextDisplay(tr("**What the player shows**")),
                 rcrd.ActionRow(
                     [
                         rcrd.StringSelect(
                             "mu:set:shows",
                             [
-                                rcrd.SelectOption(label, name, default=getattr(panel, name))
+                                rcrd.SelectOption(tr(label), name, default=getattr(panel, name))
                                 for name, label in SHOWS.items()
                             ],
-                            placeholder="Only the song",
+                            placeholder=tr("Only the song"),
                             min_values=0,
                             max_values=len(SHOWS),
                         )

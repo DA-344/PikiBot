@@ -7,13 +7,16 @@ PikiBot Noncommercial License 1.1.0
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 import sqlalchemy
-from fake_discord import GUILD, USER, Discord, Switches
+from babel.messages.pofile import read_po
+from fake_discord import ADMIN, CHANNEL, GUILD, USER, Discord, Switches
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from PikiBot.API import (
@@ -24,6 +27,8 @@ from PikiBot.API import (
     EventVariable,
     SystemAutomations,
 )
+from PikiBot.Core.i18n import Translator
+from PikiBot.Modules.Automations.bundles.management import AutomationBundle
 from PikiBot.Modules.Automations.core import runtime, store
 from PikiBot.Modules.Automations.core.runtime import Automations
 from PikiBot.Modules.Automations.skrix.runtime import (
@@ -36,6 +41,7 @@ from PikiBot.Modules.Support.core.automations import REQUESTER_LEFT
 
 OTHER_GUILD = GUILD + 1
 KEY = "Plugins.Example"
+LOCALES = Path(runtime.__file__).parents[1] / "locales"
 MEMBER = {"id": USER, "name": "alex", "display_name": "Alex"}
 
 
@@ -438,3 +444,126 @@ def test_modules_that_are_off(play: Any) -> None:
         discord.switches.attach(None)
 
     play(scenario)
+
+
+# -- languages
+
+
+class Admin:
+    """Someone who uses the commands. Keeps everything that is answered."""
+
+    def __init__(self, discord: Discord, automations: Automations) -> None:
+        self.discord = discord
+        self.bundle = AutomationBundle(automations)
+        self.guild_id, self.channel_id = GUILD, CHANNEL
+        self.member = discord.members[ADMIN]
+        self.seen: list[str] = []
+        self.files: list[str] = []
+
+    async def defer(self, **_: Any) -> None: ...
+
+    async def respond(self, content: str = "", *, files: Any = (), **_: Any) -> None:
+        self.seen.append(content)
+        self.files += [file.data.decode() for file in files]
+
+    async def edit_original_response(self, *, content: str, **_: Any) -> None:
+        self.seen.append(content)
+
+    async def use(self, command: Any, *args: Any) -> str:
+        """Like the bot does, which sets the language and explains the errors."""
+        handler: Any = AutomationBundle.handle_automation_error
+        with self.discord.use_locale(self.discord.locale):
+            try:
+                await command.callback(self.bundle, self, *args)
+            except Exception as error:
+                await handler.callback(self.bundle, self, error)
+        return self.seen[-1]
+
+
+def script(source: str | bytes, size: int = 1) -> Any:
+    async def read() -> bytes:
+        return source if isinstance(source, bytes) else source.encode()
+
+    return SimpleNamespace(size=size, read=read)
+
+
+@pytest.mark.parametrize("locale", [None, *sorted(p.name for p in LOCALES.iterdir())])
+def test_everything_but_skrix_is_translated(play: Any, locale: str | None) -> None:
+    """Without a language, every translation is marked, to find the texts that do not have one."""
+
+    async def scenario(discord: Discord, automations: Automations) -> None:
+        discord.locale = locale or "marked"
+        marked: Any = SimpleNamespace(translate_sync=lambda text, *_, **__: f"«{text}»")
+        discord.translator = (
+            Translator(path=LOCALES, default_locale="en") if locale else marked
+        )
+        callback, _ = plugin()
+        discord.automations.register(NOTIFY, callback)
+        admin, commands = Admin(discord, automations), AutomationBundle
+        hello = code('message "hello"', event="message create", name="hello")
+
+        await admin.use(commands.list_automations)
+        await admin.use(commands.install, script(hello))
+        await admin.use(commands.install, script(b"\xff"))
+        await admin.use(commands.install, script(hello, size=10**9))
+        valid = await admin.use(commands.validate, script(hello))
+        assert "`message create`" in valid
+        events = await admin.use(commands.preview, "hello", "mensaje")
+        assert "`message create`, `message update`, `member join`" in events
+        await admin.use(commands.preview, "hello", "member join")
+        await admin.use(commands.preview, "hello", "message create")
+        [preview] = admin.files
+        await admin.use(commands.preview, "x y", "message create")
+        await admin.use(commands.enable, "hello", True)
+        await admin.use(commands.list_automations)
+        await admin.use(commands.enable, "hello", False)
+        await admin.use(commands.list_automations)
+        for guild_id in (GUILD, OTHER_GUILD):
+            channel = SimpleNamespace(id=CHANNEL, guild_id=guild_id)
+            await admin.use(commands.ignore, channel, True)
+            await admin.use(commands.ignore, channel, False)
+        await admin.use(commands.delete, "hello")
+        await admin.use(commands.delete, "hello")
+        for number in range(store.MAX_RULES + 1):
+            last = await admin.use(
+                commands.install, script(code("stop trigger", name=f"rule{number}"))
+            )
+        assert str(store.MAX_RULES) in last
+        admin.member = discord.members[USER]
+        await admin.use(commands.list_automations)
+        admin.member = discord.members[ADMIN]
+
+        for text in [*admin.seen, preview.partition("\n")[0]]:
+            if locale is None:
+                left = re.sub(r"«[^«»]*»|«[^»]*«[^»]*»[^»]*»", "", text)
+                # Names of automations and of extensions.
+                left = re.sub(r"`[^`]*`|Example", "", left)
+                assert not re.search(r"[A-Za-z]{2}", left), text
+            else:
+                assert not re.search(r"\b(is now|automations|Saved|the)\b", text), text
+
+        # The errors of Skrix are the ones of a compiler: the same for everybody.
+        for broken in ("automation x", code("set x to 1"), code("nothing(1)")):
+            with pytest.raises(SkrixError) as caught:
+                compile_rule(broken)
+            error = str(caught.value)
+            assert await admin.use(commands.validate, script(broken)) == error
+            assert await admin.use(commands.install, script(broken)) == error
+            # One that was saved when it was still valid.
+            await sql("DELETE FROM automations_guild_list")
+            await store.save_rule(GUILD, "old", broken)
+            assert await admin.use(commands.preview, "old", "member join") == error
+
+    play(scenario)
+
+
+@pytest.mark.parametrize("folder", sorted(LOCALES.iterdir()), ids=lambda p: p.name)
+def test_skrix_is_not_in_the_translations(folder: Path) -> None:
+    with (folder / "LC_MESSAGES/messages.po").open("rb") as file:
+        catalog = read_po(file)
+    for message in catalog:
+        assert not any("skrix/" in path for path, _ in message.locations)
+        for event in Event:
+            assert (event in str(message.id)) == (event in str(message.string))
+        for word in ("True", "False", "Skrix", "UTF-8"):
+            assert (word in str(message.id)) <= (word in str(message.string))

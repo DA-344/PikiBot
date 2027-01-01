@@ -17,6 +17,7 @@ from PikiBot.API import Context
 
 from ..core.enums import ConditionOperator, PolicyScope, PolicyValueKind
 from ..core.errors import EconomyError, InvalidInput
+from ..core.i18n import tr, tr_value
 from ..core.money import to_minor
 from ..core.policy_engine import EFFECTS_BY_SCOPE, SCOPES, validate_definition
 from ..core.policy_store import create_policy
@@ -53,12 +54,20 @@ def _parse_condition(text: str, scope: str) -> dict[str, Any] | None:
         and parts[1] not in (ConditionOperator.IN.value, ConditionOperator.NOT_IN.value)
     ):
         raise InvalidInput(
-            "Expected `variable operator value` (operators: = != > >= < <= in not_in)."
+            tr(
+                "Expected `variable operator value` (operators: = != > >= < <= in not_in)."
+            )
         )
     var, op, raw = parts
     vtype = SCOPES[PolicyScope(scope)].variables.get(var)
     if vtype is None:
-        raise InvalidInput(f"Variable `{var}` does not exist in scope `{scope}`.")
+        raise InvalidInput(
+            tr(
+                "Variable `{var}` does not exist in scope `{scope}`.",
+                var=var,
+                scope=scope,
+            )
+        )
     operator = _OPS[op] if op in _OPS else ConditionOperator(op)
 
     def conv(v: str) -> Any:
@@ -69,7 +78,9 @@ def _parse_condition(text: str, scope: str) -> dict[str, Any] | None:
                 return True
             if normalized in ("false", "no", "0"):
                 return False
-            raise InvalidInput(f"`{v}` is not a valid boolean; use true or false.")
+            raise InvalidInput(
+                tr("`{value}` is not a valid boolean; use true or false.", value=v)
+            )
         return v if vtype is PolicyValueKind.STRING else msgspec.json.decode(v)
 
     value: Any = (
@@ -88,23 +99,23 @@ def _parse_amount(text: str, decimals: int) -> dict[str, Any]:
     if t.startswith("fixed"):
         return {"fixed": to_minor(t.removeprefix("fixed").strip(), decimals)}
     raise InvalidInput(
-        "Enter an amount as `5%` (rate) or `fixed 12.50` (fixed amount)."
+        tr("Enter an amount as `5%` (rate) or `fixed 12.50` (fixed amount).")
     )
 
 
 def _effect_fields(effect: str) -> list[rcrd.Label]:
     param_label = {
-        "tax": "Amount: 5% or fixed 12.50",
-        "tariff": "Amount: 5% or fixed 12.50",
-        "subsidy": "Amount: 5% or fixed 12.50",
-        "prohibit": "Prohibition message",
-        "limit": "Variable, max/min and value",
-        "exempt": "Tags to exempt (comma-separated)",
+        "tax": tr("Amount: 5% or fixed 12.50"),
+        "tariff": tr("Amount: 5% or fixed 12.50"),
+        "subsidy": tr("Amount: 5% or fixed 12.50"),
+        "prohibit": tr("Prohibition message"),
+        "limit": tr("Variable, max/min and value"),
+        "exempt": tr("Tags to exempt (comma-separated)"),
     }[effect]
     return [
-        rcrd.Label("Policy name", rcrd.TextInput("name", max_length=48)),
+        rcrd.Label(tr("Policy name"), rcrd.TextInput("name", max_length=48)),
         rcrd.Label(
-            "Condition: variable operator value",
+            tr("Condition: variable operator value"),
             rcrd.TextInput("condition", required=False, max_length=120),
         ),
         rcrd.Label(
@@ -112,7 +123,7 @@ def _effect_fields(effect: str) -> list[rcrd.Label]:
             rcrd.TextInput("param", required=effect != "prohibit", max_length=120),
         ),
         rcrd.Label(
-            "Extra: tag (or payer/payee and tag)",
+            tr("Extra: tag (or payer/payee and tag)"),
             rcrd.TextInput("extra", required=False, max_length=60),
         ),
     ]
@@ -131,7 +142,7 @@ def _definition(
             else:
                 eff["tag"] = token
     elif effect == "prohibit":
-        eff["message"] = param or "Prohibited by policy"
+        eff["message"] = param or tr("Prohibited by policy")
     elif effect == "limit":
         var, bound, value = param.split()
         eff.update({"var": var, bound: msgspec.json.decode(value)})
@@ -170,23 +181,26 @@ class PolicyWizard(EcoBundle):
         self, interaction: rcrd.Interaction, _select_menu: rcrd.StringSelect
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/eco policies wizard`."
+            interaction, tr("Open your own wizard with `/gov policies wizard`.")
         )
         if data is None:
             return
         scope = PolicyScope(interaction.values[0])
         data = {**data, "scope": scope.value}
         options = [
-            rcrd.SelectOption(effect.value, effect.value)
+            rcrd.SelectOption(tr_value(effect), effect.value)
             for effect in EFFECTS_BY_SCOPE[scope]
         ]
         await interaction.update(
             components=[
                 *economy_card(
-                    f"Applies to: **{SCOPES[scope].description}**\nChoose what it does.",
-                    title="📑 New policy · step 2 of 3",
+                    tr(
+                        "Applies to: **{scope}**\nChoose what it does.",
+                        scope=tr(SCOPES[scope].description),
+                    ),
+                    title=tr("📑 New policy · step 2 of 3"),
                 ),
-                _select("economy:policy:effect", options, "2) What effect?", data),
+                _select("economy:policy:effect", options, tr("2) What effect?"), data),
             ],
             flags=COMPONENTS_V2,
         )
@@ -196,7 +210,7 @@ class PolicyWizard(EcoBundle):
         self, interaction: rcrd.Interaction, _select_menu: rcrd.StringSelect
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/eco policies wizard`."
+            interaction, tr("Open your own wizard with `/gov policies wizard`.")
         )
         if data is None:
             return
@@ -204,12 +218,14 @@ class PolicyWizard(EcoBundle):
         scope = data["scope"]
         if effect not in {item.value for item in EFFECTS_BY_SCOPE[PolicyScope(scope)]}:
             await interaction.respond(
-                "Choose an effect listed for this scope.", ephemeral=True
+                tr("Choose an effect listed for this scope."), ephemeral=True
             )
             return
         await interaction.send_modal(
             f"economy:policy:form:{uuid4().hex}",
-            f"Policy: {effect} in {scope}"[:45],
+            tr("Policy: {effect} in {scope}", effect=tr_value(effect), scope=scope)[
+                :45
+            ],
             _effect_fields(effect),
             cache_data={**data, "effect": effect},
         )
@@ -225,7 +241,7 @@ class PolicyWizard(EcoBundle):
         extra: str | None,
     ) -> None:
         data = await component_state(
-            interaction, "Open your own wizard with `/eco policies wizard`."
+            interaction, tr("Open your own wizard with `/gov policies wizard`.")
         )
         if data is None or interaction.guild_id != data["guild_id"]:
             return
@@ -240,7 +256,7 @@ class PolicyWizard(EcoBundle):
             )
             name = name.strip()
             if not name:
-                raise InvalidInput("Enter a policy name.")
+                raise InvalidInput(tr("Enter a policy name."))
         except (
             EconomyError,
             ValueError,
@@ -268,23 +284,34 @@ class PolicyWizard(EcoBundle):
             "definition": definition,
         }
         encoded = msgspec.json.encode(definition).decode("utf-8")
-        preview = f"Preview **{name}** (scope `{data['scope']}`):\n```json\n{encoded}\n```Create this policy?"
+        preview = tr(
+            "Preview **{name}** (scope `{scope}`):\n"
+            "```json\n"
+            "{definition}\n"
+            "```Create this policy?",
+            name=name,
+            scope=data["scope"],
+            definition=encoded,
+        )
         buttons = rcrd.ActionRow(
             [
                 rcrd.Button(
                     custom_id=f"economy:policy:confirm:{token}:create",
-                    label="Create",
+                    label=tr("Create"),
                     style=rcrd.ButtonStyle.SUCCESS,
                 ),
                 rcrd.Button(
                     custom_id=f"economy:policy:confirm:{token}:cancel",
-                    label="Cancel",
+                    label=tr("Cancel"),
                     style=rcrd.ButtonStyle.SECONDARY,
                 ),
             ]
         )
         await interaction.respond(
-            components=[*economy_card(preview, title="📑 Check the policy"), buttons],
+            components=[
+                *economy_card(preview, title=tr("📑 Check the policy")),
+                buttons,
+            ],
             flags=COMPONENTS_V2,
             ephemeral=True,
         )
@@ -301,7 +328,7 @@ class PolicyWizard(EcoBundle):
         if data is None or data["expires"] < time():
             self._pending_policies.pop(token, None)
             await interaction.respond(
-                "This confirmation expired. Open the policy wizard again.",
+                tr("This confirmation expired. Open the policy wizard again."),
                 ephemeral=True,
             )
             return
@@ -311,11 +338,11 @@ class PolicyWizard(EcoBundle):
             or interaction.guild_id != data["guild_id"]
         ):
             await interaction.respond(
-                "Open your own wizard with `/eco policies wizard`.", ephemeral=True
+                tr("Open your own wizard with `/gov policies wizard`."), ephemeral=True
             )
             return
         del self._pending_policies[token]
-        text = "Cancelled."
+        text = tr("Cancelled.")
         try:
             await interaction.defer()
         except Exception:
@@ -336,7 +363,11 @@ class PolicyWizard(EcoBundle):
                         definition=data["definition"],
                         author_id=interaction.author.id,
                     )
-                text = f"\u2705 Policy `#{policy_id}` \u201c{data['name']}\u201d created and enabled. Change its priority with `eco policies edit`."
+                text = tr(
+                    "✅ Policy `#{id}` “{name}” created and enabled. Change its priority with `gov policies edit`.",
+                    id=policy_id,
+                    name=data["name"],
+                )
             except EconomyError as exc:
                 text = f"❌ {exc}"
             except Exception as exc:
@@ -356,15 +387,20 @@ async def open_wizard(ctx: Context, decimals: int) -> None:
         "expires": time() + 300,
     }
     options = [
-        rcrd.SelectOption(scope.value, scope.value, description=spec.description[:90])
+        rcrd.SelectOption(
+            scope.value, scope.value, description=tr(spec.description)[:90]
+        )
         for scope, spec in SCOPES.items()
     ]
     await ctx.respond(
         components=[
             *economy_card(
-                "Choose where the policy applies.", title="📑 New policy · step 1 of 3"
+                tr("Choose where the policy applies."),
+                title=tr("📑 New policy · step 1 of 3"),
             ),
-            _select("economy:policy:scope", options, "1) Where does it apply?", data),
+            _select(
+                "economy:policy:scope", options, tr("1) Where does it apply?"), data
+            ),
         ],
         flags=COMPONENTS_V2,
     )

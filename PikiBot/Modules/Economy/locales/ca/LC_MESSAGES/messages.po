@@ -1,0 +1,4723 @@
+# Catalan translations of the Economy module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Economy 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:02+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: ca\n"
+"Language-Team: Catalan\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Economy"
+msgstr "Economia"
+
+#. Description of the module
+msgid "Economy, politic, and multi-server economic simulator."
+msgstr "Simulador d'economia i política entre diversos servidors."
+
+#. Description of a group of commands
+msgid "Citizenship, accounts, statistics, and rankings."
+msgstr "Ciutadania, comptes, estadístiques i classificacions."
+
+#. Title of a group of commands
+#: bundles/panels.py
+msgid "Market"
+msgstr "Mercat"
+
+#. Description of a group of commands
+msgid "Domestic market and cross-server trade."
+msgstr "Mercat del país i comerç entre servidors."
+
+#. Title of a group of commands
+msgid "Bank"
+msgstr "Banc"
+
+#. Description of a group of commands
+msgid "Cross-server bank: lends to countries, with reserves and debts stored in each server's database."
+msgstr "Banc entre servidors: presta diners als països, amb les reserves i els deutes a la base de dades."
+
+#. Title of a group of commands
+msgid "Business"
+msgstr "Empreses"
+
+#. Description of a group of commands
+msgid "Companies, ownership shares, production, and the labor market."
+msgstr "Empreses, participacions, producció i mercat laboral."
+
+#. Title of a group of commands
+msgid "Government"
+msgstr "Govern"
+
+#. Description of a group of commands
+msgid "Government commands for decrees, policies, elections, referendums, and domestic development."
+msgstr "Decrets, polítiques, eleccions, referèndums i desenvolupament del país."
+
+#. Title of a group of commands
+msgid "Economy administration"
+msgstr "Administració de l’economia"
+
+#. Description of a group of commands
+msgid "Commands to found the country and to look after its economy, for administrators."
+msgstr "Ordres per fundar el país i tenir cura de la seva economia, per a administradors."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "eco"
+msgstr "eco"
+
+#. /eco, up to 100 characters
+msgid "Server economy"
+msgstr "L’economia del servidor"
+
+#. Help of eco
+#. /eco menu, up to 100 characters
+#. Help of eco menu
+msgid "Open the economy menu: your money, jobs, companies, the market and the country."
+msgstr "Obre el menú de l’economia: els teus diners, feines, empreses, el mercat i el país."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "menu"
+msgstr "menu"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "info"
+msgstr "info"
+
+#. /eco info, up to 100 characters
+msgid "Your country: treasury, leader and figures"
+msgstr "El teu país: tresoreria, líder i xifres"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "join"
+msgstr "join"
+
+#. /eco join, up to 100 characters
+msgid "Become a citizen of this country"
+msgstr "Fes-te ciutadà d’aquest país"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "guide"
+msgstr "guide"
+
+#. /eco guide, up to 100 characters
+msgid "Learn how to play: jobs, companies, market and country"
+msgstr "Aprèn a jugar: feines, empreses, mercat i país"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "balance"
+msgstr "balance"
+
+#. /eco balance, up to 100 characters
+msgid "Check your balance"
+msgstr "Consulta el teu saldo"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "history"
+msgstr "history"
+
+#. /eco history, up to 100 characters
+msgid "View your latest transactions"
+msgstr "Mira les teves últimes transaccions"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "pay"
+msgstr "pay"
+
+#. /eco pay, up to 100 characters
+msgid "Transfer money to another citizen"
+msgstr "Envia diners a un altre ciutadà"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "member"
+msgstr "membre"
+
+#. /eco pay member, up to 100
+msgid "Who receives the money"
+msgstr "Qui rep els diners"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "amount"
+msgstr "quantitat"
+
+#. /eco pay amount, up to 100
+msgid "How much to send, such as 12.50"
+msgstr "Quant vols enviar, com 12.50"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "memo"
+msgstr "nota"
+
+#. /eco pay memo, up to 100
+msgid "A note for the payment"
+msgstr "Una nota per al pagament"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "stats"
+msgstr "stats"
+
+#. /eco stats, up to 100 characters
+msgid "Show indicators for the last closed cycle"
+msgstr "Mostra els indicadors de l’últim cicle tancat"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "ranking"
+msgstr "ranking"
+
+#. /eco ranking, up to 100 characters
+msgid "Rank countries by a selected metric"
+msgstr "Classifica els països segons un criteri"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "criterion"
+msgstr "criteri"
+
+#. /eco ranking criterion, up to 100
+msgid "What to compare (default: GDP)"
+msgstr "Què cal comparar (per defecte: PIB)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "market"
+msgstr "market"
+
+#. /eco market, up to 100 characters
+msgid "Buy and sell in the country"
+msgstr "Compra i ven al país"
+
+#. Help of eco market
+#. /eco market offers, up to 100 characters
+#. Help of eco market offers
+msgid "See what is for sale, and buy or sell with buttons."
+msgstr "Mira què hi ha a la venda, i compra o ven amb botons."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "offers"
+msgstr "offers"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "good"
+msgstr "bé"
+
+#. /eco market offers good, up to 100
+msgid "Only show this good"
+msgstr "Mostra només aquest bé"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "goods"
+msgstr "goods"
+
+#. /eco market goods, up to 100 characters
+msgid "Goods catalogue"
+msgstr "Catàleg de béns"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "prices"
+msgstr "prices"
+
+#. /eco market prices, up to 100 characters
+msgid "Observed prices (weighted average from the latest cycle with sales)"
+msgstr "Preus observats (mitjana ponderada de l’últim cicle amb vendes)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "stock"
+msgstr "stock"
+
+#. /eco market stock, up to 100 characters
+msgid "View your personal inventory"
+msgstr "Mira el teu inventari personal"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sell"
+msgstr "sell"
+
+#. /eco market sell, up to 100 characters
+msgid "List an offer from your goods or a company"
+msgstr "Posa a la venda béns teus o d’una empresa"
+
+#. /eco market sell good, up to 100
+msgid "What to sell"
+msgstr "Què vols vendre"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "quantity"
+msgstr "unitats"
+
+#. /eco market sell quantity, up to 100
+#. /eco market buy quantity, up to 100
+#. /eco trade buy quantity, up to 100
+msgid "How many units"
+msgstr "Quantes unitats"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "unit_price"
+msgstr "preu_unitat"
+
+#. /eco market sell unit_price, up to 100
+msgid "The price of each unit"
+msgstr "El preu de cada unitat"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company_id"
+msgstr "empresa"
+
+#. /eco market sell company_id, up to 100
+#. /eco market buy company_id, up to 100
+#. /eco trade buy company_id, up to 100
+msgid "Your company, or empty for yourself"
+msgstr "La teva empresa, o buit per a tu"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "export"
+msgstr "export"
+
+#. /eco market sell export, up to 100
+msgid "Also sell it to other countries"
+msgstr "Vendre’l també a altres països"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "buy"
+msgstr "buy"
+
+#. /eco market buy, up to 100 characters
+msgid "Buy an offer, for you or for a company"
+msgstr "Compra una oferta, per a tu o per a una empresa"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "offer_id"
+msgstr "oferta"
+
+#. /eco market buy offer_id, up to 100
+#. /eco market cancel offer_id, up to 100
+#. /eco trade buy offer_id, up to 100
+msgid "The offer or its ID"
+msgstr "L’oferta o el seu ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cancel"
+msgstr "cancel"
+
+#. /eco market cancel, up to 100 characters
+msgid "Cancel one of your offers and recover the stock"
+msgstr "Cancel·la una de les teves ofertes i recupera les existències"
+
+#. /eco market cancel company_id, up to 100
+msgid "The company that made it, if any"
+msgstr "L’empresa que la va fer, si n’hi ha"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "trade"
+msgstr "trade"
+
+#. /eco trade, up to 100 characters
+msgid "Trade with other countries"
+msgstr "Comercia amb altres països"
+
+#. Help of eco trade
+#. /eco trade offers, up to 100 characters
+#. Help of eco trade offers
+msgid "See goods from other countries, with prices in your currency."
+msgstr "Mira béns d’altres països, amb els preus en la teva moneda."
+
+#. /eco trade buy, up to 100 characters
+msgid "Import goods from another country (cross-server offer ID)"
+msgstr "Importa béns d’un altre país (ID de l’oferta)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "deposit"
+msgstr "deposit"
+
+#. /eco trade deposit, up to 100 characters
+msgid "Add money from the treasury to pay for exports (leader)"
+msgstr "Afegeix diners de la tresoreria per pagar les exportacions (líder)"
+
+#. /eco trade deposit amount, up to 100
+#. /gov admin capitalize amount, up to 100
+msgid "How much to add"
+msgstr "Quant vols afegir"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "embargo"
+msgstr "embargo"
+
+#. /eco trade embargo, up to 100 characters
+msgid "Embargo another country by server ID, or 0 to end them all (leader)"
+msgstr "Embarga un altre país amb l’ID del seu servidor, o 0 per aixecar-los tots (líder)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "guild_id"
+msgstr "servidor"
+
+#. /eco trade embargo guild_id, up to 100
+msgid "Its server ID (again to end it), or 0 to end all"
+msgstr "L’ID del seu servidor (un altre cop per aixecar-lo), o 0 per a tots"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "rate"
+msgstr "rate"
+
+#. /eco rate, up to 100 characters
+msgid "Reference value of the currency"
+msgstr "Valor de referència de la moneda"
+
+#. Help of eco rate
+#. /eco rate show, up to 100 characters
+#. Help of eco rate show
+msgid "What your currency is worth in the other countries."
+msgstr "Quant val la teva moneda als altres països."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "show"
+msgstr "show"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "set"
+msgstr "set"
+
+#. /eco rate set, up to 100 characters
+msgid "Set the reference value of the currency (leader)"
+msgstr "Fixa el valor de referència de la moneda (líder)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "value"
+msgstr "valor"
+
+#. /eco rate set value, up to 100
+msgid "The new value, more than 0"
+msgstr "El valor nou, més gran que 0"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "bank"
+msgstr "bank"
+
+#. /eco bank, up to 100 characters
+msgid "Loans for the country"
+msgstr "Préstecs per al país"
+
+#. Help of eco bank
+#. /eco bank status, up to 100 characters
+#. Help of eco bank status
+msgid "Show your country's borrowing capacity."
+msgstr "Mostra quant pot demanar prestat el teu país."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "status"
+msgstr "status"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loan"
+msgstr "loan"
+
+#. /eco bank loan, up to 100 characters
+msgid "See the terms of a loan, and accept them (leader)"
+msgstr "Mira les condicions d’un préstec i accepta-les (líder)"
+
+#. /eco bank loan amount, up to 100
+msgid "How much to borrow"
+msgstr "Quant vols demanar prestat"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "installments"
+msgstr "terminis"
+
+#. /eco bank loan installments, up to 100
+msgid "How many payments"
+msgstr "En quants pagaments"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loans"
+msgstr "loans"
+
+#. /eco bank loans, up to 100 characters
+msgid "Loans for your country"
+msgstr "Els préstecs del teu país"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "repay"
+msgstr "repay"
+
+#. /eco bank repay, up to 100 characters
+msgid "Pay part of a loan early (leader)"
+msgstr "Paga per avançat part d’un préstec (líder)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loan_id"
+msgstr "préstec"
+
+#. /eco bank repay loan_id, up to 100
+#. /eco bank restructure loan_id, up to 100
+msgid "The ID of the loan"
+msgstr "L’ID del préstec"
+
+#. /eco bank repay amount, up to 100
+msgid "How much to pay"
+msgstr "Quant vols pagar"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "restructure"
+msgstr "restructure"
+
+#. /eco bank restructure, up to 100 characters
+msgid "Give a defaulted loan new payments with a higher rate, only once (leader)"
+msgstr "Dona terminis nous a un préstec impagat, amb més interès i només un cop (líder)"
+
+#. /eco bank restructure installments, up to 100
+msgid "How many new payments"
+msgstr "Quants pagaments nous"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company"
+msgstr "company"
+
+#. /company, up to 100 characters
+msgid "Companies: money, production and partners"
+msgstr "Empreses: diners, producció i socis"
+
+#. Help of company
+#. /company mine, up to 100 characters
+#. Help of company mine
+msgid "Your companies, with buttons to produce, hire, sell and manage their money."
+msgstr "Les teves empreses, amb botons per produir, contractar, vendre i gestionar-ne els diners."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "mine"
+msgstr "mine"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "all"
+msgstr "all"
+
+#. /company all, up to 100 characters
+msgid "All companies in the country"
+msgstr "Totes les empreses del país"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "create"
+msgstr "create"
+
+#. /company create, up to 100 characters
+msgid "Found a company (private, cooperative, or public)"
+msgstr "Funda una empresa (privada, cooperativa o pública)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "name"
+msgstr "nom"
+
+#. /company create name, up to 100
+msgid "The name of the company"
+msgstr "El nom de l’empresa"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sector"
+msgstr "sector"
+
+#. /company create sector, up to 100
+msgid "What the company works in"
+msgstr "A què es dedica l’empresa"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "company_type"
+msgstr "tipus"
+
+#. /company create company_type, up to 100
+msgid "Private, cooperative or public (leader only)"
+msgstr "Privada, cooperativa o pública (només el líder)"
+
+#. /company deposit, up to 100 characters
+msgid "Deposit money into a company"
+msgstr "Diposita diners en una empresa"
+
+#. /company deposit company_id, up to 100
+#. /company withdraw company_id, up to 100
+#. /company dividend company_id, up to 100
+#. /company shares list company_id, up to 100
+#. /company shares transfer company_id, up to 100
+#. /company info company_id, up to 100
+#. /company produce company_id, up to 100
+#. /company job post company_id, up to 100
+#. /gov sectors license company_id, up to 100
+msgid "The company or its ID"
+msgstr "L’empresa o el seu ID"
+
+#. /company deposit amount, up to 100
+msgid "How much to deposit"
+msgstr "Quant vols dipositar"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "withdraw"
+msgstr "withdraw"
+
+#. /company withdraw, up to 100 characters
+msgid "Withdraw money (sole owner, or the treasury for a public company)"
+msgstr "Retira diners (propietari únic, o la tresoreria si l’empresa és pública)"
+
+#. /company withdraw amount, up to 100
+msgid "How much to withdraw"
+msgstr "Quant vols retirar"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "fund"
+msgstr "fund"
+
+#. /company fund, up to 100 characters
+msgid "Fund a public company from the treasury (leader)"
+msgstr "Finança una empresa pública amb la tresoreria (líder)"
+
+#. /company fund company_id, up to 100
+msgid "The public company or its ID"
+msgstr "L’empresa pública o el seu ID"
+
+#. /company fund amount, up to 100
+msgid "How much to transfer"
+msgstr "Quant vols transferir"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "dividend"
+msgstr "dividend"
+
+#. /company dividend, up to 100 characters
+msgid "Distribute dividends among shareholders according to their shares"
+msgstr "Reparteix dividends entre els accionistes segons les seves participacions"
+
+#. /company dividend amount, up to 100
+msgid "The total to distribute"
+msgstr "El total que es reparteix"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "shares"
+msgstr "shares"
+
+#. /company shares, up to 100 characters
+msgid "Who owns every company"
+msgstr "De qui és cada empresa"
+
+#. Help of company shares
+#. /company shares list, up to 100 characters
+#. Help of company shares list
+msgid "See who owns a company, and how many shares they have."
+msgstr "Mira de qui és una empresa i quantes participacions té cadascú."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "list"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "transfer"
+msgstr "transfer"
+
+#. /company shares transfer, up to 100 characters
+msgid "Sell shares in a private company to another citizen"
+msgstr "Ven participacions d’una empresa privada a un altre ciutadà"
+
+#. /company shares transfer member, up to 100
+msgid "Who receives the shares"
+msgstr "Qui rep les participacions"
+
+#. /company shares transfer quantity, up to 100
+msgid "How many shares"
+msgstr "Quantes participacions"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "price"
+msgstr "preu"
+
+#. /company shares transfer price, up to 100
+msgid "The total price (default: free)"
+msgstr "El preu total (per defecte: gratis)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "partner"
+msgstr "partner"
+
+#. /company partner, up to 100 characters
+msgid "Add a partner to your cooperative"
+msgstr "Afegeix un soci a la teva cooperativa"
+
+#. /company partner company_id, up to 100
+msgid "The cooperative or its ID"
+msgstr "La cooperativa o el seu ID"
+
+#. /company partner member, up to 100
+msgid "Who becomes a partner"
+msgstr "Qui es fa soci"
+
+#. /company info, up to 100 characters
+msgid "Company cash, inventory, and capacity"
+msgstr "Diners, inventari i capacitat d’una empresa"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "recipes"
+msgstr "recipes"
+
+#. /company recipes, up to 100 characters
+msgid "Production recipes"
+msgstr "Receptes de producció"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "produce"
+msgstr "produce"
+
+#. /company produce, up to 100 characters
+msgid "Run a production recipe"
+msgstr "Produeix amb una recepta"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "recipe"
+msgstr "recepta"
+
+#. /company produce recipe, up to 100
+msgid "A recipe of its sector"
+msgstr "Una recepta del seu sector"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "runs"
+msgstr "lots"
+
+#. /company produce runs, up to 100
+msgid "How many times, up to 100"
+msgstr "Quantes vegades, fins a 100"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "job"
+msgstr "job"
+
+#. /company job, up to 100 characters
+msgid "Find a job and work"
+msgstr "Troba una feina i treballa"
+
+#. Help of company job
+#. /company job mine, up to 100 characters
+#. Help of company job mine
+msgid "Your jobs, with buttons to work and to find another one."
+msgstr "Les teves feines, amb botons per treballar i trobar-ne una altra."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "post"
+msgstr "post"
+
+#. /company job post, up to 100 characters
+msgid "List a job opening (wage per cycle, shifts, and hours per shift)"
+msgstr "Publica una feina (sou per cicle, torns i hores per torn)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "title"
+msgstr "títol"
+
+#. /company job post title, up to 100
+msgid "The name of the job"
+msgstr "El nom de la feina"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+#: core/i18n.py
+msgid "wage"
+msgstr "sou"
+
+#. /company job post wage, up to 100
+#: bundles/menu.py
+msgid "Pay per day"
+msgstr "Paga per dia"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "shifts"
+msgstr "torns"
+
+#. /company job post shifts, up to 100
+#: bundles/menu.py
+msgid "Shifts per day"
+msgstr "Torns per dia"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "hours"
+msgstr "hores"
+
+#. /company job post hours, up to 100
+#: bundles/menu.py
+msgid "Hours per shift"
+msgstr "Hores per torn"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "slots"
+msgstr "places"
+
+#. /company job post slots, up to 100
+msgid "How many people to hire, up to 50"
+msgstr "Quantes persones vols contractar, fins a 50"
+
+#. /company job list, up to 100 characters
+msgid "List open job offers"
+msgstr "Mira les ofertes de feina obertes"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "take"
+msgstr "take"
+
+#. /company job take, up to 100 characters
+msgid "Accept a job offer"
+msgstr "Accepta una oferta de feina"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "job_id"
+msgstr "feina"
+
+#. /company job take job_id, up to 100
+msgid "The job offer or its ID"
+msgstr "L’oferta de feina o el seu ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "work"
+msgstr "work"
+
+#. /company job work, up to 100 characters
+msgid "Record one shift per active job, subject to per-cycle limits"
+msgstr "Registra un torn a cada feina, dins dels límits del cicle"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "quit"
+msgstr "quit"
+
+#. /company job quit, up to 100 characters
+msgid "Quit a job (job ID)"
+msgstr "Deixa una feina (ID de la feina)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "employment_id"
+msgstr "feina"
+
+#. /company job quit employment_id, up to 100
+msgid "The job or its ID"
+msgstr "La feina o el seu ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "gov"
+msgstr "gov"
+
+#. /gov, up to 100 characters
+msgid "The government of the country"
+msgstr "El govern del país"
+
+#. Help of gov
+#. /gov menu, up to 100 characters
+#. Help of gov menu
+msgid "See the country, its rules and its votes, with buttons to take part."
+msgstr "Mira el país, les seves regles i votacions, amb botons per participar-hi."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decrees"
+msgstr "decrees"
+
+#. /gov decrees, up to 100 characters
+msgid "Rules of the country"
+msgstr "Les regles del país"
+
+#. Help of gov decrees
+#. /gov decrees list, up to 100 characters
+#. Help of gov decrees list
+msgid "The rules of the country. The leader can change them with a menu."
+msgstr "Les regles del país. El líder les pot canviar amb un menú."
+
+#. /gov decrees set, up to 100 characters
+msgid "Set a country rule, e.g. labor.max_hours_per_cycle 6"
+msgstr "Fixa una regla del país, com labor.max_hours_per_cycle 6"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "key"
+msgstr "clau"
+
+#. /gov decrees set key, up to 100
+#. /gov decrees reset key, up to 100
+#. /gov proposals decree key, up to 100
+msgid "The decree"
+msgstr "El decret"
+
+#. /gov decrees set value, up to 100
+#. /gov proposals decree value, up to 100
+msgid "Such as 10%, 250 or yes"
+msgstr "Com 10%, 250 o yes"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "reset"
+msgstr "reset"
+
+#. /gov decrees reset, up to 100 characters
+msgid "Reset a decree to its default value"
+msgstr "Torna un decret al seu valor per defecte"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "logs"
+msgstr "logs"
+
+#. /gov decrees logs, up to 100 characters
+msgid "View decree history"
+msgstr "Mira l’historial de decrets"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "limit"
+msgstr "límit"
+
+#. /gov decrees logs limit, up to 100
+#. /gov admin flags limit, up to 100
+msgid "How many to show, up to 20"
+msgstr "Quants en vols veure, fins a 20"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "elections"
+msgstr "elections"
+
+#. /gov elections, up to 100 characters
+msgid "Elections of the leader"
+msgstr "Les eleccions del líder"
+
+#. Help of gov elections
+#. /gov elections status, up to 100 characters
+#. Help of gov elections status
+msgid "The election that is open, with buttons to run for leader and to vote."
+msgstr "L’elecció oberta, amb botons per presentar-se i votar."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "start"
+msgstr "start"
+
+#. /gov elections start, up to 100 characters
+msgid "Start an election"
+msgstr "Convoca una elecció"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "candidate"
+msgstr "candidate"
+
+#. /gov elections candidate, up to 100 characters
+msgid "Run as a candidate"
+msgstr "Presenta’t com a candidat"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "vote"
+msgstr "vote"
+
+#. /gov elections vote, up to 100 characters
+msgid "Vote for a candidate (secret ballot; one vote per citizen)"
+msgstr "Vota un candidat (vot secret; un per ciutadà)"
+
+#. /gov elections vote candidate, up to 100
+msgid "Who to vote for"
+msgstr "A qui vols votar"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "proposals"
+msgstr "proposals"
+
+#. /gov proposals, up to 100 characters
+msgid "Referendums of the country"
+msgstr "Els referèndums del país"
+
+#. Help of gov proposals
+#. /gov proposals list, up to 100 characters
+#. Help of gov proposals list
+msgid "Open and recent referendums."
+msgstr "Els referèndums oberts i recents."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decree"
+msgstr "decree"
+
+#. /gov proposals decree, up to 100 characters
+msgid "Submit a decree to a citizen referendum"
+msgstr "Sotmet un decret a referèndum"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policy"
+msgstr "policy"
+
+#. /gov proposals policy, up to 100 characters
+msgid "Submit a policy activation or deactivation to a referendum"
+msgstr "Sotmet a referèndum activar o desactivar una política"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policy_id"
+msgstr "política"
+
+#. /gov proposals policy policy_id, up to 100
+#. /gov policies edit policy_id, up to 100
+#. /gov policies toggle policy_id, up to 100
+#. /gov policies rollback policy_id, up to 100
+#. /gov policies simulate policy_id, up to 100
+msgid "The policy or its ID"
+msgstr "La política o el seu ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "active"
+msgstr "activa"
+
+#. /gov proposals policy active, up to 100
+#. /gov policies toggle active, up to 100
+msgid "True to enable it, False to disable it"
+msgstr "True per activar-la, False per desactivar-la"
+
+#. /gov proposals vote, up to 100 characters
+msgid "Vote on a proposal (True = in favor)"
+msgstr "Vota una proposta (True = a favor)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "proposal_id"
+msgstr "proposta"
+
+#. /gov proposals vote proposal_id, up to 100
+msgid "The referendum or its ID"
+msgstr "El referèndum o el seu ID"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "approve"
+msgstr "a_favor"
+
+#. /gov proposals vote approve, up to 100
+msgid "True in favor, False against"
+msgstr "True a favor, False en contra"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "sectors"
+msgstr "sectors"
+
+#. /gov sectors, up to 100 characters
+msgid "Sectors that companies can work in"
+msgstr "Els sectors on poden treballar les empreses"
+
+#. Help of gov sectors
+#. /gov sectors list, up to 100 characters
+#. Help of gov sectors list
+msgid "What every sector makes, what it needs and what it costs."
+msgstr "Què produeix cada sector, què necessita i quant costa."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "unlock"
+msgstr "unlock"
+
+#. /gov sectors unlock, up to 100 characters
+msgid "Unlock a sector with Development Points"
+msgstr "Desbloqueja un sector amb punts de desenvolupament"
+
+#. /gov sectors unlock sector, up to 100
+msgid "The sector to unlock"
+msgstr "El sector que es desbloqueja"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "license"
+msgstr "license"
+
+#. /gov sectors license, up to 100 characters
+msgid "Grant a company a sector licence"
+msgstr "Dona a una empresa la llicència d’un sector"
+
+#. /gov sectors license sector, up to 100
+msgid "The sector to allow"
+msgstr "El sector que es permet"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cycles"
+msgstr "cicles"
+
+#. /gov sectors license cycles, up to 100
+msgid "How long it lasts (default: forever)"
+msgstr "Quant dura (per defecte: per sempre)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "projects"
+msgstr "projects"
+
+#. /gov projects, up to 100 characters
+msgid "National development projects"
+msgstr "Projectes de desenvolupament nacional"
+
+#. Help of gov projects
+#. /gov projects list, up to 100 characters
+#. Help of gov projects list
+msgid "What every project costs, how long it takes and what it improves."
+msgstr "Quant costa cada projecte, quant triga i què millora."
+
+#. /gov projects start, up to 100 characters
+msgid "Start a domestic development project"
+msgstr "Comença un projecte de desenvolupament del país"
+
+#. /gov projects start key, up to 100
+msgid "The project to start"
+msgstr "El projecte que comença"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "policies"
+msgstr "policies"
+
+#. /gov policies, up to 100 characters
+msgid "Taxes, subsidies and limits of the country"
+msgstr "Impostos, subvencions i límits del país"
+
+#. Help of gov policies
+#. /gov policies list, up to 100 characters
+#. Help of gov policies list
+msgid "The policies of the country, and which ones are enabled."
+msgstr "Les polítiques del país, i quines estan activades."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "scopes"
+msgstr "scopes"
+
+#. /gov policies scopes, up to 100 characters
+msgid "Available policy scopes, variables, and effects"
+msgstr "Àmbits, variables i efectes que poden fer servir les polítiques"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "wizard"
+msgstr "wizard"
+
+#. /gov policies wizard, up to 100 characters
+msgid "Visual step-by-step policy wizard"
+msgstr "Assistent visual per crear una política pas a pas"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "template"
+msgstr "template"
+
+#. /gov policies template, up to 100 characters
+msgid "Create a policy from a template"
+msgstr "Crea una política a partir d’una plantilla"
+
+#. /gov policies template template, up to 100
+msgid "The template to use"
+msgstr "La plantilla que es fa servir"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "add"
+msgstr "add"
+
+#. /gov policies add, up to 100 characters
+msgid "Create a policy from validated JSON (no code execution)"
+msgstr "Crea una política amb JSON validat (no executa codi)"
+
+#. Help of gov policies add
+msgid "Amounts are in minor currency units. See `gov policies scopes` for what can be used."
+msgstr "Les quantitats van en la unitat mínima de la moneda. Mira `gov policies scopes` per saber què es pot fer servir."
+
+#. /gov policies add name, up to 100
+msgid "The name of the policy"
+msgstr "El nom de la política"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "scope"
+msgstr "àmbit"
+
+#. /gov policies add scope, up to 100
+msgid "What the policy applies to"
+msgstr "A què s’aplica la política"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "priority"
+msgstr "prioritat"
+
+#. /gov policies add priority, up to 100
+msgid "Higher numbers are applied first"
+msgstr "Els números més alts s’apliquen primer"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "definition"
+msgstr "definició"
+
+#. /gov policies add definition, up to 100
+#. /gov policies edit definition, up to 100
+msgid "The rules, as JSON. Amounts in minor units"
+msgstr "Les regles, en JSON. Quantitats en la unitat mínima"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "edit"
+msgstr "edit"
+
+#. /gov policies edit, up to 100 characters
+msgid "Edit a policy definition (creates a new version)"
+msgstr "Edita la definició d’una política (crea una altra versió)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "toggle"
+msgstr "toggle"
+
+#. /gov policies toggle, up to 100 characters
+msgid "Enable or disable a policy"
+msgstr "Activa o desactiva una política"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "rollback"
+msgstr "rollback"
+
+#. /gov policies rollback, up to 100 characters
+msgid "Restore an earlier policy version"
+msgstr "Recupera una versió anterior d’una política"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "version"
+msgstr "versió"
+
+#. /gov policies rollback version, up to 100
+msgid "The version to restore"
+msgstr "La versió que es recupera"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "simulate"
+msgstr "simulate"
+
+#. /gov policies simulate, up to 100 characters
+msgid "Simulate a policy with JSON context without enabling it"
+msgstr "Simula una política amb un context en JSON, sense activar-la"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "context"
+msgstr "context"
+
+#. /gov policies simulate context, up to 100
+msgid "The values to test, as JSON (see scopes)"
+msgstr "Els valors de prova, en JSON (mira els àmbits)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "admin"
+msgstr "admin"
+
+#. /gov admin, up to 100 characters
+msgid "Found the country and look after its economy"
+msgstr "Funda el país i té cura de la seva economia"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "found"
+msgstr "found"
+
+#. /gov admin found, up to 100 characters
+msgid "Set up the economy of this server"
+msgstr "Configura l’economia d’aquest servidor"
+
+#. Help of gov admin found
+msgid "Found the country: set its name, currency code (e.g. PKB), symbol, decimal places, and immutable cycle length in hours."
+msgstr "Funda el país: nom, codi de la moneda (com PKB), símbol, decimals i les hores que dura el cicle, que després no es poden canviar."
+
+#. /gov admin found name, up to 100
+msgid "The name of the country"
+msgstr "El nom del país"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "code"
+msgstr "codi"
+
+#. /gov admin found code, up to 100
+msgid "The currency code, such as PKB"
+msgstr "El codi de la moneda, com PKB"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "symbol"
+msgstr "símbol"
+
+#. /gov admin found symbol, up to 100
+msgid "The currency symbol"
+msgstr "El símbol de la moneda"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "decimals"
+msgstr "decimals"
+
+#. /gov admin found decimals, up to 100
+msgid "Decimal places, from 0 to 4"
+msgstr "Quants decimals, de 0 a 4"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "cycle_hours"
+msgstr "hores_cicle"
+
+#. /gov admin found cycle_hours, up to 100
+msgid "Hours per cycle. It cannot be changed later"
+msgstr "Hores per cicle. Després no es pot canviar"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "currency_name"
+msgstr "moneda"
+
+#. /gov admin found currency_name, up to 100
+msgid "The currency name (default: its code)"
+msgstr "El nom de la moneda (per defecte: el seu codi)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "leader"
+msgstr "leader"
+
+#. /gov admin leader, up to 100 characters
+msgid "Appoint the leader of the country, or nobody"
+msgstr "Nomena el líder del país, o ningú"
+
+#. /gov admin leader member, up to 100
+msgid "The new leader, or empty for nobody"
+msgstr "El líder nou, o buit per a ningú"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "government"
+msgstr "government"
+
+#. /gov admin government, up to 100 characters
+msgid "Choose how the leader is chosen: appointed or elected"
+msgstr "Tria com s’escull el líder: per nomenament o per elecció"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "gtype"
+msgstr "sistema"
+
+#. /gov admin government gtype, up to 100
+msgid "Appointed or elected"
+msgstr "Per nomenament o per elecció"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "mint"
+msgstr "mint"
+
+#. /gov admin mint, up to 100 characters
+msgid "Issue money to the treasury, up to a limit per day"
+msgstr "Emet diners per a la tresoreria, amb un límit per dia"
+
+#. /gov admin mint amount, up to 100
+msgid "How much to issue"
+msgstr "Quant vols emetre"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "reason"
+msgstr "motiu"
+
+#. /gov admin mint reason, up to 100
+msgid "Why the money is issued"
+msgstr "Per què s’emeten els diners"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "capitalize"
+msgstr "capitalize"
+
+#. /gov admin capitalize, up to 100 characters
+msgid "Add reserves to the bank in the currency of the country (bot owner)"
+msgstr "Afegeix reserves al banc en la moneda del país (propietari del bot)"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "audit"
+msgstr "audit"
+
+#. /gov admin audit, up to 100 characters
+msgid "Check that the balances match the ledger"
+msgstr "Comprova que els saldos coincideixen amb el llibre de comptes"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "diagnostics"
+msgstr "diagnostics"
+
+#. /gov admin diagnostics, up to 100 characters
+msgid "Wealth inequality, concentration, and money velocity"
+msgstr "Desigualtat, concentració i velocitat dels diners"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "flags"
+msgstr "flags"
+
+#. /gov admin flags, up to 100 characters
+msgid "Unreviewed flags for possible abuse"
+msgstr "Alertes sense revisar de possibles abusos"
+
+#: bundles/admin.py core/runtime.py
+msgid "This command can only be used in a server."
+msgstr "Aquesta ordre només es pot fer servir en un servidor."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid ""
+"✅ **{name}** is ready with {code} ({symbol}) and a {hours}-hour cycle.\n"
+"The treasury starts with {treasury}. Open the menu to join and to choose a leader."
+msgstr ""
+"✅ **{name}** està a punt, amb {code} ({symbol}) i un cicle de {hours} hores.\n"
+"La tresoreria comença amb {treasury}. Obre el menú per unir-t’hi i triar un líder."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "✅ Leader: {leader}"
+msgstr "✅ Líder: {leader}"
+
+#: bundles/admin.py
+msgid "nobody"
+msgstr "ningú"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "✅ Government system: **{system}**."
+msgstr "✅ Sistema de govern: **{system}**."
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "🏦 Issued {amount} to the treasury. Reason: {reason}"
+msgstr "🏦 S’han emès {amount} per a la tresoreria. Motiu: {reason}"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "🏦 Bank reserves capitalized by {amount} (issuance recorded in the ledger)."
+msgstr "🏦 Reserves del banc ampliades en {amount} (l’emissió queda al llibre de comptes)."
+
+#: bundles/admin.py
+msgid "✅ Ledger is balanced."
+msgstr "✅ El llibre de comptes quadra."
+
+#: bundles/admin.py
+msgid "⚠️ Discrepancies:\n"
+msgstr "⚠️ Diferències:\n"
+
+#: bundles/admin.py
+#, python-brace-format, python-format
+msgid "🩺 Citizens: {citizens} · Gini: {gini} · Top 10% own {share:.1f}% · money velocity: {velocity} · supply: {supply}"
+msgstr "🩺 Ciutadans: {citizens} · Gini: {gini} · El 10% més ric té el {share:.1f}% · velocitat dels diners: {velocity} · diners totals: {supply}"
+
+#: bundles/admin.py
+#, python-brace-format
+msgid "`#{id}` cycle {cycle} {kind}: {detail}"
+msgstr "`#{id}` cicle {cycle} {kind}: {detail}"
+
+#: bundles/admin.py
+msgid "No unreviewed flags."
+msgstr "No hi ha alertes sense revisar."
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"# {available}\n"
+"-# Available to borrow with `eco bank loan`\n"
+"**Debt** {debt}\n"
+"**Credit limit** {limit}\n"
+"**Bank reserves** {reserves}"
+msgstr ""
+"# {available}\n"
+"-# Disponible per demanar amb `eco bank loan`\n"
+"**Deute** {debt}\n"
+"**Límit de crèdit** {limit}\n"
+"**Reserves del banc** {reserves}"
+
+#: bundles/bank.py
+msgid "🏦 Bank"
+msgstr "🏦 Banc"
+
+#: bundles/bank.py
+msgid "Open country"
+msgstr "Obre el país"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"# {amount}\n"
+"**Payments** {payments}, one per day\n"
+"**First payment** ≈ {first}\n"
+"**Interest** {rate:.2f}% per day, ≈ {total} in total\n"
+"-# After several missed payments, new loans are blocked and part of the revenue pays the debt."
+msgstr ""
+"# {amount}\n"
+"**Pagaments** {payments}, un per dia\n"
+"**Primer pagament** ≈ {first}\n"
+"**Interès** {rate:.2f}% per dia, ≈ {total} en total\n"
+"-# Després de diversos impagaments, es bloquegen els préstecs nous i part dels ingressos paga el deute."
+
+#: bundles/bank.py
+msgid "🏦 Loan terms"
+msgstr "🏦 Condicions del préstec"
+
+#: bundles/bank.py
+msgid "Accept the loan"
+msgstr "Accepta el préstec"
+
+#: bundles/bank.py
+msgid "Only the leader can accept"
+msgstr "Només el líder pot acceptar"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid ""
+"**Loan #{id}** · {left} left · {status}\n"
+"{paid} of {total} payments made"
+msgstr ""
+"**Préstec #{id}** · queden {left} · {status}\n"
+"{paid} de {total} pagaments fets"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid " · next on day {day}"
+msgstr " · el següent, el dia {day}"
+
+#: bundles/bank.py
+msgid "The country has no loans."
+msgstr "El país no té préstecs."
+
+#: bundles/bank.py bundles/guide.py
+msgid "🏦 Loans"
+msgstr "🏦 Préstecs"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "✅ Principal outstanding: {left}"
+msgstr "✅ Queda per pagar: {left}"
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "✅ Loan restructured: {installments} new installments at {rate:.2f}% per cycle."
+msgstr "✅ Préstec reestructurat: {installments} terminis nous al {rate:.2f}% per cicle."
+
+#: bundles/bank.py
+#, python-brace-format
+msgid "Loan #{id} · {left} left · {status}"
+msgstr "Préstec #{id} · queden {left} · {status}"
+
+#: bundles/base.py core/policy_engine.py
+msgid "No applicable policy."
+msgstr "No s’aplica cap política."
+
+#: bundles/base.py
+msgid "This card expired. Open it again with the original command."
+msgstr "Aquesta targeta ha caducat. Torna-la a obrir amb la mateixa ordre."
+
+#: bundles/base.py bundles/panels.py
+msgid "Previous"
+msgstr "Anterior"
+
+#: bundles/base.py bundles/panels.py
+msgid "Next"
+msgstr "Següent"
+
+#: bundles/base.py
+msgid "Close"
+msgstr "Tanca"
+
+#: bundles/base.py
+msgid "Open menu"
+msgstr "Obre el menú"
+
+#: bundles/base.py bundles/menu.py
+msgid "Set up the economy"
+msgstr "Configura l’economia"
+
+#: bundles/base.py
+msgid "Join the economy"
+msgstr "Uneix-te a l’economia"
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Alguna cosa ha anat malament. L’error ha quedat registrat."
+
+#: bundles/base.py
+#, python-brace-format
+msgid "Invalid JSON: {error}"
+msgstr "JSON no vàlid: {error}"
+
+#: bundles/base.py
+msgid "Personal inventory (#0)"
+msgstr "Inventari personal (#0)"
+
+#: bundles/base.py
+#, python-brace-format
+msgid "{member} has not joined the economy yet."
+msgstr "{member} encara no s’ha unit a l’economia."
+
+#: bundles/base.py bundles/panels.py
+msgid "you"
+msgstr "tu"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🎉 **{name}** is ready."
+msgstr "🎉 **{name}** està a punt."
+
+#: bundles/business.py bundles/panels.py
+msgid "Open company"
+msgstr "Obre l’empresa"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Deposited {amount} into “{company}”."
+msgstr "✅ Has dipositat {amount} a «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Withdrew {amount} from “{company}”."
+msgstr "✅ Has retirat {amount} de «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Transferred {amount} from the treasury to “{company}”."
+msgstr "✅ S’han transferit {amount} de la tresoreria a «{company}»."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "💸 Distributed {amount} among {count} shareholders."
+msgstr "💸 S’han repartit {amount} entre els accionistes ({count})."
+
+#: bundles/business.py
+msgid "No shareholders (public company)."
+msgstr "No té accionistes (empresa pública)."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "✅ Transferred {quantity} shares of “{company}” to {member}."
+msgstr "✅ Has transferit {quantity} participacions de «{company}» a {member}."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🤝 {member} is now a partner in “{company}”."
+msgstr "🤝 {member} ja és soci de «{company}»."
+
+#: bundles/business.py
+msgid "⚙️ Recipes"
+msgstr "⚙️ Receptes"
+
+#: bundles/business.py
+msgid "Open companies"
+msgstr "Obre les empreses"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "📢 **{title}** is open: {wage} per day for {shifts} × {hours} h. Wages are paid when the day ends."
+msgstr "📢 **{title}** està obert: {wage} per dia per {shifts} × {hours} h. Els sous es paguen quan acaba el dia."
+
+#: bundles/business.py
+msgid "See open jobs"
+msgstr "Mira les feines"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "🤝 You got the job: **{title}**. Work your shifts every day to get paid."
+msgstr "🤝 La feina és teva: **{title}**. Fes els teus torns cada dia per cobrar."
+
+#: bundles/business.py
+msgid "Start working"
+msgstr "Comença a treballar"
+
+#: bundles/business.py
+#, python-brace-format
+msgid "{title} at {company} · {wage} per day"
+msgstr "{title} a {company} · {wage} per dia"
+
+#: bundles/business.py bundles/panels.py
+msgid "See my jobs"
+msgstr "Mira les meves feines"
+
+#: bundles/business.py
+msgid "You do not have a job yet. Find one with `company job list`."
+msgstr "Encara no tens feina. Busca’n una amb `company job list`."
+
+#: bundles/business.py
+#, python-brace-format
+msgid "-# This shift ends <t:{end}:R>. You are paid when the day ends."
+msgstr "-# Aquest torn acaba <t:{end}:R>. Cobres quan acaba el dia."
+
+#: bundles/business.py
+msgid "Invalid ID."
+msgstr "ID no vàlid."
+
+#: bundles/business.py
+msgid "✅ You have quit the job."
+msgstr "✅ Has deixat la feina."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "👋 Welcome to **{country}**! Open the menu to find a job or start a company."
+msgstr "👋 Et donem la benvinguda a **{country}**! Obre el menú per buscar una feina o crear una empresa."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid ""
+"# {balance}\n"
+"-# Your balance in {country}"
+msgstr ""
+"# {balance}\n"
+"-# El teu saldo a {country}"
+
+#: bundles/citizen.py bundles/menu.py
+msgid "You cannot send money to yourself."
+msgstr "No et pots enviar diners a tu mateix."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "✅ Sent {amount} to {member}."
+msgstr "✅ Has enviat {amount} a {member}."
+
+#: bundles/citizen.py
+msgid "No closed cycles with statistics are available yet."
+msgstr "Encara no hi ha cicles tancats amb estadístiques."
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid ""
+"**GDP** {gdp} ({growth:+.2f}%) · productivity {productivity}/employee · {diversity} goods\n"
+"**Prices** index {index:.2f} · inflation {inflation:+.2f}% · purchasing power {power:.1f}\n"
+"**Employment** {employed}/{population} · unemployment {unemployment:.1f}%\n"
+"**Trade** domestic {domestic} · exports {exports} · imports {imports}\n"
+"**Finances** treasury {treasury} · debt {debt} · tax revenue {taxes} · money supply {supply}"
+msgstr ""
+"**PIB** {gdp} ({growth:+.2f}%) · productivitat {productivity}/treballador · {diversity} béns\n"
+"**Preus** índex {index:.2f} · inflació {inflation:+.2f}% · poder adquisitiu {power:.1f}\n"
+"**Ocupació** {employed}/{population} · atur {unemployment:.1f}%\n"
+"**Comerç** interior {domestic} · exportacions {exports} · importacions {imports}\n"
+"**Finances** tresoreria {treasury} · deute {debt} · impostos {taxes} · diners totals {supply}"
+
+#: bundles/citizen.py
+#, python-brace-format
+msgid "📊 Day {day}"
+msgstr "📊 Dia {day}"
+
+#: bundles/citizen.py
+msgid "There is no data yet."
+msgstr "Encara no hi ha dades."
+
+#: bundles/government.py
+msgid "Open votes"
+msgstr "Obre les votacions"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "📜 Decree `{key}` = **{value}**. It takes effect immediately, including for existing contracts."
+msgstr "📜 Decret `{key}` = **{value}**. S’aplica des d’ara, també als contractes que ja existeixen."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ `{key}` reset to its default."
+msgstr "✅ `{key}` torna al seu valor per defecte."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "Cycle {cycle}: `{key}` {old} → {new} ({via}, <@{author}>)"
+msgstr "Cicle {cycle}: `{key}` {old} → {new} ({via}, <@{author}>)"
+
+#: bundles/government.py
+msgid "No changes recorded."
+msgstr "No hi ha canvis registrats."
+
+#: bundles/government.py
+msgid "🗳️ The election is open. Run for leader or vote with the button below."
+msgstr "🗳️ L’elecció està oberta. Presenta-t’hi o vota amb el botó de sota."
+
+#: bundles/government.py
+msgid "✅ Your candidacy has been registered."
+msgstr "✅ La teva candidatura ha quedat registrada."
+
+#: bundles/government.py
+msgid "✅ Your vote has been recorded."
+msgstr "✅ El teu vot ha quedat registrat."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "**{title}** (#{id}) · {status}, until day {day}"
+msgstr "**{title}** (#{id}) · {status}, fins al dia {day}"
+
+#: bundles/government.py
+msgid "There are no referendums."
+msgstr "No hi ha referèndums."
+
+#: bundles/government.py
+msgid "🗳️ Referendums"
+msgstr "🗳️ Referèndums"
+
+#: bundles/government.py
+msgid "🗳️ The referendum is open."
+msgstr "🗳️ El referèndum està obert."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Sector `{sector}` unlocked (−{points} pts). Authorize companies with `gov sectors license`."
+msgstr "✅ Sector `{sector}` desbloquejat (−{points} pts). Autoritza empreses amb `gov sectors license`."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "`{key}` {name}: {cost} + {points} pts, {cycles} cycles, bonus production {production}, freight −{freight}, trade {trade}"
+msgstr "`{key}` {name}: {cost} + {points} pts, {cycles} cicles, producció addicional {production}, transport −{freight}, comerç {trade}"
+
+#: bundles/government.py core/rules.py
+msgid "yes"
+msgstr "sí"
+
+#: bundles/government.py core/rules.py
+msgid "no"
+msgstr "no"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "🏗️ Project `{key}` started; it will finish in {cycles} cycles."
+msgstr "🏗️ Projecte `{key}` començat; acabarà d’aquí a {cycles} cicles."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ License for `{sector}` granted to company #{company}."
+msgstr "✅ Llicència de `{sector}` concedida a l’empresa #{company}."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "{mark} **{name}** (#{id}) · {scope}, priority {priority}, version {version}"
+msgstr "{mark} **{name}** (#{id}) · {scope}, prioritat {priority}, versió {version}"
+
+#: bundles/government.py
+msgid "There are no policies. Create one with `gov policies wizard`."
+msgstr "No hi ha polítiques. Crea’n una amb `gov policies wizard`."
+
+#: bundles/government.py
+msgid "📑 Policies"
+msgstr "📑 Polítiques"
+
+#: bundles/government.py
+msgid ""
+"\n"
+"Effects: tax, tariff, subsidy, prohibit, limit, exempt. Templates: "
+msgstr ""
+"\n"
+"Efectes: tax, tariff, subsidy, prohibit, limit, exempt. Plantilles: "
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` created from template `{template}`: {description}"
+msgstr "✅ Política `#{id}` creada amb la plantilla `{template}`: {description}"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` created and enabled."
+msgstr "✅ Política `#{id}` creada i activada."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` updated to version {version}."
+msgstr "✅ Política `#{id}` actualitzada a la versió {version}."
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` {state}."
+msgstr "✅ Política `#{id}` {state}."
+
+#: bundles/government.py
+msgid "enabled"
+msgstr "activada"
+
+#: bundles/government.py
+msgid "disabled"
+msgstr "desactivada"
+
+#: bundles/government.py
+#, python-brace-format
+msgid "✅ Restored version {old} of policy `#{id}` as new version {version}."
+msgstr "✅ La versió {old} de la política `#{id}` és ara la versió {version}."
+
+#: bundles/government.py
+msgid "Policy not found."
+msgstr "No s’ha trobat la política."
+
+#: bundles/government.py
+#, python-brace-format
+msgid ""
+"🧪 Simulation of “{name}”:\n"
+"{result}"
+msgstr ""
+"🧪 Simulació de «{name}»:\n"
+"{result}"
+
+#: bundles/guide.py
+msgid "📖 Getting started"
+msgstr "📖 Primers passos"
+
+#: bundles/guide.py
+msgid ""
+"Open the menu with `eco menu`. Everything can be done with its buttons, and **What to do next** always suggests a good step.\n"
+"\n"
+"Every server is a country with its own money. You start with nothing: get a job, or start a company.\n"
+"\n"
+"Money and limits are counted by **day**. The menu shows when the day ends.\n"
+"\n"
+"-# `eco menu` · `eco join` · `eco balance` · `eco pay` · `eco history`"
+msgstr ""
+"Obre el menú amb `eco menu`. Tot es pot fer amb els seus botons, i **Què pots fer ara** sempre proposa un bon pas.\n"
+"\n"
+"Cada servidor és un país amb els seus propis diners. Comences sense res: troba una feina o crea una empresa.\n"
+"\n"
+"Els diners i els límits es compten per **dia**. El menú diu quan s’acaba.\n"
+"\n"
+"-# `eco menu` · `eco join` · `eco balance` · `eco pay` · `eco history`"
+
+#: bundles/guide.py
+msgid "🛠️ Jobs"
+msgstr "🛠️ Feines"
+
+#: bundles/guide.py
+msgid ""
+"Go to **Jobs**, press **Find a job** and apply. Then press **Work a shift**.\n"
+"\n"
+"A shift takes some time, so wait until it ends to start another one. You are paid when the day ends, but only if you finished every shift.\n"
+"\n"
+"-# `company job list` · `company job take` · `company job work` · `company job quit`"
+msgstr ""
+"Ves a **Feines**, prem **Busca feina** i sol·licita’n una. Després prem **Fes un torn**.\n"
+"\n"
+"Un torn dura una estona, així que espera que acabi per començar-ne un altre. Cobres quan acaba el dia, però només si has fet tots els torns.\n"
+"\n"
+"-# `company job list` · `company job take` · `company job work` · `company job quit`"
+
+#: bundles/guide.py bundles/panels.py
+msgid "🏭 Companies"
+msgstr "🏭 Empreses"
+
+#: bundles/guide.py
+msgid ""
+"Go to **Companies** and press **Start a company**. Choose what it produces and who owns it.\n"
+"\n"
+"• **Produce** makes goods. Some need supplies, which you can buy in the market for the company.\n"
+"• **Hire** posts a job. Every worker raises how much you can produce.\n"
+"• **Add money** pays for supplies and wages. Wages are paid automatically when the day ends.\n"
+"\n"
+"-# `company create` · `company recipes` · `company produce` · `company dividend` · `company shares list`"
+msgstr ""
+"Ves a **Empreses** i prem **Crea una empresa**. Tria què produeix i de qui és.\n"
+"\n"
+"• **Produeix** fabrica béns. Alguns necessiten materials, que pots comprar al mercat per a l’empresa.\n"
+"• **Contracta** publica una feina. Cada treballador augmenta quant pots produir.\n"
+"• **Afegeix diners** paga els materials i els sous. Els sous es paguen sols quan acaba el dia.\n"
+"\n"
+"-# `company create` · `company recipes` · `company produce` · `company dividend` · `company shares list`"
+
+#: bundles/guide.py bundles/panels.py
+msgid "🛒 Market"
+msgstr "🛒 Mercat"
+
+#: bundles/guide.py
+msgid ""
+"Press **Buy** next to an offer, or **Sell goods** to offer yours. Goods that you sell are set aside until somebody buys them. Press **Take back** to cancel.\n"
+"\n"
+"**Other countries** has goods from other servers. The leader has to add money with `eco trade deposit` before the country can be paid for its exports.\n"
+"\n"
+"-# `eco market offers` · `eco market sell` · `eco market stock` · `eco trade offers` · `eco rate show`"
+msgstr ""
+"Prem **Compra** al costat d’una oferta, o **Ven béns** per oferir els teus. Els béns que vens es reserven fins que algú els compra. Prem **Retira** per cancel·lar.\n"
+"\n"
+"**Altres països** té béns d’altres servidors. El líder ha d’afegir diners amb `eco trade deposit` perquè el país pugui cobrar les seves exportacions.\n"
+"\n"
+"-# `eco market offers` · `eco market sell` · `eco market stock` · `eco trade offers` · `eco rate show`"
+
+#: bundles/guide.py
+msgid "🏛️ Country"
+msgstr "🏛️ País"
+
+#: bundles/guide.py
+#, python-brace-format
+msgid ""
+"The leader manages the treasury, the rules and the public companies. Go to **Country** to see them, and to vote.\n"
+"\n"
+"**For the first leader:** the treasury of a new country has **{starting_funds}**. Start a *public* company, open it, choose **Fund from the treasury** in its menu, and hire people. That is how money reaches the citizens.\n"
+"\n"
+"Taxes and other policies are created with `gov policies wizard`.\n"
+"\n"
+"-# `eco info` · `gov decrees list` · `gov elections status` · `gov proposals list` · `gov sectors list` · `gov projects list`"
+msgstr ""
+"El líder gestiona la tresoreria, les regles i les empreses públiques. Ves a **País** per veure-les i per votar.\n"
+"\n"
+"**Per al primer líder:** la tresoreria d’un país nou té **{starting_funds}**. Crea una empresa *pública*, obre-la, tria **Finança amb la tresoreria** al seu menú i contracta gent. Així és com arriben els diners als ciutadans.\n"
+"\n"
+"Els impostos i les altres polítiques es creen amb `gov policies wizard`.\n"
+"\n"
+"-# `eco info` · `gov decrees list` · `gov elections status` · `gov proposals list` · `gov sectors list` · `gov projects list`"
+
+#: bundles/guide.py
+msgid ""
+"Loans are for the country, not for citizens or companies. `eco bank status` shows how much it can borrow, which depends on its recent tax revenue and on the reserves of the bank.\n"
+"\n"
+"Use `eco bank loan` to see the terms before accepting. The treasury makes the payments, and missed payments block new loans.\n"
+"\n"
+"-# `eco bank status` · `eco bank loan` · `eco bank loans` · `eco bank repay`"
+msgstr ""
+"Els préstecs són per al país, no per als ciutadans ni les empreses. `eco bank status` mostra quant pot demanar, que depèn dels impostos recaptats fa poc i de les reserves del banc.\n"
+"\n"
+"Fes servir `eco bank loan` per veure les condicions abans d’acceptar. La tresoreria fa els pagaments, i els impagaments bloquegen els préstecs nous.\n"
+"\n"
+"-# `eco bank status` · `eco bank loan` · `eco bank loans` · `eco bank repay`"
+
+#: bundles/guide.py
+msgid "⌨️ Commands"
+msgstr "⌨️ Ordres"
+
+#: bundles/guide.py
+msgid ""
+"The buttons of the menu do almost everything, but there is a command for everything too. `eco` is for your money and the market, `company` for companies and jobs, and `gov` for the government:\n"
+"\n"
+"**For you**\n"
+"• `company job`: find a job and work.\n"
+"• `company`: your companies, with their money and production.\n"
+"• `company shares`: who owns every company.\n"
+"• `eco market`: buy and sell in the country.\n"
+"• `eco trade`: goods from other countries.\n"
+"\n"
+"**For the country**\n"
+"• `gov elections` and `gov proposals`: vote.\n"
+"• `gov decrees` and `gov policies`: rules and taxes.\n"
+"• `gov sectors` and `gov projects`: development.\n"
+"• `eco bank`: loans.\n"
+"• `eco rate`: the value of the currency.\n"
+"\n"
+"**For administrators**\n"
+"• `gov admin`: found the country, choose its leader and issue money."
+msgstr ""
+"Els botons del menú ho fan gairebé tot, però també hi ha una ordre per a cada cosa. `eco` és per als teus diners i el mercat, `company` per a les empreses i les feines, i `gov` per al govern:\n"
+"\n"
+"**Per a tu**\n"
+"• `company job`: busca una feina i treballa.\n"
+"• `company`: les teves empreses, amb els seus diners i la seva producció.\n"
+"• `company shares`: de qui és cada empresa.\n"
+"• `eco market`: compra i ven al país.\n"
+"• `eco trade`: béns d’altres països.\n"
+"\n"
+"**Per al país**\n"
+"• `gov elections` i `gov proposals`: vota.\n"
+"• `gov decrees` i `gov policies`: regles i impostos.\n"
+"• `gov sectors` i `gov projects`: desenvolupament.\n"
+"• `eco bank`: préstecs.\n"
+"• `eco rate`: el valor de la moneda.\n"
+"\n"
+"**Per a administradors**\n"
+"• `gov admin`: funda el país, tria’n el líder i emet diners."
+
+#: bundles/guide.py
+#, python-brace-format
+msgid " A day lasts {hours} hours."
+msgstr " Un dia dura {hours} hores."
+
+#: bundles/guide.py
+#, python-brace-format
+msgid ""
+"\n"
+"\n"
+"**Limits here:** {shifts} shifts and {hours} hours per day, and {shift_hours} hours per shift.{day}"
+msgstr ""
+"\n"
+"\n"
+"**Límits aquí:** {shifts} torns i {hours} hores per dia, i {shift_hours} hores per torn.{day}"
+
+#: bundles/guide.py
+#, python-brace-format
+msgid "Chapter {page} of {total} · `eco guide`"
+msgstr "Capítol {page} de {total} · `eco guide`"
+
+#: bundles/guide.py
+msgid "Jump to a chapter"
+msgstr "Ves a un capítol"
+
+#: bundles/guide.py
+msgid "Open your own guide with `/eco guide`."
+msgstr "Obre la teva pròpia guia amb `/eco guide`."
+
+#: bundles/guide.py
+msgid "Guide closed. Reopen it any time with `/eco guide`."
+msgstr "Guia tancada. Torna-la a obrir quan vulguis amb `/eco guide`."
+
+#: bundles/market.py
+msgid "Open market"
+msgstr "Obre el mercat"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "**{name}** · usual price {price:g}"
+msgstr "**{name}** · preu habitual {price:g}"
+
+#: bundles/market.py
+msgid "🛒 Goods"
+msgstr "🛒 Béns"
+
+#: bundles/market.py
+msgid "🏷️ Prices"
+msgstr "🏷️ Preus"
+
+#: bundles/market.py
+msgid "You have no goods."
+msgstr "No tens béns."
+
+#: bundles/market.py
+msgid "📦 Your goods"
+msgstr "📦 Els teus béns"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🏷️ {quantity:,} units are for sale by {seller}{export}. They are set aside until they sell."
+msgstr "🏷️ Hi ha {quantity:,} unitats a la venda per {seller}{export}. Queden reservades fins que es venguin."
+
+#: bundles/market.py
+msgid ", also in other countries"
+msgstr ", també en altres països"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🛒 Bought {quantity}× {good} for {amount}.{taxes}"
+msgstr "🛒 Has comprat {quantity}× {good} per {amount}.{taxes}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Offer cancelled. You got {quantity:,} units back."
+msgstr "✅ Oferta cancel·lada. Has recuperat {quantity:,} unitats."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "🚢 Imported {quantity}× {good}; paid {amount} plus duties and logistics.{taxes}"
+msgstr "🚢 Has importat {quantity}× {good}; has pagat {amount} més aranzels i transport.{taxes}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "{good} · {quantity:,} at {price} (#{id})"
+msgstr "{good} · {quantity:,} a {price} (#{id})"
+
+#: bundles/market.py
+msgid "There are no other currencies."
+msgstr "No hi ha altres monedes."
+
+#: bundles/market.py
+msgid "Invalid value."
+msgstr "Valor no vàlid."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Reference value for {code}: {value}"
+msgstr "✅ Valor de referència de {code}: {value}"
+
+#: bundles/market.py
+#, python-brace-format
+msgid "✅ Added {amount} to the clearing house (required to pay for exports)."
+msgstr "✅ Has afegit {amount} a la cambra de compensació (cal per pagar les exportacions)."
+
+#: bundles/market.py
+#, python-brace-format
+msgid "📜 Current embargoes: {countries}"
+msgstr "📜 Embargaments actuals: {countries}"
+
+#: bundles/market.py core/rules.py
+msgid "none"
+msgstr "cap"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Add money"
+msgstr "Afegeix diners"
+
+#: bundles/menu.py
+msgid "It leaves your balance"
+msgstr "Surt del teu saldo"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Withdraw money"
+msgstr "Retira diners"
+
+#: bundles/menu.py
+msgid "It leaves the company"
+msgstr "Surt de l’empresa"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Pay dividends"
+msgstr "Paga dividends"
+
+#: bundles/menu.py
+msgid "Shared according to the shares"
+msgstr "Es reparteixen segons les participacions"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Fund from the treasury"
+msgstr "Finança amb la tresoreria"
+
+#: bundles/menu.py
+msgid "It leaves the treasury"
+msgstr "Surt de la tresoreria"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{name} must be a whole number."
+msgstr "{name}: ha de ser un número enter."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "👋 Welcome to {country}!"
+msgstr "👋 Et donem la benvinguda a {country}!"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🤝 You got the job: **{title}**. Start now!"
+msgstr "🤝 La feina és teva: **{title}**. Comença ara!"
+
+#: bundles/menu.py
+msgid "✅ You left the job."
+msgstr "✅ Has deixat la feina."
+
+#: bundles/menu.py
+msgid "That offer does not exist anymore."
+msgstr "Aquesta oferta ja no existeix."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "✅ You got {quantity:,} units back."
+msgstr "✅ Has recuperat {quantity:,} unitats."
+
+#: bundles/menu.py
+msgid "🙋 You are now a candidate."
+msgstr "🙋 Ja ets candidat."
+
+#: bundles/menu.py
+msgid "🗳️ Your vote was counted."
+msgstr "🗳️ El teu vot s’ha comptat."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "✅ The treasury received a loan of {amount}."
+msgstr "✅ La tresoreria ha rebut un préstec de {amount}."
+
+#: bundles/menu.py
+msgid "Country name"
+msgstr "Nom del país"
+
+#: bundles/menu.py
+msgid "Currency code"
+msgstr "Codi de la moneda"
+
+#: bundles/menu.py
+msgid "2 to 5 letters"
+msgstr "De 2 a 5 lletres"
+
+#: bundles/menu.py
+msgid "Currency symbol"
+msgstr "Símbol de la moneda"
+
+#: bundles/menu.py
+msgid "How long is a day?"
+msgstr "Quant dura un dia?"
+
+#: bundles/menu.py
+msgid "24 hours"
+msgstr "24 hores"
+
+#: bundles/menu.py
+msgid "12 hours"
+msgstr "12 hores"
+
+#: bundles/menu.py
+msgid "6 hours"
+msgstr "6 hores"
+
+#: bundles/menu.py
+msgid "1 hour"
+msgstr "1 hora"
+
+#: bundles/menu.py
+msgid "Wages and taxes are paid once a day. This cannot be changed later."
+msgstr "Els sous i els impostos es paguen un cop al dia. Després no es pot canviar."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🎉 **{country}** is ready, and you are its first citizen. Everybody can join with `eco menu`."
+msgstr "🎉 **{country}** està a punt, i n’ets el primer ciutadà. Tothom s’hi pot unir amb `eco menu`."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Choose a leader"
+msgstr "Tria un líder"
+
+#: bundles/menu.py
+msgid "Leader"
+msgstr "Líder"
+
+#: bundles/menu.py
+msgid "They must have joined the economy. You can choose yourself."
+msgstr "S’ha d’haver unit a l’economia. Et pots triar a tu."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "👑 {member} is now the leader."
+msgstr "👑 {member} és ara el líder."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Send money"
+msgstr "Envia diners"
+
+#: bundles/menu.py
+msgid "Who gets it?"
+msgstr "Qui els rep?"
+
+#: bundles/menu.py
+msgid "Amount"
+msgstr "Quantitat"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "You have {balance}"
+msgstr "Tens {balance}"
+
+#: bundles/menu.py
+msgid "Message"
+msgstr "Missatge"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You sent {amount} to {member}."
+msgstr "💸 Has enviat {amount} a {member}."
+
+#: bundles/menu.py
+msgid "Who is buying?"
+msgstr "Qui compra?"
+
+#: bundles/menu.py
+msgid "Me"
+msgstr "Jo"
+
+#: bundles/menu.py
+msgid "Your own money"
+msgstr "Els teus propis diners"
+
+#: bundles/menu.py
+msgid "Company"
+msgstr "Empresa"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Buy {good}"
+msgstr "Compra {good}"
+
+#: bundles/menu.py
+msgid "How many?"
+msgstr "Quants?"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{quantity:,} left at {price} each, before taxes"
+msgstr "En queden {quantity:,} a {price} cadascun, sense impostos"
+
+#: bundles/menu.py
+msgid "The quantity"
+msgstr "La quantitat"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🛒 You bought {quantity:,} × **{good}** for {amount}.{taxes}"
+msgstr "🛒 Has comprat {quantity:,} × **{good}** per {amount}.{taxes}"
+
+#: bundles/menu.py
+msgid "Import goods"
+msgstr "Importa béns"
+
+#: bundles/menu.py
+msgid "Transport and tariffs are added to the price"
+msgstr "El transport i els aranzels se sumen al preu"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🚢 You imported {quantity:,} × **{good}** for {amount}, plus transport and tariffs.{taxes}"
+msgstr "🚢 Has importat {quantity:,} × **{good}** per {amount}, més transport i aranzels.{taxes}"
+
+#: bundles/menu.py
+msgid "You"
+msgstr "Tu"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{quantity:,} in stock · usual price {price}"
+msgstr "{quantity:,} en existències · preu habitual {price}"
+
+#: bundles/menu.py
+msgid "You have nothing to sell. Produce goods with a company, or buy them first."
+msgstr "No tens res per vendre. Produeix béns amb una empresa, o compra’n abans."
+
+#: bundles/menu.py bundles/panels.py
+msgid "Sell goods"
+msgstr "Ven béns"
+
+#: bundles/menu.py
+msgid "What do you sell?"
+msgstr "Què vens?"
+
+#: bundles/menu.py
+msgid "Price of each one"
+msgstr "Preu de cadascun"
+
+#: bundles/menu.py
+msgid "The goods are set aside until they sell or you take them back"
+msgstr "Els béns es reserven fins que es venen o els retires"
+
+#: bundles/menu.py
+msgid "Sell to other countries too"
+msgstr "Ven també a altres països"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🏷️ {quantity:,} × **{good}** for sale at {price} each."
+msgstr "🏷️ {quantity:,} × **{good}** a la venda a {price} cadascun."
+
+#: bundles/menu.py core/i18n.py
+msgid "Private"
+msgstr "Privada"
+
+#: bundles/menu.py
+msgid "You own it and can sell shares"
+msgstr "És teva i en pots vendre participacions"
+
+#: bundles/menu.py core/i18n.py
+msgid "Cooperative"
+msgstr "Cooperativa"
+
+#: bundles/menu.py
+msgid "Partners own it together"
+msgstr "És dels socis"
+
+#: bundles/menu.py core/i18n.py
+msgid "Public"
+msgstr "Pública"
+
+#: bundles/menu.py
+msgid "The country owns it, and the treasury can fund it"
+msgstr "És del país, i la tresoreria la pot finançar"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Start a company"
+msgstr "Crea una empresa"
+
+#: bundles/menu.py
+msgid "Name"
+msgstr "Nom"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Starting a company costs {fee}"
+msgstr "Crear una empresa costa {fee}"
+
+#: bundles/menu.py
+msgid "What does it produce?"
+msgstr "Què produeix?"
+
+#: bundles/menu.py
+msgid "Who owns it?"
+msgstr "De qui és?"
+
+#: bundles/menu.py
+msgid "🎉 Your company is ready. Press **Produce** to make your first goods."
+msgstr "🎉 La teva empresa està a punt. Prem **Produeix** per fabricar els teus primers béns."
+
+#: bundles/menu.py
+msgid "This sector has nothing to produce."
+msgstr "Aquest sector no té res per produir."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Makes {goods}"
+msgstr "Fabrica {goods}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Not enough supplies: {recipe}"
+msgstr "Falten materials: {recipe}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Produce at {company}"
+msgstr "Produeix a {company}"
+
+#: bundles/menu.py
+msgid "What do you want to make?"
+msgstr "Què vols fabricar?"
+
+#: bundles/menu.py
+msgid "How many batches?"
+msgstr "Quants lots?"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "You can make {count} more today"
+msgstr "Avui en pots fer {count} més"
+
+#: bundles/menu.py
+msgid "The number of batches"
+msgstr "El nombre de lots"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Hire for {company}"
+msgstr "Contracta per a {company}"
+
+#: bundles/menu.py
+msgid "Job title"
+msgstr "Nom de la feina"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "The minimum is {minimum} per hour"
+msgstr "El mínim és {minimum} per hora"
+
+#: bundles/menu.py
+msgid "Paid by the company when the day ends"
+msgstr "Ho paga l’empresa quan acaba el dia"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Up to {limit}"
+msgstr "Fins a {limit}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "Up to {limit}, and {day} per day"
+msgstr "Fins a {limit}, i {day} per dia"
+
+#: bundles/menu.py
+msgid "How many people?"
+msgstr "Quantes persones?"
+
+#: bundles/menu.py
+msgid "The shifts"
+msgstr "Els torns"
+
+#: bundles/menu.py
+msgid "The hours"
+msgstr "Les hores"
+
+#: bundles/menu.py
+msgid "The number of people"
+msgstr "El nombre de persones"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "📢 **{title}** is now in the open jobs."
+msgstr "📢 **{title}** ja és a les feines obertes."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{description}, which has {amount}"
+msgstr "{description}, que té {amount}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "{description}. The company has {amount}"
+msgstr "{description}. L’empresa té {amount}"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💰 You added {amount}."
+msgstr "💰 Has afegit {amount}."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💰 You withdrew {amount}."
+msgstr "💰 Has retirat {amount}."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You paid {amount} in dividends to one owner."
+msgstr "💸 Has pagat {amount} en dividends a un propietari."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "💸 You paid {amount} in dividends to {count} owners."
+msgstr "💸 Has pagat {amount} en dividends a {count} propietaris."
+
+#: bundles/menu.py
+#, python-brace-format
+msgid "🏛️ The treasury gave {amount}."
+msgstr "🏛️ La tresoreria ha donat {amount}."
+
+#: bundles/menu.py
+msgid "Yes"
+msgstr "Sí"
+
+#: bundles/menu.py
+msgid "No"
+msgstr "No"
+
+#: bundles/menu.py bundles/panels.py
+msgid "Change a rule"
+msgstr "Canvia una regla"
+
+#: bundles/menu.py
+#, python-brace-format
+msgid ""
+"{rule}\n"
+"Now: **{value}**"
+msgstr ""
+"{rule}\n"
+"Ara: **{value}**"
+
+#: bundles/menu.py
+msgid "New value"
+msgstr "Valor nou"
+
+#: bundles/menu.py
+msgid "Who decides?"
+msgstr "Qui decideix?"
+
+#: bundles/menu.py
+msgid "I do"
+msgstr "Jo"
+
+#: bundles/menu.py
+msgid "It changes right away"
+msgstr "Canvia ara mateix"
+
+#: bundles/menu.py
+msgid "The citizens"
+msgstr "Els ciutadans"
+
+#: bundles/menu.py
+msgid "Start a referendum"
+msgstr "Convoca un referèndum"
+
+#: bundles/menu.py
+msgid "🗳️ The referendum started."
+msgstr "🗳️ El referèndum ha començat."
+
+#: bundles/panels.py
+msgid "Home"
+msgstr "Inici"
+
+#: bundles/panels.py
+msgid "Jobs"
+msgstr "Feines"
+
+#: bundles/panels.py
+msgid "Companies"
+msgstr "Empreses"
+
+#: bundles/panels.py
+msgid "Country"
+msgstr "País"
+
+#: bundles/panels.py
+msgid "👷 Work and wages"
+msgstr "👷 Feina i sous"
+
+#: bundles/panels.py
+msgid "⚙️ Production"
+msgstr "⚙️ Producció"
+
+#: bundles/panels.py
+msgid "🚢 Trade with other servers"
+msgstr "🚢 Comerç amb altres servidors"
+
+#: bundles/panels.py
+msgid "👋 Citizenship"
+msgstr "👋 Ciutadania"
+
+#: bundles/panels.py
+msgid "🗳️ Elections and referendums"
+msgstr "🗳️ Eleccions i referèndums"
+
+#: bundles/panels.py
+msgid "🏦 Debt"
+msgstr "🏦 Deute"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## {country}\n"
+"# {balance}\n"
+"-# Your balance · Day {day} ends {end}"
+msgstr ""
+"## {country}\n"
+"# {balance}\n"
+"-# El teu saldo · El dia {day} acaba {end}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**What to do next**\n"
+"{step}"
+msgstr ""
+"**Què pots fer ara**\n"
+"{step}"
+
+#: bundles/panels.py
+msgid "Transactions"
+msgstr "Transaccions"
+
+#: bundles/panels.py
+msgid "How it works"
+msgstr "Com funciona"
+
+#: bundles/panels.py
+msgid "Your country has no leader. Choose who manages the treasury, the rules and the public companies."
+msgstr "El teu país no té líder. Tria qui gestiona la tresoreria, les regles i les empreses públiques."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "You are working. Your shift ends {end}."
+msgstr "Estàs treballant. El teu torn acaba {end}."
+
+#: bundles/panels.py
+msgid "You have a shift to work today."
+msgstr "Avui tens un torn per fer."
+
+#: bundles/panels.py
+msgid "Work a shift"
+msgstr "Fes un torn"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "**{company}** can still produce goods today."
+msgstr "**{company}** encara pot produir béns avui."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "You finished your shifts. You get paid {end}."
+msgstr "Has acabat els teus torns. Cobres {end}."
+
+#: bundles/panels.py
+msgid "Visit the market"
+msgstr "Ves al mercat"
+
+#: bundles/panels.py
+msgid "Get a job to earn your first money."
+msgstr "Troba una feina per guanyar els teus primers diners."
+
+#: bundles/panels.py
+msgid "Find a job"
+msgstr "Busca feina"
+
+#: bundles/panels.py
+msgid "Your companies are done for today. See what is for sale."
+msgstr "Les teves empreses han acabat per avui. Mira què hi ha a la venda."
+
+#: bundles/panels.py
+msgid "Nobody is hiring yet. Start a company, produce goods and sell them."
+msgstr "Encara no contracta ningú. Crea una empresa, produeix béns i ven-los."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Import of {goods}"
+msgstr "Importació de {goods}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Export of {goods}"
+msgstr "Exportació de {goods}"
+
+#: bundles/panels.py
+msgid "## 📜 Transactions"
+msgstr "## 📜 Transaccions"
+
+#: bundles/panels.py
+msgid "You have no transactions yet."
+msgstr "Encara no tens transaccions."
+
+#: bundles/panels.py
+msgid "You do not have a job yet."
+msgstr "Encara no tens feina."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "⏳ You are working. Your shift ends {end}."
+msgstr "⏳ Estàs treballant. El teu torn acaba {end}."
+
+#: bundles/panels.py
+msgid "You have a shift to work."
+msgstr "Tens un torn per fer."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "✅ You are done for today. You get paid {end}."
+msgstr "✅ Has acabat per avui. Cobres {end}."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🛠️ Your jobs\n"
+"{status}"
+msgstr ""
+"## 🛠️ Les teves feines\n"
+"{status}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{company}** · {wage} per day\n"
+"{bar} {done} of {required} shifts · {hours} h each"
+msgstr ""
+"**{company}** · {wage} per dia\n"
+"{bar} {done} de {required} torns · {hours} h cadascun"
+
+#: bundles/panels.py
+msgid "-# You are only paid if you finish every shift of the day."
+msgstr "-# Només cobres si fas tots els torns del dia."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Leave {company}"
+msgstr "Deixa {company}"
+
+#: bundles/panels.py
+msgid "Leave a job"
+msgstr "Deixa una feina"
+
+#: bundles/panels.py domain/companies.py
+msgid "You do not have that job."
+msgstr "No tens aquesta feina."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## Leave {company}?\n"
+"You will not be paid for today, even if you worked."
+msgstr ""
+"## Vols deixar {company}?\n"
+"No cobraràs el dia d’avui, encara que hagis treballat."
+
+#: bundles/panels.py
+msgid "Leave the job"
+msgstr "Deixa la feina"
+
+#: bundles/panels.py
+msgid "Stay"
+msgstr "Queda’t"
+
+#: bundles/panels.py
+msgid ""
+"## 🔎 Open jobs\n"
+"The pay is for the whole day, after you finish every shift."
+msgstr ""
+"## 🔎 Feines obertes\n"
+"La paga és pel dia sencer, després de fer tots els torns."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{title}** · {company}\n"
+"{wage} per day · {shifts} × {hours} h · {slots} open"
+msgstr ""
+"**{title}** · {company}\n"
+"{wage} per dia · {shifts} × {hours} h · places: {slots}"
+
+#: bundles/panels.py
+msgid "Apply"
+msgstr "Sol·licita"
+
+#: bundles/panels.py
+msgid "Nobody is hiring right now. Companies post their jobs from their own page."
+msgstr "Ara mateix no contracta ningú. Les empreses publiquen les feines des de la seva pàgina."
+
+#: bundles/panels.py
+msgid ""
+"## 🛒 Market\n"
+"The cheapest offers are first."
+msgstr ""
+"## 🛒 Mercat\n"
+"Les ofertes més barates van primer."
+
+#: bundles/panels.py
+msgid "All goods"
+msgstr "Tots els béns"
+
+#: bundles/panels.py
+msgid "Filter by good"
+msgstr "Filtra per bé"
+
+#: bundles/panels.py
+msgid "a company"
+msgstr "una empresa"
+
+#: bundles/panels.py
+msgid "a player"
+msgstr "un jugador"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{good}** · {price} each\n"
+"{quantity:,} left · sold by {seller}{export}"
+msgstr ""
+"**{good}** · {price} cadascun\n"
+"En queden {quantity:,} · de {seller}{export}"
+
+#: bundles/panels.py
+msgid " · 🌍 exported"
+msgstr " · 🌍 exportat"
+
+#: bundles/panels.py
+msgid "Take back"
+msgstr "Retira"
+
+#: bundles/panels.py
+msgid "Buy"
+msgstr "Compra"
+
+#: bundles/panels.py
+msgid "Nothing is for sale here yet."
+msgstr "Aquí encara no hi ha res a la venda."
+
+#: bundles/panels.py
+msgid "Other countries"
+msgstr "Altres països"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🌍 Goods from other countries\n"
+"Prices are in your currency. Transport adds {freight:g}%, and there may be tariffs."
+msgstr ""
+"## 🌍 Béns d’altres països\n"
+"Els preus són en la teva moneda. El transport hi suma un {freight:g}%, i hi pot haver aranzels."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{good}** · ≈{price} each\n"
+"{quantity:,} left · from {country}"
+msgstr ""
+"**{good}** · ≈{price} cadascun\n"
+"En queden {quantity:,} · de {country}"
+
+#: bundles/panels.py
+msgid "Import"
+msgstr "Importa"
+
+#: bundles/panels.py
+msgid "No country is exporting goods right now."
+msgstr "Ara mateix no exporta béns cap país."
+
+#: bundles/panels.py
+msgid "Back to the market"
+msgstr "Torna al mercat"
+
+#: bundles/panels.py
+msgid "## 🏭 Your companies"
+msgstr "## 🏭 Les teves empreses"
+
+#: bundles/panels.py
+msgid "## 🏭 All companies"
+msgstr "## 🏭 Totes les empreses"
+
+#: bundles/panels.py
+msgid "Open"
+msgstr "Obre"
+
+#: bundles/panels.py
+msgid "You have no companies yet. A company produces goods that you can sell."
+msgstr "Encara no tens empreses. Una empresa produeix béns que pots vendre."
+
+#: bundles/panels.py
+msgid "There are no companies yet."
+msgstr "Encara no hi ha empreses."
+
+#: bundles/panels.py
+msgid "Browse all"
+msgstr "Mira-les totes"
+
+#: bundles/panels.py
+msgid "Only mine"
+msgstr "Només les meves"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## {company}\n"
+"{sector} · {type} company\n"
+"# {balance}\n"
+"-# Company money"
+msgstr ""
+"## {company}\n"
+"{sector} · Empresa: {type}\n"
+"# {balance}\n"
+"-# Diners de l’empresa"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Production today**\n"
+"{bar} {used} of {capacity} batches\n"
+"**Workers**\n"
+"{workers}\n"
+"**Stock**\n"
+"{stock}"
+msgstr ""
+"**Producció d’avui**\n"
+"{bar} {used} de {capacity} lots\n"
+"**Treballadors**\n"
+"{workers}\n"
+"**Existències**\n"
+"{stock}"
+
+#: bundles/panels.py
+msgid "Empty"
+msgstr "Buit"
+
+#: bundles/panels.py
+msgid "-# 💡 Every worker raises how much you can produce."
+msgstr "-# 💡 Cada treballador augmenta quant pots produir."
+
+#: bundles/panels.py
+msgid "Give public money to this company"
+msgstr "Dona diners públics a aquesta empresa"
+
+#: bundles/panels.py
+msgid "Move it to the treasury"
+msgstr "Passa a la tresoreria"
+
+#: bundles/panels.py
+msgid "Move it to yourself"
+msgstr "Passa al teu saldo"
+
+#: bundles/panels.py
+msgid "Share money between the owners"
+msgstr "Reparteix diners entre els propietaris"
+
+#: bundles/panels.py
+msgid "Produce"
+msgstr "Produeix"
+
+#: bundles/panels.py
+msgid "Hire"
+msgstr "Contracta"
+
+#: bundles/panels.py
+msgid "Donate"
+msgstr "Fes una donació"
+
+#: bundles/panels.py
+msgid "Nobody"
+msgstr "Ningú"
+
+#: bundles/panels.py
+msgid "The first figures appear when the day ends."
+msgstr "Les primeres xifres apareixen quan acaba el dia."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Production (GDP)** {gdp} ({growth:+.1f}%)\n"
+"**Price changes** {inflation:+.1f}%\n"
+"**Unemployment** {unemployment:.1f}% · {employed} of {population} employed\n"
+"**Exports** {exports} · **Imports** {imports}\n"
+"**Tax revenue** {taxes} · **Debt** {debt}"
+msgstr ""
+"**Producció (PIB)** {gdp} ({growth:+.1f}%)\n"
+"**Canvi dels preus** {inflation:+.1f}%\n"
+"**Atur** {unemployment:.1f}% · {employed} de {population} amb feina\n"
+"**Exportacions** {exports} · **Importacions** {imports}\n"
+"**Impostos** {taxes} · **Deute** {debt}"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Open sectors** {sectors}\n"
+"**Development points** {points}\n"
+"**Projects** {projects}"
+msgstr ""
+"**Sectors oberts** {sectors}\n"
+"**Punts de desenvolupament** {points}\n"
+"**Projectes** {projects}"
+
+#: bundles/panels.py
+msgid "None"
+msgstr "Cap"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🏛️ {country}\n"
+"**Leader** {leader} ({system})\n"
+"**Citizens** {citizens}\n"
+"**Treasury** {treasury}\n"
+"**Money in circulation** {supply} {code}"
+msgstr ""
+"## 🏛️ {country}\n"
+"**Líder** {leader} ({system})\n"
+"**Ciutadans** {citizens}\n"
+"**Tresoreria** {treasury}\n"
+"**Diners en circulació** {supply} {code}"
+
+#: bundles/panels.py
+msgid "Economic figures"
+msgstr "Xifres econòmiques"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Day {day}"
+msgstr "Dia {day}"
+
+#: bundles/panels.py
+msgid "Development"
+msgstr "Desenvolupament"
+
+#: bundles/panels.py
+msgid "Votes"
+msgstr "Votacions"
+
+#: bundles/panels.py
+msgid "Rules"
+msgstr "Regles"
+
+#: bundles/panels.py
+msgid "Sectors"
+msgstr "Sectors"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Now: {value}"
+msgstr "Ara: {value}"
+
+#: bundles/panels.py
+msgid ""
+"## 📜 Rules\n"
+"Open a topic to see its rules."
+msgstr ""
+"## 📜 Regles\n"
+"Obre un tema per veure’n les regles."
+
+#: bundles/panels.py
+msgid "-# Only the leader can change them."
+msgstr "-# Només el líder les pot canviar."
+
+#: bundles/panels.py
+msgid "## 🗳️ Votes"
+msgstr "## 🗳️ Votacions"
+
+#: bundles/panels.py
+msgid "There is no election right now."
+msgstr "Ara mateix no hi ha cap elecció."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**Election for leader** · ends {end}\n"
+"Candidates: "
+msgstr ""
+"**Elecció del líder** · acaba {end}\n"
+"Candidats: "
+
+#: bundles/panels.py
+msgid "nobody yet"
+msgstr "ningú encara"
+
+#: bundles/panels.py
+msgid "Vote for a candidate"
+msgstr "Vota un candidat"
+
+#: bundles/panels.py
+msgid "Run for leader"
+msgstr "Presenta’t a líder"
+
+#: bundles/panels.py
+msgid "There are no referendums right now."
+msgstr "Ara mateix no hi ha referèndums."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"**{title}**\n"
+"Referendum · ends {end}"
+msgstr ""
+"**{title}**\n"
+"Referèndum · acaba {end}"
+
+#: bundles/panels.py
+msgid "In favor"
+msgstr "A favor"
+
+#: bundles/panels.py
+msgid "Against"
+msgstr "En contra"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Vote for <@{user}>?"
+msgstr "Vols votar <@{user}>?"
+
+#: bundles/panels.py
+msgid "That referendum does not exist."
+msgstr "Aquest referèndum no existeix."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid "Vote {side} “{title}”?"
+msgstr "Vols votar {side} «{title}»?"
+
+#: bundles/panels.py
+msgid "in favor of"
+msgstr "a favor de"
+
+#: bundles/panels.py
+msgid "against"
+msgstr "en contra de"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 🗳️ Confirm your vote\n"
+"{question}\n"
+"-# You cannot change it later."
+msgstr ""
+"## 🗳️ Confirma el teu vot\n"
+"{question}\n"
+"-# Després no es pot canviar."
+
+#: bundles/panels.py
+msgid "Vote"
+msgstr "Vota"
+
+#: bundles/panels.py
+msgid "Back"
+msgstr "Torna"
+
+#: bundles/panels.py
+msgid ""
+"## 💠 Economy\n"
+"Turn this server into a country with its own money, jobs, companies and market."
+msgstr ""
+"## 💠 Economia\n"
+"Converteix aquest servidor en un país amb els seus propis diners, feines, empreses i mercat."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"{text}\n"
+"\n"
+"Ask someone who can manage the server to set it up."
+msgstr ""
+"{text}\n"
+"\n"
+"Demana a algú que pugui gestionar el servidor que la configuri."
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"{text}\n"
+"\n"
+"You only need a name and a currency."
+msgstr ""
+"{text}\n"
+"\n"
+"Només calen un nom i una moneda."
+
+#: bundles/panels.py
+msgid "Set it up"
+msgstr "Configura-la"
+
+#: bundles/panels.py
+#, python-brace-format
+msgid ""
+"## 👋 Welcome to {country}\n"
+"Join to work, start companies and trade with {code} ({symbol}). It is free."
+msgstr ""
+"## 👋 Et donem la benvinguda a {country}\n"
+"Uneix-t’hi per treballar, crear empreses i comerciar amb {code} ({symbol}). És gratis."
+
+#: bundles/panels.py
+msgid "Join"
+msgstr "Uneix-t’hi"
+
+#: bundles/panels.py
+msgid "That page does not exist anymore."
+msgstr "Aquesta pàgina ja no existeix."
+
+#: bundles/policy_wizard.py
+msgid "Expected `variable operator value` (operators: = != > >= < <= in not_in)."
+msgstr "S’esperava `variable operador valor` (operadors: = != > >= < <= in not_in)."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "Variable `{var}` does not exist in scope `{scope}`."
+msgstr "La variable `{var}` no existeix a l’àmbit `{scope}`."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "`{value}` is not a valid boolean; use true or false."
+msgstr "`{value}` no és un valor vàlid; fes servir true o false."
+
+#: bundles/policy_wizard.py
+msgid "Enter an amount as `5%` (rate) or `fixed 12.50` (fixed amount)."
+msgstr "Escriu la quantitat com `5%` (percentatge) o `fixed 12.50` (quantitat fixa)."
+
+#: bundles/policy_wizard.py
+#, python-format
+msgid "Amount: 5% or fixed 12.50"
+msgstr "Quantitat: 5% o fixed 12.50"
+
+#: bundles/policy_wizard.py
+msgid "Prohibition message"
+msgstr "Missatge de la prohibició"
+
+#: bundles/policy_wizard.py
+msgid "Variable, max/min and value"
+msgstr "Variable, max/min i valor"
+
+#: bundles/policy_wizard.py
+msgid "Tags to exempt (comma-separated)"
+msgstr "Etiquetes exemptes (separades per comes)"
+
+#: bundles/policy_wizard.py
+msgid "Policy name"
+msgstr "Nom de la política"
+
+#: bundles/policy_wizard.py
+msgid "Condition: variable operator value"
+msgstr "Condició: variable operador valor"
+
+#: bundles/policy_wizard.py
+msgid "Extra: tag (or payer/payee and tag)"
+msgstr "Extra: etiqueta (o payer/payee i etiqueta)"
+
+#: bundles/policy_wizard.py
+msgid "Prohibited by policy"
+msgstr "Prohibit per una política"
+
+#: bundles/policy_wizard.py
+msgid "Open your own wizard with `/gov policies wizard`."
+msgstr "Obre el teu propi assistent amb `/gov policies wizard`."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid ""
+"Applies to: **{scope}**\n"
+"Choose what it does."
+msgstr ""
+"S’aplica a: **{scope}**\n"
+"Tria què fa."
+
+#: bundles/policy_wizard.py
+msgid "📑 New policy · step 2 of 3"
+msgstr "📑 Política nova · pas 2 de 3"
+
+#: bundles/policy_wizard.py
+msgid "2) What effect?"
+msgstr "2) Quin efecte?"
+
+#: bundles/policy_wizard.py
+msgid "Choose an effect listed for this scope."
+msgstr "Tria un efecte de la llista d’aquest àmbit."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "Policy: {effect} in {scope}"
+msgstr "Política: {effect} a {scope}"
+
+#: bundles/policy_wizard.py
+msgid "Enter a policy name."
+msgstr "Escriu el nom de la política."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid ""
+"Preview **{name}** (scope `{scope}`):\n"
+"```json\n"
+"{definition}\n"
+"```Create this policy?"
+msgstr ""
+"Vista prèvia de **{name}** (àmbit `{scope}`):\n"
+"```json\n"
+"{definition}\n"
+"```Vols crear aquesta política?"
+
+#: bundles/policy_wizard.py
+msgid "Create"
+msgstr "Crea"
+
+#: bundles/policy_wizard.py
+msgid "Cancel"
+msgstr "Cancel·la"
+
+#: bundles/policy_wizard.py
+msgid "📑 Check the policy"
+msgstr "📑 Revisa la política"
+
+#: bundles/policy_wizard.py
+msgid "This confirmation expired. Open the policy wizard again."
+msgstr "Aquesta confirmació ha caducat. Torna a obrir l’assistent de polítiques."
+
+#: bundles/policy_wizard.py
+msgid "Cancelled."
+msgstr "Cancel·lat."
+
+#: bundles/policy_wizard.py
+#, python-brace-format
+msgid "✅ Policy `#{id}` “{name}” created and enabled. Change its priority with `gov policies edit`."
+msgstr "✅ Política `#{id}` «{name}» creada i activada. Canvia’n la prioritat amb `gov policies edit`."
+
+#: bundles/policy_wizard.py
+msgid "Choose where the policy applies."
+msgstr "Tria on s’aplica la política."
+
+#: bundles/policy_wizard.py
+msgid "📑 New policy · step 1 of 3"
+msgstr "📑 Política nova · pas 1 de 3"
+
+#: bundles/policy_wizard.py
+msgid "1) Where does it apply?"
+msgstr "1) On s’aplica?"
+
+#: bundles/sector_guide.py
+msgid "starter"
+msgstr "inicial"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "{points} pts"
+msgstr "{points} pts"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid " (also needs {sectors})"
+msgstr " (també necessita {sectors})"
+
+#: bundles/sector_guide.py
+msgid "**Country development map** · ✅ open · 🔒 locked · 🌱 starter"
+msgstr "**Mapa de desenvolupament del país** · ✅ obert · 🔒 bloquejat · 🌱 inicial"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid ""
+"\n"
+"**Points:** {points} available. Earned automatically at cycle end from milestones: {rewards}."
+msgstr ""
+"\n"
+"**Punts:** {points} disponibles. Es guanyen sols quan acaba el cicle, amb aquestes fites: {rewards}."
+
+#: bundles/sector_guide.py
+msgid "nothing"
+msgstr "res"
+
+#: bundles/sector_guide.py
+msgid "✅ Open for this country"
+msgstr "✅ Obert per a aquest país"
+
+#: bundles/sector_guide.py
+msgid "🔒 Not open yet"
+msgstr "🔒 Encara no està obert"
+
+#: bundles/sector_guide.py
+msgid "None — this is a starter sector"
+msgstr "Res: és un sector inicial"
+
+#: bundles/sector_guide.py
+msgid "This sector is open. The government can give a company permission to use it with `gov sectors license`."
+msgstr "Aquest sector està obert. El govern pot donar permís a una empresa per fer-lo servir amb `gov sectors license`."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "First open: **{sectors}**. Then unlock this sector with `gov sectors unlock`."
+msgstr "Primer obre: **{sectors}**. Després desbloqueja aquest sector amb `gov sectors unlock`."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "The government can unlock it with `gov sectors unlock`. The country has **{points}** points; this costs **{cost}**."
+msgstr "El govern el pot desbloquejar amb `gov sectors unlock`. El país té **{points}** punts; aquest costa **{cost}**."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid ""
+"## {sector}\n"
+"**{status}** · {cost}\n"
+"\n"
+"**Needs first:** {needs}\n"
+"**Goods:** {goods}\n"
+"\n"
+"**What companies can make**\n"
+"{recipes}\n"
+"\n"
+"**Next step:** {step}"
+msgstr ""
+"## {sector}\n"
+"**{status}** · {cost}\n"
+"\n"
+"**Abans necessita:** {needs}\n"
+"**Béns:** {goods}\n"
+"\n"
+"**Què poden fabricar les empreses**\n"
+"{recipes}\n"
+"\n"
+"**Pas següent:** {step}"
+
+#: bundles/sector_guide.py
+msgid "Starter sector"
+msgstr "Sector inicial"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "{points} development points"
+msgstr "{points} punts de desenvolupament"
+
+#: bundles/sector_guide.py
+msgid "No goods listed"
+msgstr "Sense béns"
+
+#: bundles/sector_guide.py
+msgid "No recipes listed."
+msgstr "Sense receptes."
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "Sector {index} of {total} · `/gov sectors list`"
+msgstr "Sector {index} de {total} · `/gov sectors list`"
+
+#: bundles/sector_guide.py
+msgid "Unlocked"
+msgstr "Desbloquejat"
+
+#: bundles/sector_guide.py
+#, python-brace-format
+msgid "Costs {points} points"
+msgstr "Costa {points} punts"
+
+#: bundles/sector_guide.py
+msgid "Pick a sector to see what it unlocks"
+msgstr "Tria un sector per veure què desbloqueja"
+
+#: bundles/sector_guide.py
+msgid "Open your own sector guide with `/gov sectors list`."
+msgstr "Obre la teva pròpia guia de sectors amb `/gov sectors list`."
+
+#: bundles/sector_guide.py
+msgid "Sector guide closed. Open it again with `/gov sectors list`."
+msgstr "Guia de sectors tancada. Torna-la a obrir amb `/gov sectors list`."
+
+#: core/catalog.py
+msgid "Wheat"
+msgstr "Blat"
+
+#: core/catalog.py
+msgid "Vegetables"
+msgstr "Verdures"
+
+#: core/catalog.py
+msgid "Bread"
+msgstr "Pa"
+
+#: core/catalog.py
+msgid "Timber"
+msgstr "Fusta"
+
+#: core/catalog.py
+msgid "Planks"
+msgstr "Taulons"
+
+#: core/catalog.py
+msgid "Iron ore"
+msgstr "Mineral de ferro"
+
+#: core/catalog.py
+msgid "Coal"
+msgstr "Carbó"
+
+#: core/catalog.py
+msgid "Iron"
+msgstr "Ferro"
+
+#: core/catalog.py
+msgid "Tools"
+msgstr "Eines"
+
+#: core/catalog.py
+msgid "Fuel"
+msgstr "Combustible"
+
+#: core/catalog.py
+msgid "Components"
+msgstr "Components"
+
+#: core/catalog.py
+msgid "Machinery"
+msgstr "Maquinària"
+
+#: core/catalog.py
+msgid "Grow wheat"
+msgstr "Conrear blat"
+
+#: core/catalog.py
+msgid "Grow vegetables"
+msgstr "Conrear verdures"
+
+#: core/catalog.py
+msgid "Bake bread"
+msgstr "Coure pa"
+
+#: core/catalog.py
+msgid "Harvest timber"
+msgstr "Tallar fusta"
+
+#: core/catalog.py
+msgid "Saw planks"
+msgstr "Serrar taulons"
+
+#: core/catalog.py
+msgid "Mine iron ore"
+msgstr "Extreure mineral de ferro"
+
+#: core/catalog.py
+msgid "Mine coal"
+msgstr "Extreure carbó"
+
+#: core/catalog.py
+msgid "Smelt iron"
+msgstr "Fondre ferro"
+
+#: core/catalog.py
+msgid "Forge tools"
+msgstr "Forjar eines"
+
+#: core/catalog.py
+msgid "Refine fuel"
+msgstr "Refinar combustible"
+
+#: core/catalog.py
+msgid "Make components"
+msgstr "Fabricar components"
+
+#: core/catalog.py
+msgid "Assemble machinery"
+msgstr "Muntar maquinària"
+
+#: core/catalog.py
+msgid "Agriculture"
+msgstr "Agricultura"
+
+#: core/catalog.py
+msgid "Forestry"
+msgstr "Silvicultura"
+
+#: core/catalog.py
+msgid "Mining"
+msgstr "Mineria"
+
+#: core/catalog.py
+msgid "Energy"
+msgstr "Energia"
+
+#: core/catalog.py
+msgid "Metallurgy"
+msgstr "Metal·lúrgia"
+
+#: core/catalog.py
+msgid "Advanced industry"
+msgstr "Indústria avançada"
+
+#: core/catalog.py
+msgid "Trade port"
+msgstr "Port comercial"
+
+#: core/catalog.py
+msgid "Logistics network"
+msgstr "Xarxa logística"
+
+#: core/catalog.py
+msgid "Research centre"
+msgstr "Centre de recerca"
+
+#: core/catalog.py
+msgid "First company founded"
+msgstr "Primera empresa fundada"
+
+#: core/catalog.py
+msgid "Five citizens employed"
+msgstr "Cinc ciutadans amb feina"
+
+#: core/catalog.py
+msgid "Sales to at least 3 distinct counterparties in one cycle"
+msgstr "Vendes a 3 compradors diferents o més en un cicle"
+
+#: core/catalog.py
+msgid "First cross-server trade"
+msgstr "Primer comerç amb un altre servidor"
+
+#: core/catalog.py
+msgid "First domestic project completed"
+msgstr "Primer projecte nacional acabat"
+
+#: core/errors.py
+msgid "Invalid policy:\n"
+msgstr "Política no vàlida:\n"
+
+#: core/i18n.py
+msgid "Money issued"
+msgstr "Diners emesos"
+
+#: core/i18n.py
+msgid "Money withdrawn from circulation"
+msgstr "Diners retirats de la circulació"
+
+#: core/i18n.py
+msgid "Deposit"
+msgstr "Dipòsit"
+
+#: core/i18n.py
+msgid "Dividend"
+msgstr "Dividend"
+
+#: core/i18n.py
+msgid "Fee"
+msgstr "Taxa"
+
+#: core/i18n.py
+msgid "Transport"
+msgstr "Transport"
+
+#: core/i18n.py
+msgid "Interest"
+msgstr "Interès"
+
+#: core/i18n.py
+msgid "Loan received"
+msgstr "Préstec rebut"
+
+#: core/i18n.py
+msgid "Loan payment"
+msgstr "Pagament d’un préstec"
+
+#: core/i18n.py
+msgid "Loan recovery"
+msgstr "Recuperació d’un préstec"
+
+#: core/i18n.py
+msgid "Early loan payment"
+msgstr "Pagament avançat d’un préstec"
+
+#: core/i18n.py
+msgid "End of the day"
+msgstr "Final del dia"
+
+#: core/i18n.py
+msgid "Sale"
+msgstr "Venda"
+
+#: core/i18n.py
+msgid "Subsidy"
+msgstr "Subvenció"
+
+#: core/i18n.py core/policy_store.py
+msgid "Tariff"
+msgstr "Aranzel"
+
+#: core/i18n.py
+msgid "Tax"
+msgstr "Impost"
+
+#: core/i18n.py
+msgid "Transfer"
+msgstr "Transferència"
+
+#: core/i18n.py
+msgid "Wage"
+msgstr "Sou"
+
+#: core/i18n.py
+msgid "Withdrawal"
+msgstr "Retirada"
+
+#: core/i18n.py
+msgid "Currency exchange"
+msgstr "Canvi de moneda"
+
+#: core/i18n.py
+msgid "Appointed"
+msgstr "Per nomenament"
+
+#: core/i18n.py
+msgid "Elected"
+msgstr "Per elecció"
+
+#: core/i18n.py
+msgid "Passed"
+msgstr "Aprovat"
+
+#: core/i18n.py
+msgid "Rejected"
+msgstr "Rebutjat"
+
+#: core/i18n.py
+msgid "Void"
+msgstr "Nul"
+
+#: core/i18n.py
+msgid "Active"
+msgstr "Actiu"
+
+#: core/i18n.py
+msgid "Repaid"
+msgstr "Pagat"
+
+#: core/i18n.py
+msgid "Defaulted"
+msgstr "Impagat"
+
+#: core/i18n.py
+msgid "Building"
+msgstr "En construcció"
+
+#: core/i18n.py
+msgid "Done"
+msgstr "Acabat"
+
+#: core/i18n.py
+msgid "Prohibit"
+msgstr "Prohibició"
+
+#: core/i18n.py
+msgid "Limit"
+msgstr "Límit"
+
+#: core/i18n.py
+msgid "Exempt"
+msgstr "Exempció"
+
+#: core/i18n.py
+msgid "Voting open"
+msgstr "Votació oberta"
+
+#: core/i18n.py
+msgid "company creation fee"
+msgstr "taxa de creació de l’empresa"
+
+#: core/i18n.py
+msgid "issuance"
+msgstr "emissió"
+
+#: core/i18n.py
+msgid "listing fee"
+msgstr "taxa de publicació"
+
+#: core/i18n.py
+msgid "logistics cost"
+msgstr "cost del transport"
+
+#: core/i18n.py
+msgid "public funding"
+msgstr "finançament públic"
+
+#: core/i18n.py
+msgid "starting treasury funds"
+msgstr "fons inicials de la tresoreria"
+
+#: core/ledger.py
+msgid "An operation must contain at least one ledger entry."
+msgstr "Una operació ha de tenir com a mínim un apunt."
+
+#: core/ledger.py
+msgid "Account not found."
+msgstr "No s’ha trobat el compte."
+
+#: core/ledger.py
+msgid "Ledger amounts must be positive integers."
+msgstr "Les quantitats del llibre de comptes han de ser enters positius."
+
+#: core/ledger.py
+msgid "A ledger entry must have a source or destination account."
+msgstr "Un apunt ha de tenir un compte d’origen o de destinació."
+
+#: core/ledger.py
+msgid "The source and destination accounts must be different."
+msgstr "Els comptes d’origen i de destinació han de ser diferents."
+
+#: core/ledger.py
+msgid "Only `mint` entries may omit a source, and only `burn` entries may omit a destination."
+msgstr "Només els apunts `mint` poden no tenir origen, i només els `burn` poden no tenir destinació."
+
+#: core/ledger.py
+msgid "A ledger operation cannot mix currencies; use a currency exchange settlement."
+msgstr "Una operació no pot barrejar monedes; cal fer un canvi de moneda."
+
+#: core/ledger.py
+msgid "This operation has already been processed."
+msgstr "Aquesta operació ja s’ha fet."
+
+#: core/ledger.py
+msgid "Insufficient funds."
+msgstr "No hi ha prou fons."
+
+#: core/ledger.py
+#, python-brace-format
+msgid "Account {id}: balance {balance} ≠ ledger history {expected}"
+msgstr "Compte {id}: saldo {balance} ≠ historial {expected}"
+
+#: core/ledger.py
+#, python-brace-format
+msgid "Money supply {supply} ≠ issued {minted} − burned {burned}"
+msgstr "Diners totals {supply} ≠ emesos {minted} − retirats {burned}"
+
+#: core/money.py
+#, python-brace-format
+msgid "`{text}` is not a valid number."
+msgstr "`{text}` no és un número vàlid."
+
+#: core/money.py
+msgid "The number must be finite."
+msgstr "El número ha de ser finit."
+
+#: core/money.py
+#, python-brace-format
+msgid "The currency allows at most {decimals} decimal places."
+msgstr "La moneda permet {decimals} decimals com a màxim."
+
+#: core/policy_engine.py
+msgid "Domestic market sale"
+msgstr "Venda al mercat del país"
+
+#: core/policy_engine.py
+msgid "Import (buyer country)"
+msgstr "Importació (país comprador)"
+
+#: core/policy_engine.py
+msgid "Export (seller country)"
+msgstr "Exportació (país venedor)"
+
+#: core/policy_engine.py
+msgid "Company period closing"
+msgstr "Tancament del període d’una empresa"
+
+#: core/policy_engine.py
+msgid "Wage payment"
+msgstr "Pagament d’un sou"
+
+#: core/policy_engine.py
+msgid "Economic activity (production and company creation)"
+msgstr "Activitat econòmica (producció i creació d’empreses)"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "• “{name}” (v{version}) applied"
+msgstr "• S’ha aplicat «{name}» (v{version})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "  {label} [{kind}] {sign}{amount} (paid by the {payer})"
+msgstr "  {label} [{kind}] {sign}{amount} (ho paga {payer})"
+
+#: core/policy_engine.py
+msgid "recipient"
+msgstr "qui rep"
+
+#: core/policy_engine.py
+msgid "payer"
+msgstr "qui paga"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "  Exempt: {tag}"
+msgstr "  Exempt: {tag}"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown scope `{scope}`. Valid values: {scopes}"
+msgstr "No existeix l’àmbit `{scope}`. Valors vàlids: {scopes}"
+
+#: core/policy_engine.py
+msgid "it is not a number"
+msgstr "no és un número"
+
+#: core/policy_engine.py
+msgid "it is not finite"
+msgstr "no és finit"
+
+#: core/policy_engine.py
+msgid "it must be a text of up to 64 characters"
+msgstr "ha de ser un text de fins a 64 caràcters"
+
+#: core/policy_engine.py
+msgid "it must be true or false"
+msgstr "ha de ser true o false"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown policy scope `{scope}`"
+msgstr "No existeix l’àmbit de política `{scope}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Unknown variable `{name}` for scope `{scope}`"
+msgstr "No existeix la variable `{name}` a l’àmbit `{scope}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Too many conditions (maximum {limit})"
+msgstr "Massa condicions (màxim {limit})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: too many levels (maximum {limit})"
+msgstr "{path}: massa nivells (màxim {limit})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: variable `{variable}` does not exist in this scope"
+msgstr "{path}: la variable `{variable}` no existeix en aquest àmbit"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: unknown operator `{operator}`"
+msgstr "{path}: no existeix l’operador `{operator}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: operator `{operator}` is not valid for {type} (valid ones: {valid})"
+msgstr "{path}: l’operador `{operator}` no serveix per a {type} (els que serveixen: {valid})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: `value` must be a list of 1 to {limit} items"
+msgstr "{path}: `value` ha de ser una llista d’1 a {limit} elements"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: value {value!r} incompatible with {type} ({reason})"
+msgstr "{path}: el valor {value!r} no és compatible amb {type} ({reason})"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: `{name}` is not available in scope `{scope}`"
+msgstr "{path}: `{name}` no està disponible a l’àmbit `{scope}`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}.base: `{base}` is not a numeric variable in this scope"
+msgstr "{path}.base: `{base}` no és una variable numèrica d’aquest àmbit"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}: this scope has no default base; specify `base`"
+msgstr "{path}: aquest àmbit no té base per defecte; indica `base`"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{path}.var: must be a numeric variable in this scope"
+msgstr "{path}.var: ha de ser una variable numèrica d’aquest àmbit"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{name} amount is 0"
+msgstr "{name}: la quantitat és 0"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "Prohibited by “{name}”"
+msgstr "Prohibit per «{name}»"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{variable} exceeds the maximum of {limit} (“{name}”)"
+msgstr "{variable} supera el màxim de {limit} («{name}»)"
+
+#: core/policy_engine.py
+#, python-brace-format
+msgid "{variable} is below the minimum of {limit} (“{name}”)"
+msgstr "{variable} no arriba al mínim de {limit} («{name}»)"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "The definition exceeds {limit} bytes"
+msgstr "La definició ocupa més de {limit} bytes"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Policy #{id} does not exist in this country."
+msgstr "La política #{id} no existeix en aquest país."
+
+#: core/policy_store.py
+msgid "Policy names must be between 3 and 48 characters long."
+msgstr "El nom d’una política ha de tenir entre 3 i 48 caràcters."
+
+#: core/policy_store.py
+msgid "Priority must be between -1000 and 1000."
+msgstr "La prioritat ha d’estar entre -1000 i 1000."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Maximum of {limit} active policies reached."
+msgstr "Ja hi ha {limit} polítiques actives, que és el màxim."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "A policy named “{name}” already exists (#{id})."
+msgstr "Ja existeix una política que es diu «{name}» (#{id})."
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Policy #{id} has no version {version}."
+msgstr "La política #{id} no té la versió {version}."
+
+#: core/policy_store.py
+msgid "5% VAT on sales, paid by the buyer (tag `vat`)"
+msgstr "IVA del 5% en les vendes, que paga el comprador (etiqueta `vat`)"
+
+#: core/policy_store.py
+msgid "Exempt food and agricultural products from VAT"
+msgstr "Eximeix de l’IVA els aliments i productes agrícoles"
+
+#: core/policy_store.py
+msgid "Progressive corporate tax (10/20/30%)"
+msgstr "Impost de societats progressiu (10/20/30%)"
+
+#: core/policy_store.py
+msgid "Require a license to produce in the mining sector"
+msgstr "Exigeix una llicència per produir al sector miner"
+
+#: core/policy_store.py
+msgid "General 10% tariff on imports"
+msgstr "Aranzel general del 10% a les importacions"
+
+#: core/policy_store.py
+#, python-format
+msgid "3% subsidy for sales of agricultural goods"
+msgstr "Subvenció del 3% a les vendes de béns agrícoles"
+
+#: core/policy_store.py
+msgid "Minimum wage of 5 major currency units per cycle"
+msgstr "Sou mínim de 5 unitats de la moneda per cicle"
+
+#: core/policy_store.py
+#, python-brace-format
+msgid "Unknown template. Available templates: {templates}"
+msgstr "Aquesta plantilla no existeix. Plantilles disponibles: {templates}"
+
+#: core/policy_store.py
+msgid "Corporate tax"
+msgstr "Impost de societats"
+
+#: core/policy_store.py
+msgid "Mining requires a government license."
+msgstr "La mineria necessita una llicència del govern."
+
+#: core/policy_store.py
+msgid "Agricultural subsidy"
+msgstr "Subvenció agrícola"
+
+#: core/policy_store.py
+msgid "Wage is below the minimum."
+msgstr "El sou no arriba al mínim."
+
+#: core/rules.py
+msgid "Maximum shifts a worker can work per cycle (day)"
+msgstr "Màxim de torns que pot fer un treballador per cicle (dia)"
+
+#: core/rules.py
+msgid "Maximum work hours per worker per day across all jobs (at least 5 hours must be free)"
+msgstr "Màxim d’hores per treballador i dia entre totes les feines (com a mínim 5 hores han de ser lliures)"
+
+#: core/rules.py
+msgid "Maximum shift length in hours"
+msgstr "Durada màxima d’un torn, en hores"
+
+#: core/rules.py
+msgid "Minimum wage per hour worked"
+msgstr "Sou mínim per hora treballada"
+
+#: core/rules.py
+msgid "Maximum concurrent jobs per citizen"
+msgstr "Màxim de feines alhora per ciutadà"
+
+#: core/rules.py
+msgid "Maximum workers per company"
+msgstr "Màxim de treballadors per empresa"
+
+#: core/rules.py
+msgid "Maximum companies per citizen"
+msgstr "Màxim d’empreses per ciutadà"
+
+#: core/rules.py
+msgid "Company creation fee (paid to the treasury)"
+msgstr "Taxa per crear una empresa (va a la tresoreria)"
+
+#: core/rules.py
+msgid "Base production runs per company and cycle"
+msgstr "Lots de producció base per empresa i cicle"
+
+#: core/rules.py
+msgid "Additional production runs per active worker and cycle"
+msgstr "Lots de producció addicionals per treballador actiu i cicle"
+
+#: core/rules.py
+msgid "Maximum open offers per seller"
+msgstr "Màxim d’ofertes obertes per venedor"
+
+#: core/rules.py
+msgid "Listing fee as a share of the offered value (paid to the treasury)"
+msgstr "Taxa per publicar una oferta, segons el seu valor (va a la tresoreria)"
+
+#: core/rules.py
+msgid "Allow cross-server trade"
+msgstr "Permet el comerç entre servidors"
+
+#: core/rules.py
+msgid "Server IDs (countries) this country cannot trade with"
+msgstr "ID dels servidors (països) amb qui no es pot comerciar"
+
+#: core/rules.py
+msgid "Import logistics cost as a share of value (paid to the treasury)"
+msgstr "Cost del transport de les importacions, segons el seu valor (va a la tresoreria)"
+
+#: core/rules.py
+msgid "Allow new citizen registrations"
+msgstr "Permet que es registrin ciutadans nous"
+
+#: core/rules.py
+msgid "Term duration in cycles when the government is elected"
+msgstr "Durada del mandat en cicles, si el govern és per elecció"
+
+#: core/rules.py
+msgid "Election duration in cycles"
+msgstr "Durada de les eleccions, en cicles"
+
+#: core/rules.py
+msgid "Referendum duration in cycles"
+msgstr "Durada dels referèndums, en cicles"
+
+#: core/rules.py
+msgid "Minimum participation in a referendum"
+msgstr "Participació mínima en un referèndum"
+
+#: core/rules.py
+msgid "Required share of yes votes (strictly more than this threshold)"
+msgstr "Vots a favor necessaris (estrictament més que aquest percentatge)"
+
+#: core/rules.py
+msgid "Share of cycle revenue allocated to debts in default"
+msgstr "Part dels ingressos del cicle que paga els deutes impagats"
+
+#: core/rules.py core/rules_store.py
+msgid "Unknown decree. Use `gov decrees list` to see the list."
+msgstr "Aquest decret no existeix. Fes servir `gov decrees list` per veure la llista."
+
+#: core/rules.py
+msgid "Use yes/no."
+msgstr "Fes servir sí o no."
+
+#: core/rules.py
+msgid "Non-finite value."
+msgstr "El valor no és finit."
+
+#: core/rules.py
+msgid "Maximum 50 items."
+msgstr "Màxim 50 elements."
+
+#: core/rules.py
+msgid "Unknown decree type."
+msgstr "Tipus de decret desconegut."
+
+#: core/rules.py
+#, python-brace-format
+msgid "Invalid value for `{key}`."
+msgstr "El valor no és vàlid per a `{key}`."
+
+#: core/rules.py
+#, python-brace-format
+msgid "`{key}` must be between {min} and {max} (platform limit)."
+msgstr "`{key}` ha d’estar entre {min} i {max} (límit de la plataforma)."
+
+#: core/rules_store.py
+msgid "Another change to this decree is already in progress."
+msgstr "Ja hi ha un altre canvi d’aquest decret en curs."
+
+#: core/runtime.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "La base de dades encara no està disponible. Torna-ho a provar d’aquí a uns segons."
+
+#: core/runtime.py
+msgid "You need the Manage Server permission."
+msgstr "Necessites el permís Gestionar el servidor."
+
+#: core/runtime.py
+msgid "Only the bot owner can do this."
+msgstr "Només ho pot fer el propietari del bot."
+
+#: domain/bank.py
+msgid "There are defaulted loans; no new credit can be issued."
+msgstr "Hi ha préstecs impagats; no es pot donar més crèdit."
+
+#: domain/bank.py
+#, python-brace-format
+msgid "The number of installments must be between 1 and {limit}."
+msgstr "El nombre de terminis ha d’estar entre 1 i {limit}."
+
+#: domain/bank.py
+#, python-brace-format
+msgid "Maximum amount currently available: {available} (credit limit: {limit}, outstanding debt: {debt})."
+msgstr "El màxim disponible ara: {available} (límit de crèdit: {limit}, deute pendent: {debt})."
+
+#: domain/bank.py
+msgid "Loan not found or inactive."
+msgstr "El préstec no existeix o no està actiu."
+
+#: domain/bank.py
+msgid "Only defaulted loans can be restructured."
+msgstr "Només es poden reestructurar els préstecs impagats."
+
+#: domain/bank.py
+msgid "This loan has already been restructured once."
+msgstr "Aquest préstec ja s’ha reestructurat un cop."
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown sector. Valid keys: {sectors}"
+msgstr "Aquest sector no existeix. Claus vàlides: {sectors}"
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown recipe. Valid keys: {recipes}"
+msgstr "Aquesta recepta no existeix. Claus vàlides: {recipes}"
+
+#: domain/catalog.py
+#, python-brace-format
+msgid "Unknown project. Valid keys: {projects}"
+msgstr "Aquest projecte no existeix. Claus vàlides: {projects}"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Company #{id} does not exist in this country."
+msgstr "L’empresa #{id} no existeix en aquest país."
+
+#: domain/companies.py
+msgid "Public companies are managed by the country's representative."
+msgstr "Les empreses públiques les gestiona el líder del país."
+
+#: domain/companies.py
+msgid "Only a company controller (owner, majority shareholder, or partner) can do this."
+msgstr "Només ho pot fer qui controla l’empresa (propietari, accionista majoritari o soci)."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Invalid company type. Choose one of: {types}."
+msgstr "Tipus d’empresa no vàlid. Tria’n un: {types}."
+
+#: domain/companies.py
+msgid "Company names must be between 3 and 40 characters long."
+msgstr "El nom d’una empresa ha de tenir entre 3 i 40 caràcters."
+
+#: domain/companies.py
+msgid "That sector has not been unlocked for this country."
+msgstr "Aquest sector no està desbloquejat en aquest país."
+
+#: domain/companies.py
+msgid "A registered citizen must own the company."
+msgstr "L’empresa ha de ser d’un ciutadà registrat."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: each citizen may found at most {limit} companies."
+msgstr "Decret actual: cada ciutadà pot fundar {limit} empreses com a màxim."
+
+#: domain/companies.py
+msgid "A company with that name already exists."
+msgstr "Ja existeix una empresa amb aquest nom."
+
+#: domain/companies.py
+msgid "This company has multiple shareholders. Use `company dividend` to distribute funds according to their shares."
+msgstr "Aquesta empresa té diversos accionistes. Fes servir `company dividend` per repartir els diners segons les seves participacions."
+
+#: domain/companies.py
+msgid "This company has no active shareholders."
+msgstr "Aquesta empresa no té accionistes actius."
+
+#: domain/companies.py
+msgid "The amount is too small to distribute."
+msgstr "La quantitat és massa petita per repartir-la."
+
+#: domain/companies.py
+msgid "Shares can only be transferred in private companies."
+msgstr "Només es poden transferir participacions d’empreses privades."
+
+#: domain/companies.py
+msgid "Invalid quantity or recipient."
+msgstr "La quantitat o el destinatari no són vàlids."
+
+#: domain/companies.py
+msgid "The recipient is not an active citizen."
+msgstr "El destinatari no és un ciutadà actiu."
+
+#: domain/companies.py
+msgid "You do not own that many shares."
+msgstr "No tens tantes participacions."
+
+#: domain/companies.py
+msgid "A concurrent operation changed these shares."
+msgstr "Una altra operació ha canviat aquestes participacions alhora."
+
+#: domain/companies.py
+msgid "Only cooperatives can add shareholders by invitation."
+msgstr "Només les cooperatives poden afegir socis per invitació."
+
+#: domain/companies.py
+msgid "This citizen is already a partner."
+msgstr "Aquest ciutadà ja és soci."
+
+#: domain/companies.py
+msgid "Job titles must be 3 to 48 characters long, with 1 to 50 openings."
+msgstr "El nom d’una feina ha de tenir entre 3 i 48 caràcters, i d’1 a 50 places."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: shifts can be at most {limit} hours long."
+msgstr "Decret actual: els torns poden durar {limit} hores com a màxim."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: maximum {limit} shifts per cycle."
+msgstr "Decret actual: màxim {limit} torns per cicle."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "This job asks for {hours} work hours per day. The limit is {limit}, leaving at least 5 hours free."
+msgstr "Aquesta feina demana {hours} hores de treball per dia. El límit és {limit}, per deixar com a mínim 5 hores lliures."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current minimum wage is {wage}/h → at least {minimum} for this position."
+msgstr "El sou mínim actual és {wage}/h → com a mínim {minimum} per a aquest lloc."
+
+#: domain/companies.py
+msgid "Job offer not found."
+msgstr "No s’ha trobat l’oferta de feina."
+
+#: domain/companies.py
+msgid "You cannot work for a company in which you are a shareholder."
+msgstr "No pots treballar per a una empresa de la qual ets accionista."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Current decree: the maximum is {limit} concurrent jobs."
+msgstr "Decret actual: el màxim és {limit} feines alhora."
+
+#: domain/companies.py
+msgid "The company has reached the maximum number of workers allowed by decree."
+msgstr "L’empresa ja té el màxim de treballadors que permet el decret."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "You would need {shifts} shifts per day across your jobs, but the limit is {limit}."
+msgstr "Necessitaries {shifts} torns per dia entre totes les teves feines, però el límit és {limit}."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "You would need {hours} work hours per day across your jobs, but the limit is {limit} (with 5 hours kept free)."
+msgstr "Necessitaries {hours} hores de treball per dia entre totes les teves feines, però el límit és {limit} (amb 5 hores lliures)."
+
+#: domain/companies.py
+msgid "This offer has no openings remaining."
+msgstr "A aquesta oferta ja no li queden places."
+
+#: domain/companies.py
+msgid "You already work for this company."
+msgstr "Ja treballes per a aquesta empresa."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Your last shift is still in progress. Try again in about {minutes} minute(s)."
+msgstr "El teu últim torn encara no ha acabat. Torna-ho a provar d’aquí a {minutes} min, més o menys."
+
+#: domain/companies.py
+#, python-brace-format
+msgid "legal limit of {limit} shifts per cycle reached"
+msgstr "s’ha arribat al límit legal de {limit} torns per cicle"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "legal limit of {limit} hours per cycle reached"
+msgstr "s’ha arribat al límit legal de {limit} hores per cicle"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "🛠️ **{company}**: {done} of {required} shifts, {hours} h each{note}"
+msgstr "🛠️ **{company}**: {done} de {required} torns, {hours} h cadascun{note}"
+
+#: domain/companies.py
+#, python-brace-format
+msgid "Today: {shifts} of {max_shifts} shifts and {hours} of {max_hours} hours allowed"
+msgstr "Avui: {shifts} de {max_shifts} torns i {hours} de {max_hours} hores permeses"
+
+#: domain/companies.py
+msgid "This accounting period is already closed."
+msgstr "Aquest període comptable ja està tancat."
+
+#: domain/countries.py
+msgid "The amount must be positive."
+msgstr "La quantitat ha de ser positiva."
+
+#: domain/countries.py
+msgid "This server has no economy yet. An administrator can set it up with `eco menu` or `gov admin found`."
+msgstr "Aquest servidor encara no té economia. Un administrador la pot configurar amb `eco menu` o `gov admin found`."
+
+#: domain/countries.py
+msgid "Country names must be between 3 and 32 characters long."
+msgstr "El nom d’un país ha de tenir entre 3 i 32 caràcters."
+
+#: domain/countries.py
+msgid "The currency code must contain 2 to 5 uppercase letters."
+msgstr "El codi de la moneda ha de tenir de 2 a 5 lletres majúscules."
+
+#: domain/countries.py
+msgid "The symbol must be 1 to 4 characters long, with 0 to 4 decimal places."
+msgstr "El símbol ha de tenir d’1 a 4 caràcters, amb 0 a 4 decimals."
+
+#: domain/countries.py
+#, python-brace-format
+msgid "Cycle length must be between {min} and {max} hours."
+msgstr "El cicle ha de durar entre {min} i {max} hores."
+
+#: domain/countries.py
+msgid "This server already has an economy."
+msgstr "Aquest servidor ja té economia."
+
+#: domain/countries.py
+msgid "A country with that name already exists on the server network."
+msgstr "Ja existeix un país amb aquest nom a la xarxa de servidors."
+
+#: domain/countries.py
+msgid "A currency with that code already exists."
+msgstr "Ja existeix una moneda amb aquest codi."
+
+#: domain/countries.py
+msgid "You are already registered as a citizen."
+msgstr "Ja ets ciutadà."
+
+#: domain/countries.py
+msgid "The government has closed registration for new citizens."
+msgstr "El govern ha tancat el registre de ciutadans nous."
+
+#: domain/countries.py
+msgid "You have not joined this economy yet."
+msgstr "Encara no t’has unit a aquesta economia."
+
+#: domain/countries.py
+#, python-brace-format
+msgid "Issuance limit per cycle: {limit} (already issued: {issued})."
+msgstr "Límit d’emissió per cicle: {limit} (ja s’han emès: {issued})."
+
+#: domain/government.py
+msgid "Only the country's representative can do this."
+msgstr "Només ho pot fer el líder del país."
+
+#: domain/government.py
+msgid "The representative must be a registered, active citizen."
+msgstr "El líder ha de ser un ciutadà registrat i actiu."
+
+#: domain/government.py
+msgid "Only public companies can receive government funding."
+msgstr "Només les empreses públiques poden rebre fons del govern."
+
+#: domain/government.py
+msgid "Not enough development points."
+msgstr "No hi ha prou punts de desenvolupament."
+
+#: domain/government.py
+msgid "The sector is already unlocked."
+msgstr "El sector ja està desbloquejat."
+
+#: domain/government.py
+#, python-brace-format
+msgid "Unlock these sectors first: {sectors}."
+msgstr "Desbloqueja abans aquests sectors: {sectors}."
+
+#: domain/government.py
+msgid "Company not found in this country."
+msgstr "No s’ha trobat l’empresa en aquest país."
+
+#: domain/government.py
+msgid "The sector is not unlocked for the country yet."
+msgstr "El sector encara no està desbloquejat al país."
+
+#: domain/government.py
+msgid "The company already has that licence."
+msgstr "L’empresa ja té aquesta llicència."
+
+#: domain/government.py
+msgid "That project has already been started."
+msgstr "Aquest projecte ja ha començat."
+
+#: domain/inventory.py
+#, python-brace-format
+msgid "The good `{key}` does not exist. Check the catalogue with `eco market goods`."
+msgstr "El bé `{key}` no existeix. Mira el catàleg amb `eco market goods`."
+
+#: domain/inventory.py domain/market.py domain/trade.py
+msgid "The quantity must be positive."
+msgstr "La quantitat ha de ser positiva."
+
+#: domain/inventory.py
+msgid "Not enough stock."
+msgstr "No hi ha prou existències."
+
+#: domain/market.py
+msgid "Quantity and price must be positive."
+msgstr "La quantitat i el preu han de ser positius."
+
+#: domain/market.py domain/trade.py
+msgid "The current decree suspends cross-server trade."
+msgstr "El decret actual suspèn el comerç entre servidors."
+
+#: domain/market.py
+#, python-brace-format
+msgid "Current decree: maximum {limit} offers open per seller."
+msgstr "Decret actual: màxim {limit} ofertes obertes per venedor."
+
+#: domain/market.py
+msgid "Offer not found, already closed, or owned by someone else."
+msgstr "L’oferta no existeix, ja està tancada o és d’una altra persona."
+
+#: domain/market.py
+msgid "The offer has already been modified."
+msgstr "L’oferta ja ha canviat."
+
+#: domain/market.py
+msgid "The offer does not have that quantity available."
+msgstr "L’oferta no té tantes unitats disponibles."
+
+#: domain/market.py
+msgid "Offer not found or already closed."
+msgstr "L’oferta no existeix o ja està tancada."
+
+#: domain/market.py
+msgid "That offer belongs to another country; use `eco trade buy`."
+msgstr "Aquesta oferta és d’un altre país; fes servir `eco trade buy`."
+
+#: domain/market.py
+msgid "You cannot buy your own offer."
+msgstr "No pots comprar la teva pròpia oferta."
+
+#: domain/market.py
+msgid "Self-trading between accounts owned by the same person is not allowed."
+msgstr "No es permet comerciar entre comptes de la mateixa persona."
+
+#: domain/market.py domain/trade.py
+msgid "Buyer or seller account not found."
+msgstr "No s’ha trobat el compte del comprador o del venedor."
+
+#: domain/politics.py
+msgid "Government types are `appointed` or `elected`."
+msgstr "Els tipus de govern són `appointed` (per nomenament) o `elected` (per elecció)."
+
+#: domain/politics.py
+msgid "Elections are only available under an `elected` government."
+msgstr "Només hi ha eleccions amb un govern `elected` (per elecció)."
+
+#: domain/politics.py
+msgid "An election is already in progress."
+msgstr "Ja hi ha una elecció en curs."
+
+#: domain/politics.py
+msgid "There is no open election."
+msgstr "No hi ha cap elecció oberta."
+
+#: domain/politics.py
+msgid "You are already a candidate."
+msgstr "Ja ets candidat."
+
+#: domain/politics.py
+msgid "That person is not a candidate."
+msgstr "Aquesta persona no és candidata."
+
+#: domain/politics.py
+msgid "You have already voted in this election. Votes are final and cannot be changed."
+msgstr "Ja has votat en aquesta elecció. Els vots són definitius i no es poden canviar."
+
+#: domain/politics.py
+msgid "There are no open elections."
+msgstr "No hi ha eleccions obertes."
+
+#: domain/politics.py
+#, python-brace-format
+msgid "Election #{id} until cycle {cycle}"
+msgstr "Elecció #{id} fins al cicle {cycle}"
+
+#: domain/politics.py
+msgid "Proposal types: decree or policy_toggle."
+msgstr "Tipus de proposta: decree o policy_toggle."
+
+#: domain/politics.py
+msgid "Both policy_id and active are required."
+msgstr "Calen policy_id i active."
+
+#: domain/politics.py
+msgid "Proposal not found or already closed."
+msgstr "La proposta no existeix o ja està tancada."
+
+#: domain/politics.py
+msgid "You have already voted on this proposal."
+msgstr "Ja has votat en aquesta proposta."
+
+#: domain/production.py
+msgid "The number of runs must be between 1 and 100."
+msgstr "El nombre de lots ha d’estar entre 1 i 100."
+
+#: domain/production.py
+#, python-brace-format
+msgid "Your company is in the {sector} sector, but this recipe belongs to {other}."
+msgstr "La teva empresa és del sector {sector}, però aquesta recepta és de {other}."
+
+#: domain/production.py
+msgid "This sector has not been unlocked for the country."
+msgstr "Aquest sector no està desbloquejat al país."
+
+#: domain/production.py
+#, python-brace-format
+msgid "Cycle production capacity exhausted: {used}/{cap} runs (hire workers, develop infrastructure, or change the decree)."
+msgstr "La capacitat de producció del cicle s’ha esgotat: {used}/{cap} lots (contracta treballadors, millora la infraestructura o canvia el decret)."
+
+#: domain/production.py
+#, python-brace-format
+msgid "You made {goods}. Batches used today: {used} of {total}."
+msgstr "Has fabricat {goods}. Lots fets servir avui: {used} de {total}."
+
+#: domain/settlement.py
+msgid "Operation not allowed:\n"
+msgstr "Operació no permesa:\n"
+
+#: domain/settlement.py
+msgid "Charges assigned to the recipient exceed the transaction amount."
+msgstr "Els càrrecs de qui rep superen l’import de la transacció."
+
+#: domain/stats.py
+msgid "GDP"
+msgstr "PIB"
+
+#: domain/stats.py
+msgid "GDP growth (%)"
+msgstr "Creixement del PIB (%)"
+
+#: domain/stats.py
+msgid "Productivity (GDP per employee)"
+msgstr "Productivitat (PIB per treballador)"
+
+#: domain/stats.py
+msgid "Price stability (lower |inflation| is better)"
+msgstr "Estabilitat dels preus (millor com més baixa és la |inflació|)"
+
+#: domain/stats.py
+msgid "Lower unemployment (%)"
+msgstr "Menys atur (%)"
+
+#: domain/stats.py
+msgid "Solvency (treasury − debt)"
+msgstr "Solvència (tresoreria − deute)"
+
+#: domain/stats.py
+msgid "Cross-border trade volume"
+msgstr "Volum de comerç amb altres països"
+
+#: domain/stats.py
+msgid "Variety of goods produced"
+msgstr "Varietat de béns produïts"
+
+#: domain/stats.py
+#, python-brace-format
+msgid "Valid ranking metrics: {metrics}"
+msgstr "Criteris vàlids: {metrics}"
+
+#: domain/trade.py
+msgid "The current decree imposes a trade embargo on that country."
+msgstr "El decret actual imposa un embargament comercial a aquest país."
+
+#: domain/trade.py
+msgid "The reference value must be positive."
+msgstr "El valor de referència ha de ser positiu."
+
+#: domain/trade.py
+msgid "The exchange rate was changed recently; try again later."
+msgstr "El tipus de canvi s’ha canviat fa poc; prova-ho més tard."
+
+#: domain/trade.py
+#, python-brace-format
+msgid "The maximum exchange-rate change per interval is ±{limit:.1f}%."
+msgstr "El canvi màxim del valor per interval és de ±{limit:.1f}%."
+
+#: domain/trade.py
+msgid "Cross-server offer not found or already closed."
+msgstr "L’oferta d’un altre servidor no existeix o ja està tancada."
+
+#: domain/trade.py
+msgid "This is a domestic offer; use `eco market buy`."
+msgstr "Aquesta oferta és del país; fes servir `eco market buy`."
+
+#: domain/trade.py
+#, python-brace-format
+msgid "{country} needs a trade port to trade internationally."
+msgstr "{country} necessita un port comercial per comerciar amb altres països."
+
+#: domain/trade.py
+msgid "The buyer has insufficient funds (price + duties + logistics), or the seller country's clearing house lacks liquidity."
+msgstr "El comprador no té prou fons (preu + aranzels + transport), o a la cambra de compensació del país venedor li falta liquiditat."
+

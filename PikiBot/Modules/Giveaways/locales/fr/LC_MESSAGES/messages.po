@@ -1,0 +1,1544 @@
+# French translations of the Giveaways module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Giveaways 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:14+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: fr\n"
+"Language-Team: French\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Giveaways"
+msgstr "Concours"
+
+#. Description of the module
+msgid "Giveaways with requirements, extra entries, prize claiming and rerolls, managed without copying IDs."
+msgstr "Des concours avec conditions, bonus, prix à réclamer et nouveaux tirages, sans copier d’ID."
+
+#. Description of a group of commands
+msgid "Create giveaways and manage them, without having to copy any ID."
+msgstr "Crée des concours et gère-les, sans avoir à copier d’identifiant."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "giveaway"
+msgstr "concours"
+
+#. /giveaway, up to 100 characters
+msgid "Giveaways of this server"
+msgstr "Concours de ce serveur"
+
+#. Help of giveaway
+#. /giveaway panel, up to 100 characters
+#. Help of giveaway panel
+msgid "Open the panel of the giveaways, where everything can be done."
+msgstr "Ouvre le panneau des concours, où l’on peut tout faire."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "panel"
+msgstr "panneau"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "start"
+msgstr "lancer"
+
+#. /giveaway start, up to 100 characters
+msgid "Start a simple giveaway right away."
+msgstr "Lance tout de suite un concours simple."
+
+#. Help of giveaway start
+msgid ""
+"Start a simple giveaway right away.\n"
+"\n"
+"In a message, the number of winners can go before the prize:\n"
+"``giveaway start 2h 3 Discord Nitro``"
+msgstr ""
+"Lance tout de suite un concours simple.\n"
+"\n"
+"Dans un message, le nombre de gagnants peut aller avant le prix :\n"
+"``concours lancer 2h 3 Discord Nitro``"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "duration"
+msgstr "durée"
+
+#. /giveaway start duration, up to 100
+msgid "How long it lasts, like 30m, 2h or 3 days"
+msgstr "Combien de temps il dure, comme 30m, 2h ou 3 jours"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "prize"
+msgstr "prix"
+
+#. /giveaway start prize, up to 100
+msgid "What the winners get"
+msgstr "Ce que reçoivent les gagnants"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "winners"
+msgstr "gagnants"
+
+#. /giveaway start winners, up to 100
+msgid "How many people win. It is one by default"
+msgstr "Combien de personnes gagnent. Une par défaut"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "channel"
+msgstr "salon"
+
+#. /giveaway start channel, up to 100
+msgid "Where people enter. It is this channel by default"
+msgstr "Où l’on participe. Dans ce salon par défaut"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "create"
+msgstr "créer"
+
+#. /giveaway create, up to 100 characters
+#. Help of giveaway create
+msgid "Build a giveaway step by step: requirements, extra tickets, look and more."
+msgstr "Compose un concours étape par étape : conditions, tickets bonus, apparence et plus."
+
+#. Manage giveaway
+msgid "Manage giveaway"
+msgstr "Gérer le concours"
+
+#: bundles/base.py
+msgid "❌ Something went wrong. The error has been logged."
+msgstr "❌ Quelque chose s’est mal passé. L’erreur a été enregistrée."
+
+#: bundles/forms.py
+msgid "Gold"
+msgstr "Doré"
+
+#: bundles/forms.py
+msgid "Blurple"
+msgstr "Bleu Discord"
+
+#: bundles/forms.py
+msgid "Purple"
+msgstr "Violet"
+
+#: bundles/forms.py
+msgid "Pink"
+msgstr "Rose"
+
+#: bundles/forms.py
+msgid "Red"
+msgstr "Rouge"
+
+#: bundles/forms.py
+msgid "Orange"
+msgstr "Orange"
+
+#: bundles/forms.py
+msgid "Yellow"
+msgstr "Jaune"
+
+#: bundles/forms.py
+msgid "Green"
+msgstr "Vert"
+
+#: bundles/forms.py
+msgid "Turquoise"
+msgstr "Turquoise"
+
+#: bundles/forms.py
+msgid "White"
+msgstr "Blanc"
+
+#: bundles/forms.py
+msgid "Gray"
+msgstr "Gris"
+
+#: bundles/forms.py
+msgid "What is the prize?"
+msgstr "Quel est le prix ?"
+
+#: bundles/forms.py
+msgid "How many winners?"
+msgstr "Combien de gagnants ?"
+
+#: bundles/forms.py
+msgid "From 1 to 50"
+msgstr "De 1 à 50"
+
+#: bundles/forms.py
+msgid "Description"
+msgstr "Description"
+
+#: bundles/forms.py
+msgid "Optional. Details of the prize, or how it will be given"
+msgstr "Facultatif. Détails du prix, ou comment il sera remis"
+
+#: bundles/forms.py
+msgid "Who wins?"
+msgstr "Qui gagne ?"
+
+#: bundles/forms.py
+msgid "Drawn at the end"
+msgstr "Tirage à la fin"
+
+#: bundles/forms.py
+msgid "Everybody can enter until it ends"
+msgstr "Tout le monde peut participer jusqu’à la fin"
+
+#: bundles/forms.py
+msgid "The fastest ones"
+msgstr "Les plus rapides"
+
+#: bundles/forms.py
+msgid "The first ones to press the button win right away"
+msgstr "Les premiers à appuyer sur le bouton gagnent aussitôt"
+
+#: bundles/forms.py core/views.py
+msgid "Prize"
+msgstr "Prix"
+
+#: bundles/forms.py
+msgid "How long can people join?"
+msgstr "Combien de temps peut-on participer ?"
+
+#: bundles/forms.py
+msgid "Until it ends"
+msgstr "Jusqu’à la fin"
+
+#: bundles/forms.py
+msgid "Optional. To stop earlier, and choose the winners later"
+msgstr "Facultatif. Pour fermer plus tôt et choisir les gagnants plus tard"
+
+#: bundles/forms.py
+msgid "For example: 30m, 2h 30m, 3 days"
+msgstr "Par exemple : 30m, 2h 30m, 3 jours"
+
+#: bundles/forms.py
+msgid "How long does it last?"
+msgstr "Combien de temps dure-t-il ?"
+
+#: bundles/forms.py
+msgid "When does it start?"
+msgstr "Quand commence-t-il ?"
+
+#: bundles/forms.py
+msgid "Right away"
+msgstr "Tout de suite"
+
+#: bundles/forms.py
+msgid "How long from now. Leave it empty to start it yourself"
+msgstr "Dans combien de temps. Laisse vide pour le lancer toi-même"
+
+#: bundles/forms.py
+msgid "How long until it ends?"
+msgstr "Combien de temps avant la fin ?"
+
+#: bundles/forms.py
+msgid "Empty: until it ends. 0: nobody else can join from now on"
+msgstr "Vide : jusqu’à la fin. 0 : plus personne ne peut participer dès maintenant"
+
+#: bundles/forms.py
+msgid "Do it again by itself?"
+msgstr "Le refaire automatiquement ?"
+
+#: bundles/forms.py
+msgid "Counted since this one starts"
+msgstr "Compté à partir du début de celui-ci"
+
+#: bundles/forms.py core/views.py
+msgid "Time"
+msgstr "Durée"
+
+#: bundles/forms.py
+msgid "Current"
+msgstr "Actuelle"
+
+#: bundles/forms.py core/views.py
+msgid "Look"
+msgstr "Apparence"
+
+#: bundles/forms.py
+msgid "Color"
+msgstr "Couleur"
+
+#: bundles/forms.py
+msgid "Emoji"
+msgstr "Émoji"
+
+#: bundles/forms.py
+msgid "A normal one, or one of this server written like <:name:id>"
+msgstr "Un émoji normal, ou un de ce serveur écrit comme <:nom:id>"
+
+#: bundles/forms.py
+msgid "Image"
+msgstr "Image"
+
+#: bundles/forms.py
+msgid "Optional. The link of an image"
+msgstr "Facultatif. Le lien d’une image"
+
+#: bundles/forms.py
+msgid "Role to notify"
+msgstr "Rôle à prévenir"
+
+#: bundles/forms.py
+msgid "Optional. It is mentioned when the giveaway starts"
+msgstr "Facultatif. Il est mentionné quand le concours commence"
+
+#: bundles/forms.py
+msgid "Which roles?"
+msgstr "Quels rôles ?"
+
+#: bundles/forms.py
+msgid "If you choose several"
+msgstr "Si tu en choisis plusieurs"
+
+#: bundles/forms.py
+msgid "Any of them is enough"
+msgstr "N’importe lequel suffit"
+
+#: bundles/forms.py
+msgid "All of them are needed"
+msgstr "Il les faut tous"
+
+#: bundles/forms.py core/views.py
+msgid "Members with any of these roles cannot enter"
+msgstr "Les membres avec l’un de ces rôles ne peuvent pas participer"
+
+#: bundles/forms.py
+msgid "How many messages?"
+msgstr "Combien de messages ?"
+
+#: bundles/forms.py
+msgid "Counted since the giveaway starts"
+msgstr "Comptés à partir du début du concours"
+
+#: bundles/forms.py
+msgid "In which channels?"
+msgstr "Dans quels salons ?"
+
+#: bundles/forms.py
+msgid "Optional. Without any, they count in the whole server"
+msgstr "Facultatif. Sans choix, ils comptent sur tout le serveur"
+
+#: bundles/forms.py
+msgid "How many minutes?"
+msgstr "Combien de minutes ?"
+
+#: bundles/forms.py
+msgid "Counted since the giveaway starts, while there is someone else"
+msgstr "Comptées à partir du début du concours, tant qu’il y a quelqu’un d’autre"
+
+#: bundles/forms.py
+msgid "How many days?"
+msgstr "Combien de jours ?"
+
+#: bundles/forms.py
+msgid "Since they joined"
+msgstr "Depuis leur arrivée"
+
+#: bundles/forms.py
+msgid "Since they created their Discord account"
+msgstr "Depuis la création de leur compte Discord"
+
+#: bundles/forms.py
+msgid "Since they last won a giveaway of this server"
+msgstr "Depuis leur dernière victoire à un concours de ce serveur"
+
+#: bundles/forms.py core/views.py
+msgid "Who can skip them?"
+msgstr "Qui peut les ignorer ?"
+
+#: bundles/forms.py
+msgid "These roles skip every requirement"
+msgstr "Ces rôles ignorent toutes les conditions"
+
+#: bundles/forms.py
+msgid "Roles"
+msgstr "Rôles"
+
+#: bundles/forms.py
+msgid "If someone has several, they are added up"
+msgstr "Si quelqu’un en a plusieurs, ils s’additionnent"
+
+#: bundles/forms.py
+msgid "Extra tickets for each role"
+msgstr "Tickets bonus pour chaque rôle"
+
+#: bundles/forms.py
+msgid "With 1 they are twice as likely to win. Write 0 to remove them"
+msgstr "Avec 1, ils ont deux fois plus de chances. Écris 0 pour les retirer"
+
+#: bundles/forms.py
+msgid "Extra time to claim the prize"
+msgstr "Temps bonus pour réclamer le prix"
+
+#: bundles/forms.py
+msgid "None"
+msgstr "Aucun"
+
+#: bundles/forms.py
+msgid "Optional. For example: 12h"
+msgstr "Facultatif. Par exemple : 12h"
+
+#: bundles/forms.py core/views.py
+msgid "Extra tickets"
+msgstr "Tickets bonus"
+
+#: bundles/forms.py core/views.py
+msgid "Winners"
+msgstr "Gagnants"
+
+#: bundles/forms.py
+msgid "Roles they get"
+msgstr "Rôles qu’ils reçoivent"
+
+#: bundles/forms.py
+msgid "Optional. My role has to be above them"
+msgstr "Facultatif. Mon rôle doit être au-dessus"
+
+#: bundles/forms.py
+msgid "Time to claim the prize"
+msgstr "Temps pour réclamer le prix"
+
+#: bundles/forms.py
+msgid "They do not have to"
+msgstr "Ce n’est pas nécessaire"
+
+#: bundles/forms.py
+msgid "Optional. If they do not press a button in time, someone else wins"
+msgstr "Facultatif. S’ils n’appuient pas à temps sur un bouton, quelqu’un d’autre gagne"
+
+#: bundles/forms.py
+msgid "Tell them in a direct message"
+msgstr "Les prévenir par message privé"
+
+#: bundles/forms.py
+msgid "Message for the winners"
+msgstr "Message pour les gagnants"
+
+#: bundles/forms.py
+#, python-brace-format
+msgid "Congratulations {winners}! You won {prize}."
+msgstr "Félicitations {winners} ! Vous avez gagné {prize}."
+
+#: bundles/forms.py
+#, python-brace-format
+msgid "Optional. You can use {winners}, {prize} and {host}"
+msgstr "Facultatif. Tu peux utiliser {winners}, {prize} et {host}"
+
+#: bundles/forms.py
+msgid "It starts right away, in this channel"
+msgstr "Il commence tout de suite, dans ce salon"
+
+#: bundles/forms.py
+msgid "You can change everything else before it starts"
+msgstr "Tu peux changer tout le reste avant le début"
+
+#: bundles/forms.py
+msgid "1 day"
+msgstr "1 jour"
+
+#: bundles/forms.py core/views.py
+msgid "Quick start"
+msgstr "Lancement rapide"
+
+#: bundles/forms.py core/views.py
+msgid "Build a giveaway"
+msgstr "Composer un concours"
+
+#: bundles/forms.py core/views.py
+msgid "Change winners"
+msgstr "Changer les gagnants"
+
+#: bundles/forms.py
+msgid "Who do you want to replace?"
+msgstr "Qui veux-tu remplacer ?"
+
+#: bundles/forms.py
+msgid "Someone else who entered is drawn for each one"
+msgstr "Pour chacun, une autre personne qui a participé est tirée au sort"
+
+#: bundles/members.py bundles/panel.py
+msgid "Giveaways only work in servers."
+msgstr "Les concours ne fonctionnent que sur les serveurs."
+
+#: bundles/members.py
+msgid "🚪 You left the giveaway."
+msgstr "🚪 Tu as quitté le concours."
+
+#: bundles/members.py
+msgid "Enter again"
+msgstr "Participer à nouveau"
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "Write a whole number from {min} to {max}."
+msgstr "Écris un nombre entier de {min} à {max}."
+
+#: bundles/panel.py
+msgid "People cannot join for longer than the giveaway lasts."
+msgstr "On ne peut pas participer plus longtemps que la durée du concours."
+
+#: bundles/panel.py
+msgid "The prize needs between 1 and 200 characters."
+msgstr "Le prix doit avoir entre 1 et 200 caractères."
+
+#: bundles/panel.py
+msgid "The database is not available yet. Try again in a few seconds."
+msgstr "La base de données n’est pas encore disponible. Réessaie dans quelques secondes."
+
+#: bundles/panel.py
+msgid "Only the giveaway managers can do this. You need the Manage Server permission, or a role chosen in the settings of `/giveaway panel`."
+msgstr "Seuls les gestionnaires des concours peuvent faire ça. Il te faut la permission Gérer le serveur, ou un rôle choisi dans les réglages de `/concours panneau`."
+
+#: bundles/panel.py
+msgid "You need the Manage Server permission to change the settings."
+msgstr "Il te faut la permission Gérer le serveur pour changer les réglages."
+
+#: bundles/panel.py
+msgid "You need the Manage Roles permission to give roles."
+msgstr "Il te faut la permission Gérer les rôles pour donner des rôles."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} cannot be given to anyone."
+msgstr "{role} ne peut être donné à personne."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} can moderate the server, so it cannot be a prize."
+msgstr "{role} peut modérer le serveur, il ne peut donc pas être un prix."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{role} is not below your highest role."
+msgstr "{role} n’est pas en dessous de ton rôle le plus haut."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "I cannot give {role}. Drag my role above it in the settings of the server."
+msgstr "Je ne peux pas donner {role}. Fais glisser mon rôle au-dessus dans les réglages du serveur."
+
+#: bundles/panel.py
+msgid "Choose a channel."
+msgstr "Choisis un salon."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "There can be from 1 to {max} winners."
+msgstr "Il peut y avoir de 1 à {max} gagnants."
+
+#: bundles/panel.py
+msgid "It could not start."
+msgstr "Il n’a pas pu commencer."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🗓️ It will start {when} in {channel}."
+msgstr "🗓️ Il commencera {when} dans {channel}."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🚀 The giveaway is in {channel}."
+msgstr "🚀 Le concours est dans {channel}."
+
+#: bundles/panel.py
+msgid "That message is not a giveaway."
+msgstr "Ce message n’est pas un concours."
+
+#: bundles/panel.py
+msgid "✅ Saved."
+msgstr "✅ Enregistré."
+
+#: bundles/panel.py
+msgid "✅ New giveaways will start from scratch."
+msgstr "✅ Les nouveaux concours partiront de zéro."
+
+#: bundles/panel.py
+msgid "📌 New giveaways will start with these settings."
+msgstr "📌 Les nouveaux concours commenceront avec ces réglages."
+
+#: bundles/panel.py
+msgid "The channel cannot be changed after it starts."
+msgstr "Le salon ne peut plus être changé après le début."
+
+#: bundles/panel.py
+msgid "Write when it starts, or press **Start now** in its panel."
+msgstr "Écris quand il commence, ou appuie sur **Lancer maintenant** dans son panneau."
+
+#: bundles/panel.py
+msgid "That is not an emoji. To use one of this server, write a backslash before it in a message and copy the result."
+msgstr "Ce n’est pas un émoji. Pour en utiliser un de ce serveur, écris une barre oblique inverse devant dans un message et copie le résultat."
+
+#: bundles/panel.py
+msgid "The image has to be a link that starts with `https://`."
+msgstr "L’image doit être un lien qui commence par `https://`."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "You do not have permission to mention {role}."
+msgstr "Tu n’as pas la permission de mentionner {role}."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "{roles} cannot be needed and forbidden at the same time."
+msgstr "{roles} ne peut pas être à la fois requis et interdit."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "There can be at most {max} roles with extra tickets."
+msgstr "Il peut y avoir au plus {max} rôles avec des tickets bonus."
+
+#: bundles/panel.py
+msgid "Nobody won this giveaway."
+msgstr "Personne n’a gagné ce concours."
+
+#: bundles/panel.py
+msgid "🏁 The giveaway has ended."
+msgstr "🏁 Le concours est terminé."
+
+#: bundles/panel.py
+msgid "🚫 The giveaway was cancelled."
+msgstr "🚫 Le concours a été annulé."
+
+#: bundles/panel.py
+msgid "⏸️ Nobody can enter until you resume it, and the time does not pass."
+msgstr "⏸️ Personne ne peut participer jusqu’à ce que tu le reprennes, et le temps ne passe pas."
+
+#: bundles/panel.py
+msgid "▶️ The giveaway goes on."
+msgstr "▶️ Le concours continue."
+
+#: bundles/panel.py
+msgid "🗑️ The giveaway was deleted."
+msgstr "🗑️ Le concours a été supprimé."
+
+#: bundles/panel.py
+#, python-brace-format
+msgid "🎲 New: {names}"
+msgstr "🎲 Nouveaux : {names}"
+
+#: bundles/panel.py
+msgid "Nobody else who entered can win."
+msgstr "Personne d’autre parmi les participants ne peut gagner."
+
+#: core/durations.py
+#, python-brace-format
+msgid "I do not understand “{text}”. Write a number and a unit, like `30m`, `2h 30m` or `3 days`."
+msgstr "Je ne comprends pas « {text} ». Écris un nombre et une unité, comme `30m`, `2h 30m` ou `3 jours`."
+
+#: core/durations.py
+#, python-brace-format
+msgid "It has to be at least {time}."
+msgstr "Il faut au moins {time}."
+
+#: core/durations.py
+#, python-brace-format
+msgid "It can be at most {time}."
+msgstr "Le maximum est de {time}."
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} day"
+msgstr "{n} jour"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} days"
+msgstr "{n} jours"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} hour"
+msgstr "{n} heure"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} hours"
+msgstr "{n} heures"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} minute"
+msgstr "{n} minute"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} minutes"
+msgstr "{n} minutes"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} second"
+msgstr "{n} seconde"
+
+#: core/durations.py
+#, python-brace-format
+msgid "{n} seconds"
+msgstr "{n} secondes"
+
+#: core/i18n.py
+#, python-brace-format
+msgid "I cannot write in <#{channel}>. Give me the View Channel and Send Messages permissions there."
+msgstr "Je ne peux pas écrire dans <#{channel}>. Donne-moi là-bas les permissions Voir le salon et Envoyer des messages."
+
+#: core/i18n.py
+msgid "The channel does not exist anymore."
+msgstr "Le salon n’existe plus."
+
+#: core/i18n.py
+msgid "Discord did not accept the message. Check the emoji and the image."
+msgstr "Discord n’a pas accepté le message. Vérifie l’émoji et l’image."
+
+#: core/i18n.py
+msgid "I cannot use that channel. Choose another one."
+msgstr "Je ne peux pas utiliser ce salon. Choisis-en un autre."
+
+#: core/i18n.py
+msgid "Its message was deleted."
+msgstr "Son message a été supprimé."
+
+#: core/i18n.py
+#, python-brace-format
+msgid "I did not give <@&{role}>, because it was deleted or can moderate the server."
+msgstr "Je n’ai pas donné <@&{role}>, car il a été supprimé ou peut modérer le serveur."
+
+#: core/i18n.py
+msgid "I could not give the roles. I need Manage Roles, and my role has to be above them."
+msgstr "Je n’ai pas pu donner les rôles. Il me faut Gérer les rôles, et mon rôle doit être au-dessus d’eux."
+
+#: core/rules.py
+#, python-brace-format
+msgid "{items} and {last}"
+msgstr "{items} et {last}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "{items} or {last}"
+msgstr "{items} ou {last}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "you can enter {when}"
+msgstr "tu pourras participer {when}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "you have {n}"
+msgstr "tu en es à {n}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have {roles}"
+msgstr "Avoir {roles}"
+
+#: core/rules.py
+msgid "Be boosting this server"
+msgstr "Booster ce serveur"
+
+#: core/rules.py
+msgid "Wear the tag of this server"
+msgstr "Porter le tag de ce serveur"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} message in {channels} since the giveaway started"
+msgstr "Envoyer {n} message dans {channels} depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} messages in {channels} since the giveaway started"
+msgstr "Envoyer {n} messages dans {channels} depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} message in this server since the giveaway started"
+msgstr "Envoyer {n} message sur ce serveur depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Send {n} messages in this server since the giveaway started"
+msgstr "Envoyer {n} messages sur ce serveur depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Spend {n} minute with others in voice since the giveaway started"
+msgstr "Passer {n} minute en vocal avec d’autres depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Spend {n} minutes with others in voice since the giveaway started"
+msgstr "Passer {n} minutes en vocal avec d’autres depuis le début du concours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Be in this server for {n} day"
+msgstr "Être sur ce serveur depuis {n} jour"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Be in this server for {n} days"
+msgstr "Être sur ce serveur depuis {n} jours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have {roles}"
+msgstr "Ne pas avoir {roles}"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have a Discord account that is {n} day old"
+msgstr "Avoir un compte Discord vieux de {n} jour"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Have a Discord account that is {n} days old"
+msgstr "Avoir un compte Discord vieux de {n} jours"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have won here in the last {n} day"
+msgstr "Ne pas avoir gagné ici au cours du dernier jour ({n})"
+
+#: core/rules.py
+#, python-brace-format
+msgid "Not have won here in the last {n} days"
+msgstr "Ne pas avoir gagné ici au cours des {n} derniers jours"
+
+#: core/runtime.py
+msgid "This giveaway is paused. Try again later."
+msgstr "Ce concours est en pause. Réessaie plus tard."
+
+#: core/runtime.py core/store.py
+msgid "This giveaway has already ended."
+msgstr "Ce concours est déjà terminé."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "The time to join this giveaway has ended. It ends {when}."
+msgstr "Le temps pour participer à ce concours est écoulé. Il se termine {when}."
+
+#: core/runtime.py
+msgid "You cannot enter the giveaways of this server."
+msgstr "Tu ne peux pas participer aux concours de ce serveur."
+
+#: core/runtime.py
+#, python-brace-format
+msgid ""
+"## 🎉 You caught it!\n"
+"You won **{prize}**."
+msgstr ""
+"## 🎉 Tu l’as eu !\n"
+"Tu as gagné **{prize}**."
+
+#: core/runtime.py
+msgid "You already won this one."
+msgstr "Tu as déjà gagné celui-ci."
+
+#: core/runtime.py
+msgid "Too late, there are none left."
+msgstr "Trop tard, il n’en reste plus."
+
+#: core/runtime.py
+#, python-brace-format
+msgid "🎁 **It is yours!** {host} can see that you claimed **{prize}**."
+msgstr "🎁 **C’est à toi !** {host} peut voir que tu as réclamé **{prize}**."
+
+#: core/runtime.py
+msgid "You already claimed this prize."
+msgstr "Tu as déjà réclamé ce prix."
+
+#: core/runtime.py
+msgid "The time to claim this prize has ended."
+msgstr "Le temps pour réclamer ce prix est écoulé."
+
+#: core/runtime.py
+msgid "Someone else was chosen instead of you."
+msgstr "Quelqu’un d’autre a été choisi à ta place."
+
+#: core/runtime.py
+msgid "This prize is not yours. Good luck next time!"
+msgstr "Ce prix n’est pas à toi. Bonne chance pour la prochaine fois !"
+
+#: core/runtime.py
+msgid "the server"
+msgstr "le serveur"
+
+#: core/runtime.py
+#, python-brace-format
+msgid "Won a giveaway: {prize}"
+msgstr "A gagné un concours : {prize}"
+
+#: core/store.py
+msgid "That giveaway does not exist anymore."
+msgstr "Ce concours n’existe plus."
+
+#: core/store.py
+#, python-brace-format
+msgid "This server already has {max} active giveaways. Wait for one to end, or cancel it."
+msgstr "Ce serveur a déjà {max} concours actifs. Attends que l’un d’eux se termine, ou annule-le."
+
+#: core/store.py
+msgid "This giveaway has already started."
+msgstr "Ce concours a déjà commencé."
+
+#: core/store.py
+msgid "This giveaway is not running."
+msgstr "Ce concours n’est pas en cours."
+
+#: core/store.py
+msgid "This giveaway is not paused."
+msgstr "Ce concours n’est pas en pause."
+
+#: core/store.py
+msgid "End or cancel this giveaway before deleting it."
+msgstr "Termine ou annule ce concours avant de le supprimer."
+
+#: core/store.py
+msgid "The winners can be changed when the giveaway ends."
+msgstr "Les gagnants peuvent être changés quand le concours se termine."
+
+#: core/store.py
+msgid "This giveaway is not open."
+msgstr "Ce concours n’est pas ouvert."
+
+#: core/views.py
+msgid "Never"
+msgstr "Jamais"
+
+#: core/views.py
+msgid "Every day"
+msgstr "Chaque jour"
+
+#: core/views.py
+msgid "Every week"
+msgstr "Chaque semaine"
+
+#: core/views.py
+msgid "Every two weeks"
+msgstr "Toutes les deux semaines"
+
+#: core/views.py
+msgid "Every 30 days"
+msgstr "Tous les 30 jours"
+
+#: core/views.py
+msgid "Have a role"
+msgstr "Avoir un rôle"
+
+#: core/views.py
+msgid "One of the roles you choose, or all of them"
+msgstr "L’un des rôles que tu choisis, ou tous"
+
+#: core/views.py
+msgid "Not have a role"
+msgstr "Ne pas avoir un rôle"
+
+#: core/views.py
+msgid "Send messages"
+msgstr "Envoyer des messages"
+
+#: core/views.py
+msgid "Anywhere, or only in the channels you choose"
+msgstr "Partout, ou seulement dans les salons que tu choisis"
+
+#: core/views.py
+msgid "Spend time in voice"
+msgstr "Passer du temps en vocal"
+
+#: core/views.py
+msgid "With other people. Being alone or deafened does not count"
+msgstr "Avec d’autres personnes. Seul ou en sourdine, ça ne compte pas"
+
+#: core/views.py
+msgid "Boost the server"
+msgstr "Booster le serveur"
+
+#: core/views.py
+msgid "While the giveaway lasts"
+msgstr "Tant que le concours dure"
+
+#: core/views.py
+msgid "Wear the server tag"
+msgstr "Porter le tag du serveur"
+
+#: core/views.py
+msgid "Next to their name, if this server has a tag"
+msgstr "À côté de leur nom, si ce serveur a un tag"
+
+#: core/views.py
+msgid "Be here for some time"
+msgstr "Être là depuis un moment"
+
+#: core/views.py
+msgid "Days since they joined"
+msgstr "Jours depuis leur arrivée"
+
+#: core/views.py
+msgid "Have an old enough account"
+msgstr "Avoir un compte assez ancien"
+
+#: core/views.py
+msgid "Useful against fake accounts"
+msgstr "Utile contre les faux comptes"
+
+#: core/views.py
+msgid "Not have won recently"
+msgstr "Ne pas avoir gagné récemment"
+
+#: core/views.py
+msgid "So that the same ones do not always win"
+msgstr "Pour que ce ne soient pas toujours les mêmes qui gagnent"
+
+#: core/views.py
+msgid "📝 Draft"
+msgstr "📝 Brouillon"
+
+#: core/views.py
+msgid "🗓️ Scheduled"
+msgstr "🗓️ Programmé"
+
+#: core/views.py
+msgid "🟢 Running"
+msgstr "🟢 En cours"
+
+#: core/views.py
+msgid "⏸️ Paused"
+msgstr "⏸️ En pause"
+
+#: core/views.py
+msgid "🎲 Choosing the winners"
+msgstr "🎲 Tirage des gagnants"
+
+#: core/views.py
+msgid "🏁 Ended"
+msgstr "🏁 Terminé"
+
+#: core/views.py
+msgid "🚫 Cancelled"
+msgstr "🚫 Annulé"
+
+#: core/views.py
+msgid "soon"
+msgstr "bientôt"
+
+#: core/views.py
+#, python-brace-format
+msgid "Every {time}"
+msgstr "Répétition après : {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} participant"
+msgstr "{n} participant"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} participants"
+msgstr "{n} participants"
+
+#: core/views.py
+msgid "Go to the giveaway"
+msgstr "Aller au concours"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{n} ticket"
+msgstr "+{n} ticket"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{n} tickets"
+msgstr "+{n} tickets"
+
+#: core/views.py
+#, python-brace-format
+msgid "+{time} to claim"
+msgstr "+{time} pour réclamer"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} winner"
+msgstr "{n} gagnant"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} winners"
+msgstr "{n} gagnants"
+
+#: core/views.py
+msgid "The first one to press the button wins"
+msgstr "La première personne à appuyer sur le bouton gagne"
+
+#: core/views.py
+#, python-brace-format
+msgid "The first {n} to press the button win"
+msgstr "Les {n} premières personnes à appuyer sur le bouton gagnent"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} left"
+msgstr "encore {n}"
+
+#: core/views.py
+#, python-brace-format
+msgid "🚪 Time to join: {time}"
+msgstr "🚪 Temps pour participer : {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏰ It lasts {time}"
+msgstr "⏰ Durée : {time}"
+
+#: core/views.py
+msgid "🔒 **Nobody else can join**"
+msgstr "🔒 **Les participations sont closes**"
+
+#: core/views.py
+#, python-brace-format
+msgid "🚪 You can join until {when}"
+msgstr "🚪 Tu peux participer jusqu’au {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏰ Ends {when}"
+msgstr "⏰ Se termine {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏸️ **Paused**. Time left: {time}"
+msgstr "⏸️ **En pause**. Temps restant : {time}"
+
+#: core/views.py
+msgid "🎲 Choosing the winners…"
+msgstr "🎲 Tirage des gagnants…"
+
+#: core/views.py
+msgid "🚫 **This giveaway was cancelled**"
+msgstr "🚫 **Ce concours a été annulé**"
+
+#: core/views.py
+#, python-brace-format
+msgid "🏁 Ended {when}"
+msgstr "🏁 Terminé {when}"
+
+#: core/views.py
+msgid "Winner"
+msgstr "Gagnant"
+
+#: core/views.py
+msgid "🏆 Nobody won"
+msgstr "🏆 Personne n’a gagné"
+
+#: core/views.py
+#, python-brace-format
+msgid "👤 Hosted by {host}"
+msgstr "👤 Organisé par {host}"
+
+#: core/views.py
+msgid "**To enter, you have to do one of these:**"
+msgstr "**Pour participer, tu dois remplir une de ces conditions :**"
+
+#: core/views.py
+msgid "**And also:**"
+msgstr "**Et aussi :**"
+
+#: core/views.py
+msgid "**To enter, you have to:**"
+msgstr "**Pour participer, tu dois :**"
+
+#: core/views.py
+#, python-brace-format
+msgid "-# {roles} can always enter."
+msgstr "-# {roles} peut toujours participer."
+
+#: core/views.py
+msgid "**With these roles you get more:**"
+msgstr "**Avec ces rôles, tu as plus :**"
+
+#: core/views.py
+#, python-brace-format
+msgid "-# Winners have {time} to claim the prize."
+msgstr "-# Les gagnants ont {time} pour réclamer le prix."
+
+#: core/views.py
+msgid "Catch it!"
+msgstr "Attrape-le !"
+
+#: core/views.py
+msgid "Enter"
+msgstr "Participer"
+
+#: core/views.py
+msgid "Participants"
+msgstr "Participants"
+
+#: core/views.py
+#, python-brace-format
+msgid "⏳ {names} did not claim the prize in time."
+msgstr "⏳ {names} n’a pas réclamé le prix à temps."
+
+#: core/views.py
+msgid "Nobody else who entered can win, so there is no replacement."
+msgstr "Personne d’autre parmi les participants ne peut gagner, il n’y a donc pas de remplaçant."
+
+#: core/views.py
+msgid "Nobody who entered could win this time."
+msgstr "Cette fois, aucun des participants ne pouvait gagner."
+
+#: core/views.py
+msgid "Nobody entered this time."
+msgstr "Cette fois, personne n’a participé."
+
+#: core/views.py
+msgid "## 🎉 New winner!"
+msgstr "## 🎉 Nouveau gagnant !"
+
+#: core/views.py
+msgid "## 🎉 Congratulations!"
+msgstr "## 🎉 Félicitations !"
+
+#: core/views.py
+#, python-brace-format
+msgid "You won **{prize}**!"
+msgstr "Prix gagné : **{prize}** !"
+
+#: core/views.py
+#, python-brace-format
+msgid "🎁 Press the button to claim it. Your time ends {when}."
+msgstr "🎁 Appuie sur le bouton pour le réclamer. Ton temps se termine {when}."
+
+#: core/views.py
+msgid "🎁 Press the button to claim it before your time ends:"
+msgstr "🎁 Appuie sur le bouton pour le réclamer avant la fin de ton temps :"
+
+#: core/views.py
+msgid "Claim the prize"
+msgstr "Réclamer le prix"
+
+#: core/views.py
+#, python-brace-format
+msgid ""
+"## 🎉 You won!\n"
+"You won **{prize}** in **{server}**."
+msgstr ""
+"## 🎉 Tu as gagné !\n"
+"Tu as gagné **{prize}** sur **{server}**."
+
+#: core/views.py
+#, python-brace-format
+msgid "Go to the server and claim it. Your time ends {when}."
+msgstr "Va sur le serveur et réclame-le. Ton temps se termine {when}."
+
+#: core/views.py
+msgid "See it"
+msgstr "Le voir"
+
+#: core/views.py
+msgid "You are in, good luck!"
+msgstr "Tu participes, bonne chance !"
+
+#: core/views.py
+msgid "You are already in"
+msgstr "Tu participes déjà"
+
+#: core/views.py
+#, python-brace-format
+msgid "You have **{n} tickets** thanks to your roles."
+msgstr "Tu as **{n} tickets** grâce à tes rôles."
+
+#: core/views.py
+msgid "For now, there are enough prizes for everyone who entered."
+msgstr "Pour l’instant, il y a assez de prix pour tous les participants."
+
+#: core/views.py
+#, python-brace-format
+msgid "With the people who entered so far, your chance is **{percent}**."
+msgstr "Avec les participants actuels, ta probabilité est de **{percent}**."
+
+#: core/views.py
+msgid "-# If you win, remember to claim the prize in time."
+msgstr "-# Si tu gagnes, pense à réclamer le prix à temps."
+
+#: core/views.py
+msgid "Leave the giveaway"
+msgstr "Quitter le concours"
+
+#: core/views.py
+msgid "### You cannot enter yet"
+msgstr "### Tu ne peux pas encore participer"
+
+#: core/views.py
+msgid "**One of these is enough:**"
+msgstr "**Une seule de ces conditions suffit :**"
+
+#: core/views.py
+msgid "-# When you have what you need, press the button again."
+msgstr "-# Quand tu auras ce qu’il faut, appuie à nouveau sur le bouton."
+
+#: core/views.py
+msgid "Nobody has entered yet. You could be the first one!"
+msgstr "Personne ne participe encore. Tu pourrais être la première personne !"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} tickets"
+msgstr "{n} tickets"
+
+#: core/views.py
+#, python-brace-format
+msgid "ends {when}"
+msgstr "se termine {when}"
+
+#: core/views.py
+#, python-brace-format
+msgid "time left: {time}"
+msgstr "temps restant : {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "starts {when}"
+msgstr "commence {when}"
+
+#: core/views.py
+msgid "## 🎉 Giveaways"
+msgstr "## 🎉 Concours"
+
+#: core/views.py
+msgid "There are none yet. **Build a giveaway** lets you choose everything, and see how it looks before anybody else does. **Quick start** only asks for the prize and the time."
+msgstr "Il n’y en a pas encore. **Composer un concours** te laisse tout choisir et voir le résultat avant tout le monde. **Lancement rapide** demande seulement le prix et la durée."
+
+#: core/views.py
+msgid "Manage"
+msgstr "Gérer"
+
+#: core/views.py
+msgid "Settings"
+msgstr "Réglages"
+
+#: core/views.py
+#, python-brace-format
+msgid "Winners get {roles}."
+msgstr "Les gagnants reçoivent {roles}."
+
+#: core/views.py
+msgid "Winners also get a direct message."
+msgstr "Les gagnants reçoivent aussi un message privé."
+
+#: core/views.py
+msgid "Winners do not get a direct message."
+msgstr "Les gagnants ne reçoivent pas de message privé."
+
+#: core/views.py
+msgid "There is a custom message for the winners."
+msgstr "Il y a un message personnalisé pour les gagnants."
+
+#: core/views.py
+#, python-brace-format
+msgid "It repeats: {every}."
+msgstr "Il se répète : {every}."
+
+#: core/views.py
+#, python-brace-format
+msgid "It starts {when}."
+msgstr "Il commence {when}."
+
+#: core/views.py
+msgid "### Preview"
+msgstr "### Aperçu"
+
+#: core/views.py
+msgid "### Editing"
+msgstr "### Modification"
+
+#: core/views.py
+msgid "Only you can see this. Change whatever you want, and start it when it is ready."
+msgstr "Toi seul vois ceci. Change ce que tu veux et lance-le quand il est prêt."
+
+#: core/views.py
+msgid "Changes are applied right away."
+msgstr "Les changements s’appliquent tout de suite."
+
+#: core/views.py
+msgid "Requirements"
+msgstr "Conditions"
+
+#: core/views.py
+msgid "Channel of the giveaway"
+msgstr "Salon du concours"
+
+#: core/views.py
+msgid "Schedule it"
+msgstr "Le programmer"
+
+#: core/views.py
+msgid "Start now"
+msgstr "Lancer maintenant"
+
+#: core/views.py
+msgid "Use as default"
+msgstr "Utiliser par défaut"
+
+#: core/views.py
+msgid "Discard"
+msgstr "Abandonner"
+
+#: core/views.py
+msgid "Done"
+msgstr "Terminé"
+
+#: core/views.py
+msgid "## ✅ Requirements"
+msgstr "## ✅ Conditions"
+
+#: core/views.py
+msgid "Everybody can enter. Add something below to change it."
+msgstr "Tout le monde peut participer. Ajoute quelque chose ci-dessous pour changer ça."
+
+#: core/views.py
+msgid "**Always needed:**"
+msgstr "**Toujours nécessaire :**"
+
+#: core/views.py
+msgid "Remove"
+msgstr "Retirer"
+
+#: core/views.py
+msgid "Added. Choose it to change it"
+msgstr "Ajoutée. Choisis-la pour la modifier"
+
+#: core/views.py
+msgid "Add or change a requirement"
+msgstr "Ajouter ou modifier une condition"
+
+#: core/views.py
+msgid "All are needed"
+msgstr "Il les faut toutes"
+
+#: core/views.py
+msgid "Any one is enough"
+msgstr "Une seule suffit"
+
+#: core/views.py
+msgid "-# ⏳ has not claimed the prize yet · ✅ already did"
+msgstr "-# ⏳ n’a pas encore réclamé le prix · ✅ c’est fait"
+
+#: core/views.py
+msgid "All giveaways"
+msgstr "Tous les concours"
+
+#: core/views.py
+msgid "Choose the winners now?"
+msgstr "Choisir les gagnants maintenant ?"
+
+#: core/views.py
+msgid "Yes, choose them"
+msgstr "Oui, les choisir"
+
+#: core/views.py
+msgid "Cancel it without any winner?"
+msgstr "L’annuler sans aucun gagnant ?"
+
+#: core/views.py
+msgid "Yes, cancel it"
+msgstr "Oui, l’annuler"
+
+#: core/views.py
+msgid "Delete it from the list? This cannot be undone."
+msgstr "Le supprimer de la liste ? C’est irréversible."
+
+#: core/views.py
+msgid "Yes, delete it"
+msgstr "Oui, le supprimer"
+
+#: core/views.py
+msgid "Go back"
+msgstr "Retour"
+
+#: core/views.py
+msgid "Edit"
+msgstr "Modifier"
+
+#: core/views.py
+msgid "End now"
+msgstr "Terminer maintenant"
+
+#: core/views.py
+msgid "Pause"
+msgstr "Mettre en pause"
+
+#: core/views.py
+msgid "Cancel"
+msgstr "Annuler"
+
+#: core/views.py
+msgid "Resume"
+msgstr "Reprendre"
+
+#: core/views.py
+msgid "Do it again"
+msgstr "Le refaire"
+
+#: core/views.py
+msgid "Delete"
+msgstr "Supprimer"
+
+#: core/views.py
+#, python-brace-format
+msgid "{names} and {n} more"
+msgstr "{names} et {n} de plus"
+
+#: core/views.py
+msgid "New giveaways start with the settings you saved with **Use as default**."
+msgstr "Les nouveaux concours commencent avec les réglages que tu as enregistrés avec **Utiliser par défaut**."
+
+#: core/views.py
+msgid "To save the settings of a giveaway for the next ones, press **Use as default** while you build it."
+msgstr "Pour garder les réglages d’un concours pour les suivants, appuie sur **Utiliser par défaut** pendant que tu le composes."
+
+#: core/views.py
+msgid "## ⚙️ Settings"
+msgstr "## ⚙️ Réglages"
+
+#: core/views.py
+msgid ""
+"**Giveaway managers**\n"
+"They can create and manage giveaways without the Manage Server permission."
+msgstr ""
+"**Gestionnaires des concours**\n"
+"Ils peuvent créer et gérer des concours sans la permission Gérer le serveur."
+
+#: core/views.py
+msgid "Choose roles"
+msgstr "Choisis des rôles"
+
+#: core/views.py
+msgid ""
+"**Blocked members**\n"
+"They cannot enter or win."
+msgstr ""
+"**Membres bloqués**\n"
+"Ils ne peuvent ni participer ni gagner."
+
+#: core/views.py
+msgid "There are none."
+msgstr "Il n’y en a pas."
+
+#: core/views.py
+msgid "Choose who to block or unblock"
+msgstr "Choisis qui bloquer ou débloquer"
+
+#: core/views.py
+msgid "**Default settings**"
+msgstr "**Réglages par défaut**"
+
+#: core/views.py
+msgid "Forget the default settings"
+msgstr "Oublier les réglages par défaut"
+

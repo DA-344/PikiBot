@@ -6,6 +6,7 @@ PikiBot Noncommercial License 1.1.0
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core import catalog as seed
 from ..core.errors import NotFound
+from ..core.i18n import tr
 from ..core.models import (
     Good,
     GoodCategory,
@@ -181,6 +183,15 @@ async def seed_catalog(session: AsyncSession) -> None:
     await session.flush()
 
 
+def _translated[T: (GoodData, RecipeData, ProjectData, MilestoneData)](
+    items: Iterable[T],
+) -> dict[str, T]:
+    """The entries by key. The names are stored in English, so they are translated here."""
+    return {
+        item.key: msgspec.structs.replace(item, name=tr(item.name)) for item in items
+    }
+
+
 async def get_sectors(session: AsyncSession) -> dict[str, SectorData]:
     rows = (
         await session.execute(
@@ -197,13 +208,25 @@ async def get_sectors(session: AsyncSession) -> dict[str, SectorData]:
         )
     ).all():
         reqs.setdefault(sid, []).append(by_id[rid])
-    return {r[1]: SectorData(*r, tuple(sorted(reqs.get(r[0], [])))) for r in rows}
+    return {
+        key: SectorData(
+            sector_id,
+            key,
+            tr(name),
+            cost,
+            starter,
+            tuple(sorted(reqs.get(sector_id, []))),
+        )
+        for sector_id, key, name, cost, starter in rows
+    }
 
 
 async def get_sector(session: AsyncSession, key: str) -> SectorData:
     sectors = await get_sectors(session)
     if key not in sectors:
-        raise NotFound(f"Unknown sector. Valid keys: {', '.join(sectors)}")
+        raise NotFound(
+            tr("Unknown sector. Valid keys: {sectors}", sectors=", ".join(sectors))
+        )
     return sectors[key]
 
 
@@ -222,7 +245,7 @@ async def get_goods(session: AsyncSession) -> dict[str, GoodData]:
         .join(Sector, Sector.id == Good.sector_id)
         .order_by(Good.id)
     )
-    return {r[1]: GoodData(*r) for r in rows.all()}
+    return _translated(GoodData(*r) for r in rows.all())
 
 
 async def get_recipes(session: AsyncSession) -> dict[str, RecipeData]:
@@ -240,7 +263,7 @@ async def get_recipes(session: AsyncSession) -> dict[str, RecipeData]:
             ).join(Good, Good.id == RecipeItem.good_id)
         )
     ).all()
-    out = {r[1]: RecipeData(*r) for r in base}
+    out = _translated(RecipeData(*r) for r in base)
     by_id = {r.id: r for r in out.values()}
     for rid, role, gk, qty in items:
         (by_id[rid].inputs if role == "input" else by_id[rid].outputs)[gk] = qty
@@ -250,7 +273,9 @@ async def get_recipes(session: AsyncSession) -> dict[str, RecipeData]:
 async def get_recipe(session: AsyncSession, key: str) -> RecipeData:
     recipes = await get_recipes(session)
     if key not in recipes:
-        raise NotFound(f"Unknown recipe. Valid keys: {', '.join(recipes)}")
+        raise NotFound(
+            tr("Unknown recipe. Valid keys: {recipes}", recipes=", ".join(recipes))
+        )
     return recipes[key]
 
 
@@ -268,13 +293,15 @@ async def get_projects(session: AsyncSession) -> dict[str, ProjectData]:
             ProjectType.trade_enabled,
         ).order_by(ProjectType.id)
     )
-    return {r[1]: ProjectData(*r) for r in rows.all()}
+    return _translated(ProjectData(*r) for r in rows.all())
 
 
 async def get_project(session: AsyncSession, key: str) -> ProjectData:
     projects = await get_projects(session)
     if key not in projects:
-        raise NotFound(f"Unknown project. Valid keys: {', '.join(projects)}")
+        raise NotFound(
+            tr("Unknown project. Valid keys: {projects}", projects=", ".join(projects))
+        )
     return projects[key]
 
 
@@ -288,4 +315,4 @@ async def get_milestones(session: AsyncSession) -> dict[str, MilestoneData]:
             MilestoneType.threshold,
         )
     )
-    return {r[1]: MilestoneData(*r) for r in rows.all()}
+    return _translated(MilestoneData(*r) for r in rows.all())

@@ -14,6 +14,7 @@ from PikiBot.API import Context, Database, group
 
 from ..core.enums import LedgerEntryKind
 from ..core.errors import InvalidInput
+from ..core.i18n import tr
 from ..core.ledger import Ledger, Leg
 from ..domain import countries, stats
 from .base import EcoBundle, matching_choices, private, reply
@@ -60,7 +61,10 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             )
         await reply(
             ctx,
-            f"👋 Welcome to **{info.name}**! Open the menu to find a job or start a company.",
+            tr(
+                "👋 Welcome to **{country}**! Open the menu to find a job or start a company.",
+                country=info.name,
+            ),
         )
 
     @eco_group.duet(
@@ -77,7 +81,14 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             info = await self.eco.country(s, ctx)
             _, acc = await self.actor(s, info, ctx)
             balance = await Ledger.balance(s, acc)
-        await reply(ctx, f"# {info.fmt(balance)}\n-# Your balance in {info.name}")
+        await reply(
+            ctx,
+            tr(
+                "# {balance}\n-# Your balance in {country}",
+                balance=info.fmt(balance),
+                country=info.name,
+            ),
+        )
 
     @eco_group.duet(name="history", description="View your latest transactions")
     @private
@@ -88,8 +99,18 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
     async def pay(
         self, ctx: Context, member: rcrd.Member, amount: str, memo: str = ""
     ) -> None:
+        """
+        Parameters
+        ----------
+        member:
+            Who receives the money
+        amount:
+            How much to send, such as 12.50
+        memo:
+            A note for the payment
+        """
         if member.id == ctx.author.id:
-            raise InvalidInput("You cannot send money to yourself.")
+            raise InvalidInput(tr("You cannot send money to yourself."))
         async with self.eco.session(ctx) as s:
             info = await self.eco.country(s, ctx)
             _, src = await self.actor(s, info, ctx)
@@ -102,7 +123,11 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
                 key=self.eco.key(ctx, "pay"),
                 actor_id=ctx.author.id,
             )
-            msg = f"✅ Sent {info.fmt(value)} to {member.display_name}."
+            msg = tr(
+                "✅ Sent {amount} to {member}.",
+                amount=info.fmt(value),
+                member=member.display_name,
+            )
         await reply(ctx, msg)
 
     @eco_group.duet(
@@ -114,29 +139,52 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
             d = await stats.latest_snapshot(s, info.id)
             if not d:
                 raise InvalidInput(
-                    "No closed cycles with statistics are available yet."
+                    tr("No closed cycles with statistics are available yet.")
                 )
             f = info.fmt
-            msg = (
-                f"**GDP** {f(d.gdp)} ({d.gdp_growth_pct:+.2f}%) · productivity {f(d.productivity)}/employee · {d.diversity} goods\n"
-                f"**Prices** index {d.price_index:.2f} · inflation {d.inflation_pct:+.2f}% · purchasing power {d.purchasing_power:.1f}\n"
-                f"**Employment** {d.employed}/{d.population} · unemployment {d.unemployment_pct:.1f}%\n"
-                f"**Trade** domestic {f(d.domestic_volume)} · exports {f(d.exports)} · imports {f(d.imports)}\n"
-                f"**Finances** treasury {f(d.treasury)} · debt {f(d.debt)} · tax revenue {f(d.tax_revenue)} · money supply {f(d.supply)}"
+            msg = tr(
+                "**GDP** {gdp} ({growth:+.2f}%) · productivity {productivity}/employee · {diversity} goods\n"
+                "**Prices** index {index:.2f} · inflation {inflation:+.2f}% · purchasing power {power:.1f}\n"
+                "**Employment** {employed}/{population} · unemployment {unemployment:.1f}%\n"
+                "**Trade** domestic {domestic} · exports {exports} · imports {imports}\n"
+                "**Finances** treasury {treasury} · debt {debt} · tax revenue {taxes} · money supply {supply}",
+                gdp=f(d.gdp),
+                growth=d.gdp_growth_pct,
+                productivity=f(d.productivity),
+                diversity=d.diversity,
+                index=d.price_index,
+                inflation=d.inflation_pct,
+                power=d.purchasing_power,
+                employed=d.employed,
+                population=d.population,
+                unemployment=d.unemployment_pct,
+                domestic=f(d.domestic_volume),
+                exports=f(d.exports),
+                imports=f(d.imports),
+                treasury=f(d.treasury),
+                debt=f(d.debt),
+                taxes=f(d.tax_revenue),
+                supply=f(d.supply),
             )
-        await reply(ctx, msg, title=f"📊 Day {d.cycle + 1}")
+        await reply(ctx, msg, title=tr("📊 Day {day}", day=d.cycle + 1))
 
     @eco_group.duet(name="ranking", description="Rank countries by a selected metric")
     async def ranking(self, ctx: Context, criterion: str = "gdp") -> None:
+        """
+        Parameters
+        ----------
+        criterion:
+            What to compare (default: GDP)
+        """
         async with self.eco.session(ctx) as s:
             rows = await stats.ranking(s, criterion)
-        title = stats.RANKINGS[criterion][0]
+        title = tr(stats.RANKINGS[criterion][0])
         lines = [
             f"{i}. **{n}** ({c}) — {v:,.2f}" for i, (n, c, v) in enumerate(rows, 1)
         ]
         await reply(
             ctx,
-            "\n".join(lines) or "There is no data yet.",
+            "\n".join(lines) or tr("There is no data yet."),
             title=f"🏆 {title}",
         )
 
@@ -146,5 +194,5 @@ class CitizenBundle(GuideControls, EcoBundle, name="Economy"):
     ) -> list[Choice]:
         return matching_choices(
             current,
-            ((f"{key}: {value[0]}", key) for key, value in stats.RANKINGS.items()),
+            ((tr(value[0]), key) for key, value in stats.RANKINGS.items()),
         )

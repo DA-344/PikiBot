@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.enums import AccountKind
 from ..core.errors import InsufficientStock, InvalidInput, NotFound
+from ..core.i18n import tr
 from ..core.models import Good, GoodCategory, Inventory, Sector
 from ..core.owners import owner_values, owner_where
 
@@ -34,7 +35,10 @@ async def good_row(session: AsyncSession, key: str) -> tuple[int, str, str, str,
     ).first()
     if row is None:
         raise NotFound(
-            f"The good `{key}` does not exist. Check the catalogue with `eco market goods`."
+            tr(
+                "The good `{key}` does not exist. Check the catalogue with `eco market goods`.",
+                key=key,
+            )
         )
     return tuple(row)
 
@@ -53,7 +57,7 @@ async def add(
 ) -> None:
     """Add stock; ``total_cost`` is used to calculate the weighted average cost."""
     if quantity <= 0:
-        raise InvalidInput("The quantity must be positive.")
+        raise InvalidInput(tr("The quantity must be positive."))
     stmt = (
         update(Inventory)
         .where(*_owner(owner_kind, owner_id, good_id))
@@ -88,7 +92,7 @@ async def remove(
 ) -> int:
     """Atomically deduct stock and return its weighted average cost."""
     if quantity <= 0:
-        raise InvalidInput("The quantity must be positive.")
+        raise InvalidInput(tr("The quantity must be positive."))
     row = (
         await session.execute(
             select(Inventory.quantity, Inventory.cost_total).where(
@@ -97,7 +101,7 @@ async def remove(
         )
     ).first()
     if row is None or row[0] < quantity:
-        raise InsufficientStock("Not enough stock.")
+        raise InsufficientStock(tr("Not enough stock."))
     cost = row[1] * quantity // row[0]
     res = await session.execute(
         update(Inventory)
@@ -109,7 +113,7 @@ async def remove(
         .execution_options(synchronize_session=False)
     )
     if res.rowcount != 1:  # ty: ignore[missing-attribute]
-        raise InsufficientStock("Not enough stock.")
+        raise InsufficientStock(tr("Not enough stock."))
     return cost
 
 
@@ -122,4 +126,4 @@ async def listing(
         .where(owner_where(Inventory, owner_kind, owner_id), Inventory.quantity > 0)
         .order_by(Good.key)
     )
-    return [(k, n, q) for k, n, q in rows]
+    return [(k, tr(n), q) for k, n, q in rows]

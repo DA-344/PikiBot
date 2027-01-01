@@ -24,6 +24,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from .database import Database
+from .i18n import Translator
 
 if TYPE_CHECKING:
     from .bot import PikiBot as Bot
@@ -34,6 +35,7 @@ __all__ = (
     "EntryPointLocation",
     "Extension",
     "ExtensionInfo",
+    "LocalesInfo",
 )
 
 _log = logging.getLogger(__name__)
@@ -162,6 +164,52 @@ class Dependency:
 
 
 @dataclass(init=True, frozen=True, repr=True, slots=True, kw_only=True)
+class LocalesInfo:
+    """Where the translations of an extension are, and how they are used.
+
+    In ``extension.yml`` it can be just the folder, or an object with these attributes as keys.
+
+    Attributes
+    ----------
+    path: :class:`str`
+        Folder with the translations, relative to the folder of the extension. Its files are
+        ``<path>/<language>/LC_MESSAGES/<catalog>.po``. Defaults to ``locales``.
+    catalog: :class:`str`
+        Catalog used when a command or a text does not choose another one. Defaults to ``messages``.
+    commands: :class:`bool`
+        Whether the names, descriptions and help of the commands are translated. The commands that
+        set ``localize`` decide by themselves. Defaults to ``True``.
+    """
+
+    path: str = "locales"
+    catalog: str = "messages"
+    commands: bool = True
+
+    @classmethod
+    def from_raw(cls, data: str | dict[str, Any] | None, /) -> LocalesInfo | None:
+        if data is None:
+            return None
+        if isinstance(data, str):
+            data = {"path": data}
+        if not isinstance(data, dict):
+            raise TypeError("locales must be a folder, or an object with its settings")
+        if unknown := data.keys() - {"path", "catalog", "commands"}:
+            raise ValueError(
+                f"Unknown keys in locales: {', '.join(sorted(map(str, unknown)))}"
+            )
+        catalog, commands = data.get("catalog", "messages"), data.get("commands", True)
+        if not isinstance(catalog, str) or not catalog or {"/", "\\"} & {*catalog}:
+            raise ValueError(f"{catalog!r} is not a valid name for a catalog")
+        if not isinstance(commands, bool):
+            raise TypeError("locales.commands must be true or false")
+        return LocalesInfo(
+            path=_parse_folder(data.get("path", "locales")),
+            catalog=catalog,
+            commands=commands,
+        )
+
+
+@dataclass(init=True, frozen=True, repr=True, slots=True, kw_only=True)
 class ExtensionInfo:
     """Parsed metadata that describes an extension and its entry point.
 
@@ -186,6 +234,8 @@ class ExtensionInfo:
         Defaults to ``migrations``.
     always_enabled: :class:`bool`
         Whether servers cannot turn the extension off in the dashboard.
+    locales: :class:`LocalesInfo` | :data:`None`
+        Where its translations are. Without it, the ones given to the bot are used.
     extras: :class:`dict`[:class:`str`, :data:`Any`]
         Additional metadata not interpreted by PikiBot.
     """
@@ -199,6 +249,7 @@ class ExtensionInfo:
     dependencies: dict[str, Dependency] = field(factory=dict)
     migrations: str = "migrations"
     always_enabled: bool = False
+    locales: LocalesInfo | None = None
     extras: dict[str, Any] = field(factory=dict)
 
     @classmethod
@@ -219,6 +270,7 @@ class ExtensionInfo:
                 dependencies=Dependency.from_data(data.get("dependencies")),
                 migrations=_parse_folder(data.get("migrations", "migrations")),
                 always_enabled=data.get("always_enabled", False) is True,
+                locales=LocalesInfo.from_raw(data.get("locales")),
                 extras=data.get("extras", {}),
             )
         except KeyError as e:
@@ -245,6 +297,8 @@ class Extension:
     ----------
     info: :class:`ExtensionInfo`
         Validated metadata parsed from the extension configuration file.
+    translator: :class:`Translator` | :data:`None`
+        Its own translations, if it has them and the bot uses i18n.
 
     Notes
     -----
@@ -262,6 +316,7 @@ class Extension:
         self._bot: Bot = bot
         self._info_file: pathlib.Path = ext_path / dist_info
         self.info: ExtensionInfo = self._read_info()
+        self.translator: Translator | None = None
         self._module: ModuleType | None = None
         self._resolved_name: str | None = None
         self._dependencies_satisfied: bool | None = None
@@ -275,6 +330,29 @@ class Extension:
     def _read_info(self) -> ExtensionInfo:
         with self._info_file.open(mode="r", encoding="utf-8") as file:
             return ExtensionInfo.from_dict(yaml.safe_load(file))
+
+    def _create_translator(self) -> Translator | None:
+        locales = self.info.locales
+        if locales is None or not self._bot.use_i18n:
+            return None
+        path = self._info_file.parent / locales.path
+        if not path.is_dir():
+            _log.warning(
+                "The translations of extension %r are not in %s", self.info.name, path
+            )
+            return None
+        translator = Translator(
+            path=path,
+            default_locale=self._bot.default_locale,
+            default_domain=locales.catalog,
+        )
+        if translator.default_domain not in translator.available_domains:
+            _log.warning(
+                "No language of extension %r has the catalog %r",
+                self.info.name,
+                translator.default_domain,
+            )
+        return translator
 
     @property
     def _package(self) -> str:
@@ -357,6 +435,7 @@ class Extension:
         """Remove every imported file of the extension, so that loading it reads them again."""
         self._module = None
         self._resolved_name = None
+        self.translator = None
         self._bot.automations.forget(self.contains)
         Database.forget_models(self._package)
         for name in list(sys.modules):
@@ -367,6 +446,7 @@ class Extension:
 
     async def _load(self, path: str, /) -> None:
         self._require_dependencies()
+        self.translator = self._create_translator()
 
         self._resolved_name = name = importlib.util.resolve_name(
             f".{self.info.entrypoint.module}", path

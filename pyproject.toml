@@ -8,6 +8,7 @@ dependencies = [
     "async-lru>=2.4.0,<3",
     "asyncpg>=0.29",
     "attrs>=23.2,<27",
+    "babel>=2.18.0,<3",
     "packaging>=26.3,<27",
     "python-dotenv>=1.1,<2",
     "pyyaml>=6.0.3,<7",
@@ -45,9 +46,6 @@ db-alembic = "PikiBot.Migrations.cli:alembic"
 Repository = "https://github.com/DA-344/PikiBot"
 
 [dependency-groups]
-i18n = [
-    "babel>=2.18.0,<3",
-]
 lint = [
     "ruff==0.17.7",
     "ty==1.4.0",

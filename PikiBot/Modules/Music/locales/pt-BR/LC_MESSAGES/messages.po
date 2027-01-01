@@ -1,0 +1,889 @@
+# Brazilian Portuguese translations of the Music module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Music 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 18:38+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: pt_BR\n"
+"Language-Team: Brazilian Portuguese\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Music"
+msgstr "Música"
+
+#. Description of the module
+msgid "Let users play music in voice channels, with support for multiple sources and playlists."
+msgstr "Música nos canais de voz, de várias fontes e com playlists."
+
+#. Description of a group of commands
+msgid "Play music in a voice channel, and control it."
+msgstr "Toque música em um canal de voz e controle-a."
+
+#. Title of a group of commands
+#. Choice of /music queue loop mode
+#: core/views.py
+msgid "Queue"
+msgstr "Fila"
+
+#. Description of a group of commands
+msgid "See and change the next songs."
+msgstr "Veja e mude as próximas músicas."
+
+#. Title of a group of commands
+msgid "Music settings"
+msgstr "Configurações da música"
+
+#. Description of a group of commands
+msgid "Choose who controls the music and how the player looks."
+msgstr "Escolha quem controla a música e a aparência do player."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "music"
+msgstr "música"
+
+#. /music, up to 100 characters
+msgid "Play music in a voice channel"
+msgstr "Toque música em um canal de voz"
+
+#. Help of music
+#. /music panel, up to 100 characters
+#. Help of music panel
+msgid "Show the player, with buttons to control the music."
+msgstr "Mostra o player, com botões para controlar a música."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "panel"
+msgstr "painel"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "play"
+msgstr "tocar"
+
+#. /music play, up to 100 characters
+#. Help of music play
+msgid "Play a song or a playlist, or add it to the queue."
+msgstr "Toque uma música ou uma playlist, ou adicione à fila."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "song"
+msgstr "música"
+
+#. /music play song, up to 100
+msgid "What to search for, or a link"
+msgstr "O que buscar, ou um link"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "pause"
+msgstr "pausar"
+
+#. /music pause, up to 100 characters
+#. Help of music pause
+msgid "Pause the music."
+msgstr "Pausa a música."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "resume"
+msgstr "retomar"
+
+#. /music resume, up to 100 characters
+#. Help of music resume
+msgid "Continue the music after pausing it."
+msgstr "Continua a música depois de pausar."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "skip"
+msgstr "pular"
+
+#. /music skip, up to 100 characters
+#. Help of music skip
+msgid "Play the next song."
+msgstr "Toca a próxima música."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "previous"
+msgstr "anterior"
+
+#. /music previous, up to 100 characters
+#. Help of music previous
+msgid "Go back to the start of the song, or to the previous one."
+msgstr "Volta ao começo da música, ou à anterior."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "volume"
+msgstr "volume"
+
+#. /music volume, up to 100 characters
+#. Help of music volume
+msgid "Change the volume for everyone."
+msgstr "Muda o volume para todo mundo."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "level"
+msgstr "nível"
+
+#. /music volume level, up to 100
+msgid "From 0 to 200. The normal one is 100"
+msgstr "De 0 a 200. O normal é 100"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "join"
+msgstr "entrar"
+
+#. /music join, up to 100 characters
+#. Help of music join
+msgid "Bring the bot to your voice channel."
+msgstr "Traz o bot para o seu canal de voz."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "stop"
+msgstr "parar"
+
+#. /music stop, up to 100 characters
+#. Help of music stop
+msgid "Stop the music, forget the queue and leave the channel."
+msgstr "Para a música, esquece a fila e sai do canal."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "queue"
+msgstr "fila"
+
+#. /music queue, up to 100 characters
+msgid "The next songs"
+msgstr "As próximas músicas"
+
+#. Help of music queue
+#. /music queue list, up to 100 characters
+#. Help of music queue list
+msgid "Show the next songs, with buttons to change them."
+msgstr "Mostra as próximas músicas, com botões para mudá-las."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "lista"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "jump"
+msgstr "ir"
+
+#. /music queue jump, up to 100 characters
+#. Help of music queue jump
+msgid "Play a song of the queue now. The others stay."
+msgstr "Toca agora uma música da fila. As outras continuam nela."
+
+#. /music queue jump song, up to 100
+#. /music queue move song, up to 100
+#. /music queue remove song, up to 100
+msgid "The song, or its number in the queue"
+msgstr "A música, ou o número dela na fila"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "move"
+msgstr "mover"
+
+#. /music queue move, up to 100 characters
+#. Help of music queue move
+msgid "Change the position of a song. By default, it will be the next one."
+msgstr "Muda a posição de uma música. Por padrão, ela será a próxima."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "position"
+msgstr "posição"
+
+#. /music queue move position, up to 100
+msgid "Its new number. By default, it is the first one"
+msgstr "O novo número dela. Por padrão, o primeiro"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "remove"
+msgstr "remover"
+
+#. /music queue remove, up to 100 characters
+#. Help of music queue remove
+msgid "Remove a song from the queue."
+msgstr "Remove uma música da fila."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "shuffle"
+msgstr "embaralhar"
+
+#. /music queue shuffle, up to 100 characters
+#. Help of music queue shuffle
+msgid "Play the queue in a random order, or in its own."
+msgstr "Toca a fila em ordem aleatória, ou na ordem dela."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "enabled"
+msgstr "ativado"
+
+#. /music queue shuffle enabled, up to 100
+#. /music queue autoplay enabled, up to 100
+msgid "By default, this changes to the other one"
+msgstr "Por padrão, muda para o contrário"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "loop"
+msgstr "repetir"
+
+#. /music queue loop, up to 100 characters
+#. Help of music queue loop
+msgid "Repeat the song or the queue."
+msgstr "Repete a música ou a fila."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "mode"
+msgstr "modo"
+
+#. /music queue loop mode, up to 100
+msgid "What to repeat. By default, this changes to the next one"
+msgstr "O que repetir. Por padrão, muda para o próximo modo"
+
+#. Choice of /music queue loop mode
+msgid "Nothing"
+msgstr "Nada"
+
+#. Choice of /music queue loop mode
+msgid "Song"
+msgstr "Música"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "autoplay"
+msgstr "autoplay"
+
+#. /music queue autoplay, up to 100 characters
+#. Help of music queue autoplay
+msgid "Play related songs when the queue ends."
+msgstr "Toca músicas parecidas quando a fila acabar."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "clear"
+msgstr "limpar"
+
+#. /music queue clear, up to 100 characters
+#. Help of music queue clear
+msgid "Remove every song from the queue. The current one continues."
+msgstr "Remove todas as músicas da fila. A atual continua."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "settings"
+msgstr "configurações"
+
+#. /music settings, up to 100 characters
+#. Help of music settings
+msgid "Choose the DJs, the votes and how the player looks."
+msgstr "Escolha os DJs, os votos e a aparência do player."
+
+#: bundles/base.py
+msgid "Something went wrong. The error has been logged."
+msgstr "Algo deu errado. O erro foi registrado."
+
+#: bundles/base.py bundles/panel.py
+msgid "🗳️ You voted yes."
+msgstr "🗳️ Você votou que sim."
+
+#: bundles/panel.py
+msgid "Add a song"
+msgstr "Adicionar uma música"
+
+#: bundles/panel.py
+msgid "What do you want to listen to?"
+msgstr "O que você quer ouvir?"
+
+#: bundles/panel.py
+msgid "The name of a song, or a link to a song or a playlist"
+msgstr "O nome de uma música, ou um link de uma música ou playlist"
+
+#: bundles/panel.py
+msgid "Only who searched can choose. Search with `/music play`."
+msgstr "Só quem buscou pode escolher. Busque com `/música tocar`."
+
+#: bundles/panel.py bundles/queue.py
+#, python-brace-format
+msgid "🗑️ Removed {song}."
+msgstr "🗑️ {song} não está mais na fila."
+
+#: bundles/playback.py
+msgid "⏸️ Paused."
+msgstr "⏸️ Pausada."
+
+#: bundles/playback.py
+msgid "▶️ Playing."
+msgstr "▶️ Tocando."
+
+#: bundles/playback.py
+#, python-brace-format
+msgid "🔊 Volume: {value}%."
+msgstr "🔊 Volume: {value}%."
+
+#: bundles/playback.py
+#, python-brace-format
+msgid "👋 I am in <#{channel}>."
+msgstr "👋 Estou em <#{channel}>."
+
+#: bundles/queue.py
+#, python-brace-format
+msgid "↕️ {song} is now number {position}."
+msgstr "↕️ {song} agora é a número {position}."
+
+#: bundles/queue.py
+msgid "🔀 Random order."
+msgstr "🔀 Ordem aleatória."
+
+#: bundles/queue.py
+msgid "➡️ In order."
+msgstr "➡️ Em ordem."
+
+#: bundles/queue.py
+msgid "♾️ Related songs will play when the queue ends."
+msgstr "♾️ Músicas parecidas vão tocar quando a fila acabar."
+
+#: bundles/queue.py
+msgid "♾️ Autoplay is off."
+msgstr "♾️ O autoplay está desativado."
+
+#: bundles/queue.py
+msgid "🗑️ The queue is empty."
+msgstr "🗑️ A fila está vazia."
+
+#: bundles/settings.py core/service.py
+msgid "Music only works in servers."
+msgstr "A música só funciona em servidores."
+
+#: bundles/settings.py
+msgid "Only the DJs can change the settings. You need the Manage Server permission, or one of the DJ roles."
+msgstr "Só os DJs podem mudar as configurações. Você precisa da permissão Gerenciar servidor, ou de um dos cargos de DJ."
+
+#: bundles/settings.py
+msgid "You need the Manage Server permission to choose the DJ roles."
+msgstr "Você precisa da permissão Gerenciar servidor para escolher os cargos de DJ."
+
+#: core/errors.py
+msgid "Nothing is playing. Start with `/music play`."
+msgstr "Nada está tocando. Comece com `/música tocar`."
+
+#: core/errors.py
+msgid "Nothing was found. Try with other words, or paste a link."
+msgstr "Nada foi encontrado. Tente com outras palavras, ou cole um link."
+
+#: core/errors.py
+msgid "The music servers are not available right now. Try again in a minute."
+msgstr "Os servidores de música não estão disponíveis agora. Tente de novo em um minuto."
+
+#: core/errors.py
+msgid "There are no more songs in the queue."
+msgstr "Não há mais músicas na fila."
+
+#: core/errors.py core/service.py
+msgid "There are no songs before this one."
+msgstr "Não há músicas antes desta."
+
+#: core/errors.py
+msgid "The music server did not answer. Try again in a moment."
+msgstr "O servidor de música não respondeu. Tente de novo em um instante."
+
+#: core/panels.py
+#, python-brace-format
+msgid "⚠️ {song} could not be played."
+msgstr "⚠️ Não foi possível tocar {song}."
+
+#: core/polls.py
+msgid "There is another vote in progress. Wait until it ends."
+msgstr "Há outra votação em andamento. Espere ela terminar."
+
+#: core/polls.py
+msgid "That vote already ended."
+msgstr "Essa votação já terminou."
+
+#: core/polls.py
+#, python-brace-format
+msgid "Only the people listening in <#{channel}> can vote."
+msgstr "Só quem está ouvindo em <#{channel}> pode votar."
+
+#: core/polls.py
+msgid "Something went wrong."
+msgstr "Algo deu errado."
+
+#: core/polls.py
+msgid "The song stays: there are not enough votes."
+msgstr "A música fica: não há votos suficientes."
+
+#: core/polls.py
+msgid "The time ended without enough votes."
+msgstr "O tempo acabou sem votos suficientes."
+
+#: core/polls.py
+msgid "The song already ended."
+msgstr "A música já terminou."
+
+#: core/service.py
+msgid "Join a voice channel first."
+msgstr "Entre primeiro em um canal de voz."
+
+#: core/service.py
+#, python-brace-format
+msgid "Join <#{channel}> to control the music."
+msgstr "Entre em <#{channel}> para controlar a música."
+
+#: core/service.py
+#, python-brace-format
+msgid "I am already playing for other people in <#{channel}>."
+msgstr "Já estou tocando para outras pessoas em <#{channel}>."
+
+#: core/service.py
+msgid "I cannot see your voice channel."
+msgstr "Não consigo ver o seu canal de voz."
+
+#: core/service.py
+msgid "View Channel"
+msgstr "Ver canal"
+
+#: core/service.py
+msgid "Connect"
+msgstr "Conectar"
+
+#: core/service.py
+msgid "Speak"
+msgstr "Falar"
+
+#: core/service.py
+#, python-brace-format
+msgid "I need the **{permission}** permission in <#{channel}>."
+msgstr "Preciso da permissão **{permission}** em <#{channel}>."
+
+#: core/service.py
+#, python-brace-format
+msgid "I could not join <#{channel}>. It may be full."
+msgstr "Não consegui entrar em <#{channel}>. Talvez esteja cheio."
+
+#: core/service.py
+msgid "Write the name of a song, or paste a link."
+msgstr "Escreva o nome de uma música, ou cole um link."
+
+#: core/service.py
+msgid "That song could not be loaded. Try another one."
+msgstr "Não foi possível carregar essa música. Tente outra."
+
+#: core/service.py
+msgid "Playlist"
+msgstr "Playlist"
+
+#: core/service.py
+#, python-brace-format
+msgid "The queue is full. It can have up to {n} songs."
+msgstr "A fila está cheia. Ela pode ter até {n} músicas."
+
+#: core/service.py
+msgid "This song cannot be restarted."
+msgstr "Esta música não pode ser reiniciada."
+
+#: core/service.py
+msgid "⏭️ There are no more songs."
+msgstr "⏭️ Não há mais músicas."
+
+#: core/service.py
+#, python-brace-format
+msgid "⏭️ Playing {song}."
+msgstr "⏭️ Tocando {song}."
+
+#: core/service.py
+#, python-brace-format
+msgid "skip {song}"
+msgstr "pular {song}"
+
+#: core/service.py
+#, python-brace-format
+msgid "⏮️ Playing {song}."
+msgstr "⏮️ Tocando {song}."
+
+#: core/service.py
+#, python-brace-format
+msgid "go back to {song}"
+msgstr "voltar para {song}"
+
+#: core/service.py
+msgid "restart the song"
+msgstr "reiniciar a música"
+
+#: core/service.py
+msgid "That song is not in the queue anymore."
+msgstr "Essa música não está mais na fila."
+
+#: core/service.py
+#, python-brace-format
+msgid "▶️ Playing {song}."
+msgstr "▶️ Tocando {song}."
+
+#: core/service.py
+#, python-brace-format
+msgid "play {song} now"
+msgstr "tocar {song} agora"
+
+#: core/service.py
+msgid "⏹️ The music ended."
+msgstr "⏹️ A música terminou."
+
+#: core/service.py
+msgid "stop the music"
+msgstr "parar a música"
+
+#: core/service.py
+#, python-brace-format
+msgid "There is no song number {position} in the queue."
+msgstr "Não há nenhuma música com o número {position} na fila."
+
+#: core/store.py
+msgid "The database is not available, so the settings cannot be changed."
+msgstr "O banco de dados não está disponível, então não dá para mudar as configurações."
+
+#: core/store.py
+#, python-brace-format
+msgid "There can be up to {n} DJ roles."
+msgstr "Pode haver até {n} cargos de DJ."
+
+#: core/store.py
+msgid "That number of votes is not valid."
+msgstr "Esse número de votos não é válido."
+
+#: core/views.py
+msgid "Nothing is repeated"
+msgstr "Nada se repete"
+
+#: core/views.py
+msgid "🔁 Repeating the queue"
+msgstr "🔁 Repetindo a fila"
+
+#: core/views.py
+msgid "🔂 Repeating this song"
+msgstr "🔂 Repetindo esta música"
+
+#: core/views.py
+msgid "live"
+msgstr "ao vivo"
+
+#: core/views.py
+msgid "Unknown"
+msgstr "Desconhecida"
+
+#: core/views.py
+msgid "🔴 **Live**"
+msgstr "🔴 **Ao vivo**"
+
+#: core/views.py
+msgid "🔀 Random order"
+msgstr "🔀 Ordem aleatória"
+
+#: core/views.py
+msgid "Autoplay"
+msgstr "Autoplay"
+
+#: core/views.py
+msgid ""
+"### Nothing is playing\n"
+"Add a song with the button below, or with `/music play`."
+msgstr ""
+"### Nada está tocando\n"
+"Adicione uma música com o botão abaixo, ou com `/música tocar`."
+
+#: core/views.py
+#, python-brace-format
+msgid "⏸️ Paused in <#{channel}>"
+msgstr "⏸️ Pausada em <#{channel}>"
+
+#: core/views.py
+#, python-brace-format
+msgid "🎶 Now playing in <#{channel}>"
+msgstr "🎶 Tocando em <#{channel}>"
+
+#: core/views.py
+msgid "♾️ Chosen by autoplay"
+msgstr "♾️ Escolhida pelo autoplay"
+
+#: core/views.py
+#, python-brace-format
+msgid "Added by {user}"
+msgstr "Adicionada por {user}"
+
+#: core/views.py
+msgid "Add"
+msgstr "Adicionar"
+
+#: core/views.py
+#, python-brace-format
+msgid "Queue ({n})"
+msgstr "Fila ({n})"
+
+#: core/views.py
+#, python-brace-format
+msgid "Up next: {n} song. Choose it to play it now"
+msgstr "A seguir: {n} música. Escolha para tocar agora"
+
+#: core/views.py
+#, python-brace-format
+msgid "Up next: {n} songs. Choose one to play it now"
+msgstr "A seguir: {n} músicas. Escolha uma para tocar agora"
+
+#: core/views.py
+msgid ""
+"### ⏹️ The music ended\n"
+"Start again with `/music play`."
+msgstr ""
+"### ⏹️ A música terminou\n"
+"Comece de novo com `/música tocar`."
+
+#: core/views.py
+#, python-brace-format
+msgid "➕ Added **{n} song** from **{playlist}**"
+msgstr "➕ Adicionada **{n} música** de **{playlist}**"
+
+#: core/views.py
+#, python-brace-format
+msgid "➕ Added **{n} songs** from **{playlist}**"
+msgstr "➕ Adicionadas **{n} músicas** de **{playlist}**"
+
+#: core/views.py
+#, python-brace-format
+msgid "➕ Added {song}"
+msgstr "➕ Adicionada {song}"
+
+#: core/views.py
+msgid "Playing now"
+msgstr "Tocando agora"
+
+#: core/views.py
+#, python-brace-format
+msgid "Number {position} in the queue, in about {time}"
+msgstr "Número {position} na fila, em cerca de {time}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Number {position} in the queue"
+msgstr "Número {position} na fila"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} song did not fit in the queue."
+msgstr "{n} música não coube na fila."
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} songs did not fit in the queue."
+msgstr "{n} músicas não couberam na fila."
+
+#: core/views.py
+msgid "### 🔎 Choose a song"
+msgstr "### 🔎 Escolha uma música"
+
+#: core/views.py
+msgid "Add a song…"
+msgstr "Adicione uma música…"
+
+#: core/views.py
+#, python-brace-format
+msgid "**Now:** {song}"
+msgstr "**Agora:** {song}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Page {page} of {pages}"
+msgstr "Página {page} de {pages}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} song"
+msgstr "{n} música"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} songs"
+msgstr "{n} músicas"
+
+#: core/views.py
+#, python-brace-format
+msgid "Next, from autoplay: {song}"
+msgstr "Próxima, pelo autoplay: {song}"
+
+#: core/views.py
+msgid "There are no more songs. Add one with `/music play`."
+msgstr "Não há mais músicas. Adicione uma com `/música tocar`."
+
+#: core/views.py
+msgid "Remove a song…"
+msgstr "Remova uma música…"
+
+#: core/views.py
+msgid "Clear"
+msgstr "Limpar"
+
+#: core/views.py
+#, python-brace-format
+msgid "{yes} of {needed} votes"
+msgstr "{yes} de {needed} votos"
+
+#. {action} is another text, such as "skip {song}" or "stop the music".
+#: core/views.py
+#, python-brace-format
+msgid "### 🗳️ {user} wants to {action}"
+msgstr "### 🗳️ {user} quer {action}"
+
+#: core/views.py
+#, python-brace-format
+msgid "**{yes} of {needed} votes** · Ends {when}"
+msgstr "**{yes} de {needed} votos** · Termina {when}"
+
+#: core/views.py
+msgid "Only the people who are listening can vote."
+msgstr "Só quem está ouvindo pode votar."
+
+#: core/views.py
+#, python-brace-format
+msgid "Yes ({n})"
+msgstr "Sim ({n})"
+
+#: core/views.py
+#, python-brace-format
+msgid "No ({n})"
+msgstr "Não ({n})"
+
+#: core/views.py
+msgid "No vote"
+msgstr "Sem votação"
+
+#: core/views.py
+msgid "Half of the listeners"
+msgstr "Metade dos ouvintes"
+
+#: core/views.py
+msgid "Two thirds of the listeners"
+msgstr "Dois terços dos ouvintes"
+
+#: core/views.py
+msgid "Every listener"
+msgstr "Todos os ouvintes"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} votes"
+msgstr "{n} votos"
+
+#: core/views.py
+msgid "Progress bar"
+msgstr "Barra de progresso"
+
+#: core/views.py
+msgid "Who added the song"
+msgstr "Quem adicionou a música"
+
+#: core/views.py
+msgid "Menu with the next songs"
+msgstr "Menu com as próximas músicas"
+
+#: core/views.py
+msgid "Volume buttons"
+msgstr "Botões de volume"
+
+#: core/views.py
+msgid "Send it again with every song"
+msgstr "Enviar de novo a cada música"
+
+#: core/views.py
+msgid "Small artwork"
+msgstr "Capa pequena"
+
+#: core/views.py
+msgid "Large artwork"
+msgstr "Capa grande"
+
+#: core/views.py
+msgid "No artwork"
+msgstr "Sem capa"
+
+#: core/views.py
+msgid "The color of YouTube, Spotify…"
+msgstr "A cor do YouTube, Spotify…"
+
+#: core/views.py
+msgid "Blurple"
+msgstr "Azul do Discord"
+
+#: core/views.py
+msgid "Purple"
+msgstr "Roxo"
+
+#: core/views.py
+msgid "Pink"
+msgstr "Rosa"
+
+#: core/views.py
+msgid "Red"
+msgstr "Vermelho"
+
+#: core/views.py
+msgid "Orange"
+msgstr "Laranja"
+
+#: core/views.py
+msgid "Yellow"
+msgstr "Amarelo"
+
+#: core/views.py
+msgid "Green"
+msgstr "Verde"
+
+#: core/views.py
+msgid "Turquoise"
+msgstr "Turquesa"
+
+#: core/views.py
+msgid "White"
+msgstr "Branco"
+
+#: core/views.py
+#, python-brace-format
+msgid "Custom: {value}"
+msgstr "Personalizado: {value}"
+
+#: core/views.py
+msgid ""
+"## ⚙️ Music settings\n"
+"**DJ roles**\n"
+"They change the song without votes, and can edit these settings."
+msgstr ""
+"## ⚙️ Configurações da música\n"
+"**Cargos de DJ**\n"
+"Eles trocam a música sem votos, e podem editar estas configurações."
+
+#: core/views.py
+msgid "Only people with Manage Server can choose them."
+msgstr "Só quem tem a permissão Gerenciar servidor pode escolhê-los."
+
+#: core/views.py
+msgid "Choose roles"
+msgstr "Escolha os cargos"
+
+#: core/views.py
+msgid ""
+"**Votes to skip**\n"
+"Also to choose another song of the queue, or to stop the music."
+msgstr ""
+"**Votos para pular**\n"
+"Também para escolher outra música da fila, ou para parar a música."
+
+#: core/views.py
+msgid "**Votes to go back**"
+msgstr "**Votos para voltar**"
+
+#: core/views.py
+msgid "**What the player shows**"
+msgstr "**O que o player mostra**"
+
+#: core/views.py
+msgid "Only the song"
+msgstr "Só a música"
+

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .dbutil import insert_unique
 from .errors import NotFound
+from .i18n import tr
 from .models import Rule, RuleChange, RuleDef
 from .rules import MAX_WORK_HOURS_PER_DAY, RULES, RuleKind, Rules, RuleSpec
 
@@ -67,7 +68,7 @@ async def load_rules(session: AsyncSession, country_id: int) -> Rules:
             d.key,
             RuleKind(d.kind),
             d.default_value,
-            d.description,
+            tr(d.description),
             minimum,
             maximum,
             d.id,
@@ -87,7 +88,7 @@ async def _def_id(session: AsyncSession, key: str) -> int:
         await session.execute(select(RuleDef.id).where(RuleDef.key == key))
     ).scalar_one_or_none()
     if rid is None:
-        raise NotFound("Unknown decree. Use `eco decrees list` to see the list.")
+        raise NotFound(tr("Unknown decree. Use `gov decrees list` to see the list."))
     return rid
 
 
@@ -114,7 +115,7 @@ async def set_rule(
         await insert_unique(
             session,
             Rule(country_id=country_id, rule_def_id=rid, value=value),
-            "Another change to this decree is already in progress.",
+            tr("Another change to this decree is already in progress."),
         )
     session.add(
         RuleChange(

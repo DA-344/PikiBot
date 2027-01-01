@@ -1,0 +1,986 @@
+# Spanish translations of the Pikit module of PikiBot.
+msgid ""
+msgstr ""
+"Project-Id-Version: PikiBot Pikit 1.0\n"
+"Report-Msgid-Bugs-To: contact@dev-anony.dev\n"
+"POT-Creation-Date: 2027-01-01 19:10+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: DA-344\n"
+"Language: es\n"
+"Language-Team: Spanish\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Name of the module
+#. Title of a group of commands
+msgid "Pikit"
+msgstr "Pikit"
+
+#. Description of the module
+msgid "Propose changes to the server from the dashboard, see exactly what would change, apply them and undo them."
+msgstr "Propón cambios en el servidor desde la web, mira exactamente qué cambiaría, aplícalos y deshazlos."
+
+#. Description of a group of commands
+msgid "See the changes proposed for the server."
+msgstr "Mira los cambios propuestos para el servidor."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "pikit"
+msgstr "pikit"
+
+#. /pikit, up to 100 characters
+msgid "Changes proposed for this server"
+msgstr "Cambios propuestos para este servidor"
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "list"
+msgstr "lista"
+
+#. /pikit list, up to 100 characters
+#. Help of pikit list
+msgid "See the open proposals of this server."
+msgstr "Mira las propuestas abiertas de este servidor."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "show"
+msgstr "ver"
+
+#. /pikit show, up to 100 characters
+#. Help of pikit show
+msgid "See what a proposal changes."
+msgstr "Mira qué cambia una propuesta."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "number"
+msgstr "número"
+
+#. /pikit show number, up to 100
+msgid "The number of the proposal."
+msgstr "El número de la propuesta."
+
+#. Name. Lowercase, without spaces, and up to 32 characters.
+msgid "history"
+msgstr "historial"
+
+#. /pikit history, up to 100 characters
+#. Help of pikit history
+msgid "See the last changes made with Pikit."
+msgstr "Mira los últimos cambios hechos con Pikit."
+
+#: bundles/proposals.py
+msgid "Approved."
+msgstr "Aprobada."
+
+#: bundles/proposals.py
+msgid "Applying it now."
+msgstr "Se está aplicando."
+
+#: bundles/proposals.py core/views.py
+msgid "Ask for changes"
+msgstr "Pedir cambios"
+
+#: bundles/proposals.py
+msgid "What has to change?"
+msgstr "¿Qué tiene que cambiar?"
+
+#: bundles/proposals.py
+msgid "Sent."
+msgstr "Enviado."
+
+#: core/errors.py
+msgid "The changes are not valid."
+msgstr "Los cambios no son válidos."
+
+#: core/errors.py
+msgid "There is nothing to change."
+msgstr "No hay nada que cambiar."
+
+#: core/errors.py
+msgid "The server is already like that."
+msgstr "El servidor ya está así."
+
+#: core/errors.py
+msgid "I would lose control of the server, or of one of its channels."
+msgstr "Yo perdería el control del servidor, o de uno de sus canales."
+
+#: core/errors.py
+msgid "You would lose control of the server, or of one of its channels."
+msgstr "Perderías el control del servidor, o de uno de sus canales."
+
+#: core/errors.py
+msgid "Giving Administrator, or deleting something, has to be confirmed."
+msgstr "Dar Administrador, o borrar algo, se tiene que confirmar."
+
+#: core/errors.py
+msgid "The server needs more boosts for that sound quality."
+msgstr "El servidor necesita más mejoras para esa calidad de sonido."
+
+#: core/errors.py
+msgid "Discord has not unlocked that in this server."
+msgstr "Discord no ha desbloqueado eso en este servidor."
+
+#: core/errors.py
+msgid "Discord does not allow that many roles, channels or AutoMod rules."
+msgstr "Discord no permite tantos roles, canales o reglas de AutoMod."
+
+#: core/errors.py
+msgid "An AutoMod rule needs something to look for and something to do."
+msgstr "Una regla de AutoMod necesita algo que buscar y algo que hacer."
+
+#: core/errors.py
+msgid "The onboarding needs 7 default channels, and everyone has to be able to write in 5 of them."
+msgstr "La incorporación necesita 7 canales predeterminados, y que todos puedan escribir en 5 de ellos."
+
+#: core/errors.py
+msgid "Each answer of the onboarding has to give a role or a channel."
+msgstr "Cada respuesta de la incorporación tiene que dar un rol o un canal."
+
+#: core/errors.py
+msgid "A community needs a verification level, and to check the files of everyone."
+msgstr "Una comunidad necesita un nivel de verificación, y revisar los archivos de todos."
+
+#: core/errors.py
+msgid "Choose a moment in the next 90 days."
+msgstr "Elige un momento de los próximos 90 días."
+
+#: core/errors.py
+msgid "I was not available at that time, and I did not want to do it by surprise later."
+msgstr "No estaba disponible a esa hora, y no quise hacerlo por sorpresa más tarde."
+
+#: core/errors.py
+msgid "That template does not exist."
+msgstr "Esa plantilla no existe."
+
+#: core/errors.py
+msgid "Nothing of it can be used in this server."
+msgstr "Nada de eso se puede usar en este servidor."
+
+#: core/errors.py
+msgid "There are too many changes for a single proposal."
+msgstr "Hay demasiados cambios para una sola propuesta."
+
+#: core/errors.py
+msgid "Discord did not answer, and I cannot tell if something was created. Have a look before going on."
+msgstr "Discord no respondió, y no sé si se creó algo. Échale un vistazo antes de seguir."
+
+#: core/errors.py
+msgid "It needs more approvals."
+msgstr "Necesita más aprobaciones."
+
+#: core/errors.py
+msgid "Someone asked for changes in this version."
+msgstr "Alguien pidió cambios en esta versión."
+
+#: core/errors.py
+msgid "You cannot review proposals in this server."
+msgstr "No puedes revisar propuestas en este servidor."
+
+#: core/errors.py
+msgid "You cannot approve your own proposal."
+msgstr "No puedes aprobar tu propia propuesta."
+
+#: core/errors.py
+msgid "Say what has to change."
+msgstr "Di qué tiene que cambiar."
+
+#: core/errors.py
+msgid "Someone changed the same thing in Discord."
+msgstr "Alguien cambió lo mismo en Discord."
+
+#: core/errors.py
+msgid "Something that has to be changed was deleted."
+msgstr "Se borró algo que hay que cambiar."
+
+#: core/errors.py
+msgid "I do not have permission to change it."
+msgstr "No tengo permiso para cambiarlo."
+
+#: core/errors.py
+msgid "You cannot do these changes yourself in Discord, so I cannot do them for you."
+msgstr "Tú no puedes hacer estos cambios en Discord, así que no puedo hacerlos por ti."
+
+#: core/errors.py
+msgid "You are not in the server."
+msgstr "No estás en el servidor."
+
+#: core/errors.py
+msgid "Someone edited the proposal."
+msgstr "Alguien editó la propuesta."
+
+#: core/errors.py
+msgid "The proposal does not allow that anymore."
+msgstr "La propuesta ya no permite eso."
+
+#: core/errors.py
+msgid "That proposal does not exist."
+msgstr "Esa propuesta no existe."
+
+#: core/errors.py
+msgid "Another proposal is being applied."
+msgstr "Se está aplicando otra propuesta."
+
+#: core/errors.py
+msgid "Pikit was turned off."
+msgstr "Pikit se desactivó."
+
+#: core/errors.py
+msgid "There are too many open proposals."
+msgstr "Hay demasiadas propuestas abiertas."
+
+#: core/errors.py
+msgid "The proposal has too many versions."
+msgstr "La propuesta tiene demasiadas versiones."
+
+#: core/errors.py
+msgid "Discord did not accept the change."
+msgstr "Discord no aceptó el cambio."
+
+#: core/errors.py
+msgid "It took too long."
+msgstr "Tardó demasiado."
+
+#: core/errors.py
+msgid "Something went wrong."
+msgstr "Algo ha salido mal."
+
+#: core/views.py
+msgid "Draft"
+msgstr "Borrador"
+
+#: core/views.py
+msgid "Waiting for review"
+msgstr "Esperando revisión"
+
+#: core/views.py
+msgid "Scheduled"
+msgstr "Programada"
+
+#: core/views.py
+msgid "Applying"
+msgstr "Aplicándose"
+
+#: core/views.py
+msgid "Applied"
+msgstr "Aplicada"
+
+#: core/views.py
+msgid "Partly applied"
+msgstr "Aplicada en parte"
+
+#: core/views.py
+msgid "Not applied"
+msgstr "Sin aplicar"
+
+#: core/views.py
+msgid "Closed"
+msgstr "Cerrada"
+
+#: core/views.py
+msgid "name"
+msgstr "nombre"
+
+#: core/views.py
+msgid "topic"
+msgstr "tema"
+
+#: core/views.py
+msgid "age restriction"
+msgstr "restricción de edad"
+
+#: core/views.py
+msgid "slowmode"
+msgstr "modo lento"
+
+#: core/views.py
+msgid "slowmode of the posts and threads"
+msgstr "modo lento de publicaciones e hilos"
+
+#: core/views.py
+msgid "time until threads are hidden"
+msgstr "tiempo hasta ocultar los hilos"
+
+#: core/views.py
+msgid "sound quality"
+msgstr "calidad del sonido"
+
+#: core/views.py
+msgid "user limit"
+msgstr "límite de usuarios"
+
+#: core/views.py
+msgid "video quality"
+msgstr "calidad del vídeo"
+
+#: core/views.py
+msgid "requiring a tag"
+msgstr "etiqueta obligatoria"
+
+#: core/views.py
+msgid "order of the posts"
+msgstr "orden de las publicaciones"
+
+#: core/views.py
+msgid "layout"
+msgstr "vista"
+
+#: core/views.py
+msgid "color"
+msgstr "color"
+
+#: core/views.py
+msgid "type"
+msgstr "tipo"
+
+#: core/views.py
+msgid "region"
+msgstr "región"
+
+#: core/views.py
+msgid "tags"
+msgstr "etiquetas"
+
+#: core/views.py
+msgid "default reaction"
+msgstr "reacción predeterminada"
+
+#: core/views.py
+msgid "icon"
+msgstr "icono"
+
+#: core/views.py
+msgid "being shown separately"
+msgstr "mostrarse por separado"
+
+#: core/views.py
+msgid "being mentionable by anyone"
+msgstr "cualquiera puede mencionarlo"
+
+#: core/views.py
+msgid "description"
+msgstr "descripción"
+
+#: core/views.py
+msgid "verification level"
+msgstr "nivel de verificación"
+
+#: core/views.py
+msgid "default notifications"
+msgstr "notificaciones por defecto"
+
+#: core/views.py
+msgid "filter of sensitive media"
+msgstr "filtro de contenido delicado"
+
+#: core/views.py
+msgid "inactive channel"
+msgstr "canal de inactivos"
+
+#: core/views.py
+msgid "time until being inactive"
+msgstr "tiempo hasta estar inactivo"
+
+#: core/views.py
+msgid "channel for the messages of Discord"
+msgstr "canal para los mensajes de Discord"
+
+#: core/views.py
+msgid "messages when someone joins"
+msgstr "mensajes cuando alguien entra"
+
+#: core/views.py
+msgid "stickers to answer who joins"
+msgstr "stickers para saludar a quien entra"
+
+#: core/views.py
+msgid "messages about boosts"
+msgstr "mensajes sobre las mejoras"
+
+#: core/views.py
+msgid "tips to set the server up"
+msgstr "consejos para preparar el servidor"
+
+#: core/views.py
+msgid "progress bar of the boosts"
+msgstr "barra de progreso de las mejoras"
+
+#: core/views.py
+msgid "rules channel"
+msgstr "canal de reglas"
+
+#: core/views.py
+msgid "updates channel for moderators"
+msgstr "canal de novedades para moderadores"
+
+#: core/views.py
+msgid "safety alerts channel"
+msgstr "canal de alertas de seguridad"
+
+#: core/views.py
+msgid "main language"
+msgstr "idioma principal"
+
+#: core/views.py
+msgid "being on"
+msgstr "activado"
+
+#: core/views.py
+msgid "words"
+msgstr "palabras"
+
+#: core/views.py
+msgid "patterns"
+msgstr "expresiones regulares"
+
+#: core/views.py
+msgid "lists of words of Discord"
+msgstr "listas de palabras de Discord"
+
+#: core/views.py
+msgid "allowed words"
+msgstr "palabras permitidas"
+
+#: core/views.py
+msgid "limit of mentions"
+msgstr "límite de menciones"
+
+#: core/views.py
+msgid "stopping raids of mentions"
+msgstr "parar ataques de menciones"
+
+#: core/views.py
+msgid "blocking it"
+msgstr "bloquearlo"
+
+#: core/views.py
+msgid "message for who is blocked"
+msgstr "mensaje para quien se bloquea"
+
+#: core/views.py
+msgid "channel for the alerts"
+msgstr "canal para las alertas"
+
+#: core/views.py
+msgid "time out"
+msgstr "aislamiento temporal"
+
+#: core/views.py
+msgid "roles without the rule"
+msgstr "roles sin la regla"
+
+#: core/views.py
+msgid "channels without the rule"
+msgstr "canales sin la regla"
+
+#: core/views.py
+msgid "counting the channels of the questions"
+msgstr "contar los canales de las preguntas"
+
+#: core/views.py
+msgid "default channels"
+msgstr "canales predeterminados"
+
+#: core/views.py
+msgid "questions"
+msgstr "preguntas"
+
+#: core/views.py
+msgid "**The server**"
+msgstr "**El servidor**"
+
+#: core/views.py
+msgid "**The onboarding**"
+msgstr "**La incorporación**"
+
+#: core/views.py
+msgid "Change the server"
+msgstr "Cambiar el servidor"
+
+#: core/views.py
+msgid "Change the onboarding"
+msgstr "Cambiar la incorporación"
+
+#: core/views.py
+msgid "automatic"
+msgstr "automática"
+
+#: core/views.py
+msgid "not set"
+msgstr "sin definir"
+
+#: core/views.py
+msgid "latest activity"
+msgstr "última actividad"
+
+#: core/views.py
+msgid "creation date"
+msgstr "fecha de creación"
+
+#: core/views.py
+msgid "text"
+msgstr "texto"
+
+#: core/views.py
+msgid "announcements"
+msgstr "anuncios"
+
+#: core/views.py
+msgid "nothing"
+msgstr "nada"
+
+#: core/views.py
+msgid "an image"
+msgstr "una imagen"
+
+#: core/views.py
+msgid "a list"
+msgstr "una lista"
+
+#: core/views.py
+msgid "a gallery"
+msgstr "una galería"
+
+#: core/views.py
+msgid "none"
+msgstr "ninguno"
+
+#: core/views.py
+msgid "low"
+msgstr "bajo"
+
+#: core/views.py
+msgid "medium"
+msgstr "medio"
+
+#: core/views.py
+msgid "high"
+msgstr "alto"
+
+#: core/views.py
+msgid "highest"
+msgstr "el más alto"
+
+#: core/views.py
+msgid "all the messages"
+msgstr "todos los mensajes"
+
+#: core/views.py
+msgid "only mentions"
+msgstr "solo menciones"
+
+#: core/views.py
+msgid "off"
+msgstr "no"
+
+#: core/views.py
+msgid "members without roles"
+msgstr "miembros sin roles"
+
+#: core/views.py
+msgid "everyone"
+msgstr "todos"
+
+#: core/views.py
+msgid "profanity"
+msgstr "palabrotas"
+
+#: core/views.py
+msgid "sexual content"
+msgstr "contenido sexual"
+
+#: core/views.py
+msgid "slurs"
+msgstr "insultos y ofensas"
+
+#: core/views.py
+msgid "View Channels"
+msgstr "Ver canales"
+
+#: core/views.py
+msgid "Manage Channels"
+msgstr "Gestionar canales"
+
+#: core/views.py
+msgid "Manage Roles"
+msgstr "Gestionar roles"
+
+#: core/views.py
+msgid "Manage Webhooks"
+msgstr "Gestionar webhooks"
+
+#: core/views.py
+msgid "Manage Server"
+msgstr "Gestionar servidor"
+
+#: core/views.py
+msgid "View Audit Log"
+msgstr "Ver el registro de auditoría"
+
+#: core/views.py
+msgid "View Server Insights"
+msgstr "Ver las estadísticas del servidor"
+
+#: core/views.py
+msgid "Create Expressions"
+msgstr "Crear expresiones"
+
+#: core/views.py
+msgid "Manage Expressions"
+msgstr "Gestionar expresiones"
+
+#: core/views.py
+msgid "View Monetization Analytics"
+msgstr "Ver las estadísticas de monetización"
+
+#: core/views.py
+msgid "Create Invite"
+msgstr "Crear invitación"
+
+#: core/views.py
+msgid "Change Nickname"
+msgstr "Cambiar apodo"
+
+#: core/views.py
+msgid "Manage Nicknames"
+msgstr "Gestionar apodos"
+
+#: core/views.py
+msgid "Kick Members"
+msgstr "Expulsar miembros"
+
+#: core/views.py
+msgid "Ban Members"
+msgstr "Banear miembros"
+
+#: core/views.py
+msgid "Time Out Members"
+msgstr "Aislar temporalmente a miembros"
+
+#: core/views.py
+msgid "Send Messages"
+msgstr "Enviar mensajes"
+
+#: core/views.py
+msgid "Send Messages in Threads"
+msgstr "Enviar mensajes en hilos"
+
+#: core/views.py
+msgid "Create Public Threads"
+msgstr "Crear hilos públicos"
+
+#: core/views.py
+msgid "Create Private Threads"
+msgstr "Crear hilos privados"
+
+#: core/views.py
+msgid "Embed Links"
+msgstr "Insertar enlaces"
+
+#: core/views.py
+msgid "Attach Files"
+msgstr "Adjuntar archivos"
+
+#: core/views.py
+msgid "Add Reactions"
+msgstr "Añadir reacciones"
+
+#: core/views.py
+msgid "Use External Emoji"
+msgstr "Usar emojis externos"
+
+#: core/views.py
+msgid "Use External Stickers"
+msgstr "Usar stickers externos"
+
+#: core/views.py
+msgid "Mention Everyone"
+msgstr "Mencionar a todos"
+
+#: core/views.py
+msgid "Manage Messages"
+msgstr "Gestionar mensajes"
+
+#: core/views.py
+msgid "Pin Messages"
+msgstr "Fijar mensajes"
+
+#: core/views.py
+msgid "Bypass Slowmode"
+msgstr "Saltarse el modo lento"
+
+#: core/views.py
+msgid "Manage Threads"
+msgstr "Gestionar hilos"
+
+#: core/views.py
+msgid "Read Message History"
+msgstr "Leer el historial de mensajes"
+
+#: core/views.py
+msgid "Send Text-to-Speech Messages"
+msgstr "Enviar mensajes de texto a voz"
+
+#: core/views.py
+msgid "Send Voice Messages"
+msgstr "Enviar mensajes de voz"
+
+#: core/views.py
+msgid "Create Polls"
+msgstr "Crear encuestas"
+
+#: core/views.py
+msgid "Connect"
+msgstr "Conectar"
+
+#: core/views.py
+msgid "Speak"
+msgstr "Hablar"
+
+#: core/views.py
+msgid "Video"
+msgstr "Vídeo"
+
+#: core/views.py
+msgid "Use Soundboard"
+msgstr "Usar el panel de sonidos"
+
+#: core/views.py
+msgid "Use External Sounds"
+msgstr "Usar sonidos externos"
+
+#: core/views.py
+msgid "Use Voice Activity"
+msgstr "Usar la actividad de voz"
+
+#: core/views.py
+msgid "Priority Speaker"
+msgstr "Prioridad de palabra"
+
+#: core/views.py
+msgid "Mute Members"
+msgstr "Silenciar miembros"
+
+#: core/views.py
+msgid "Deafen Members"
+msgstr "Ensordecer miembros"
+
+#: core/views.py
+msgid "Move Members"
+msgstr "Mover miembros"
+
+#: core/views.py
+msgid "Set Voice Channel Status"
+msgstr "Cambiar el estado del canal de voz"
+
+#: core/views.py
+msgid "Request to Speak"
+msgstr "Solicitar hablar"
+
+#: core/views.py
+msgid "Use Commands"
+msgstr "Usar comandos"
+
+#: core/views.py
+msgid "Use Activities"
+msgstr "Usar actividades"
+
+#: core/views.py
+msgid "Use External Apps"
+msgstr "Usar aplicaciones externas"
+
+#: core/views.py
+msgid "Create Events"
+msgstr "Crear eventos"
+
+#: core/views.py
+msgid "Manage Events"
+msgstr "Gestionar eventos"
+
+#: core/views.py
+msgid "Administrator"
+msgstr "Administrador"
+
+#: core/views.py
+#, python-brace-format
+msgid "{items} and {n} more"
+msgstr "{items} y {n} más"
+
+#: core/views.py
+#, python-brace-format
+msgid "{n} in the list"
+msgstr "{n} en la lista"
+
+#: core/views.py
+msgid "on"
+msgstr "sí"
+
+#: core/views.py
+msgid "a custom emoji"
+msgstr "un emoji personalizado"
+
+#: core/views.py
+#, python-brace-format
+msgid "✨ {name}: created in {category}"
+msgstr "✨ {name}: creación en {category}"
+
+#: core/views.py
+#, python-brace-format
+msgid "✨ {name}: created"
+msgstr "✨ {name}: creación"
+
+#: core/views.py
+#, python-brace-format
+msgid "🗑️ {name}: deleted"
+msgstr "🗑️ {name}: eliminación"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {permission} {state}"
+msgstr "{name}: {permission} {state}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {permission} for {who} {state}"
+msgstr "{name}: {permission} para {who} {state}"
+
+#: core/views.py
+msgid "as the server"
+msgstr "como el servidor"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: {setting}, ~~{before}~~ → **{after}**"
+msgstr "{name}: {setting}, ~~{before}~~ → **{after}**"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: after {other}"
+msgstr "{name}: después de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to the top"
+msgstr "{name}: arriba del todo"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: out of its category, after {other}"
+msgstr "{name}: fuera de su categoría, después de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: out of its category, to the top"
+msgstr "{name}: fuera de su categoría, arriba del todo"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to {category}, after {other}"
+msgstr "{name}: a {category}, después de {other}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{name}: to {category}, to the top"
+msgstr "{name}: a {category}, arriba del todo"
+
+#: core/views.py
+#, python-brace-format
+msgid "🕒 It is applied {date} ({when}), by {who}"
+msgstr "🕒 Se aplica el {date} ({when}), por {who}"
+
+#: core/views.py
+msgid "Open in the dashboard"
+msgstr "Abrir en la web"
+
+#: core/views.py
+#, python-brace-format
+msgid "And {n} more"
+msgstr "Y {n} más"
+
+#: core/views.py
+msgid "Undo another proposal"
+msgstr "Deshacer otra propuesta"
+
+#: core/views.py
+msgid "No title"
+msgstr "Sin título"
+
+#: core/views.py
+#, python-brace-format
+msgid "Rename {before} to {after}"
+msgstr "Renombrar {before} a {after}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Create {name}"
+msgstr "Crear {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Borrar {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "Change {name}"
+msgstr "Cambiar {name}"
+
+#: core/views.py
+#, python-brace-format
+msgid "{title}, and {n} more"
+msgstr "{title}, y {n} más"
+
+#: core/views.py
+msgid ""
+"### Proposals\n"
+"There is nothing open right now."
+msgstr ""
+"### Propuestas\n"
+"Ahora mismo no hay nada abierto."
+
+#: core/views.py
+msgid "### Open proposals"
+msgstr "### Propuestas abiertas"
+
+#: core/views.py
+msgid "It does not change anything yet."
+msgstr "Todavía no cambia nada."
+
+#: core/views.py
+msgid "🔁 Someone asked for changes"
+msgstr "🔁 Alguien ha pedido cambios"
+
+#: core/views.py
+#, python-brace-format
+msgid "✅ {n} of {total} approvals"
+msgstr "✅ {n} de {total} aprobaciones"
+
+#: core/views.py
+msgid "Approve"
+msgstr "Aprobar"
+
+#: core/views.py
+msgid "Apply"
+msgstr "Aplicar"
+
+#: core/views.py
+msgid "Open"
+msgstr "Abrir"
+
+#: core/views.py
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: core/views.py
+msgid "in Discord"
+msgstr "en Discord"
+
+#: core/views.py
+msgid "### History"
+msgstr "### Historial"
+
+#: core/views.py
+msgid "Nothing has been changed yet."
+msgstr "Todavía no se ha cambiado nada."
+

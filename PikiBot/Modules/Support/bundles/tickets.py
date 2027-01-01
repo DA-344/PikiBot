@@ -11,10 +11,11 @@ from typing import Any
 import rcrd
 from rcrd.commands import UsageError
 
-from PikiBot.API import Context, Database, PikiBundle, group
+from PikiBot.API import Context, Database, PikiBundle, explain_error, group
 
 from ..core import store, views
 from ..core.errors import SupportError
+from ..core.i18n import N_, tr
 from ..core.options import MAX_SUBJECT
 from ..core.runtime import SupportDesk
 from ..core.store import Actor, DepartmentInfo, Status, TicketInfo
@@ -27,10 +28,10 @@ _OWN_TICKETS = 5
 
 def _place(source: Context | rcrd.Interaction) -> tuple[int, rcrd.Member]:
     if source.guild_id is None or source.member is None:
-        raise SupportError("Tickets only work in servers.")
+        raise SupportError(N_("Tickets only work in servers."))
     if not Database.is_initialized():
         raise SupportError(
-            "The database is not available yet. Try again in a few seconds."
+            N_("The database is not available yet. Try again in a few seconds.")
         )
     return source.guild_id, source.member
 
@@ -48,16 +49,24 @@ def _answers(department: DepartmentInfo, values: dict[str, Any]) -> list[list[st
         chosen = [item.strip() for item in chosen if item.strip()]
         if not chosen:
             if field.required:
-                raise SupportError(f"Answer “{field.label}”.")
+                raise SupportError(N_("Answer “{question}”."), question=field.label)
             continue
         if field.is_choice:
             if not {*chosen} <= {*field.options} or (
                 field.kind == "choice" and len(chosen) > 1
             ):
-                raise SupportError(f"Choose one of the answers of “{field.label}”.")
+                raise SupportError(
+                    N_("Choose one of the answers of “{question}”."),
+                    question=field.label,
+                )
         elif not field.min_length <= len(chosen[0]) <= field.max_length:
             raise SupportError(
-                f"The answer to “{field.label}” needs between {field.min_length} and {field.max_length} characters."
+                N_(
+                    "The answer to “{question}” needs between {minimum} and {maximum} characters."
+                ),
+                question=field.label,
+                minimum=field.min_length,
+                maximum=field.max_length,
             )
         answers.append([field.label, ", ".join(chosen)])
     return answers
@@ -74,8 +83,13 @@ class TicketBundle(
     @rcrd.error_handler
     async def on_command_error(self, ctx: Any, error: Exception) -> None:
         if isinstance(error, (UsageError, SupportError)):
+            text = (
+                error.translated()
+                if isinstance(error, SupportError)
+                else explain_error(error, ctx)
+            )
             await ctx.respond(
-                components=views.card(f"❌ {error}", views.ERROR_COLOR),
+                components=views.card(f"❌ {text}", views.ERROR_COLOR),
                 flags=views.COMPONENTS_V2,
                 allowed_mentions=views.NO_PINGS,
                 ephemeral=True,
@@ -98,7 +112,7 @@ class TicketBundle(
         guild_id, member = _place(ctx)
         ticket_id = self.desk.ticket_of(ctx.channel_id or 0)
         if ticket_id is None:
-            raise SupportError("Use this inside the thread of an open ticket.")
+            raise SupportError(N_("Use this inside the thread of an open ticket."))
         info = await store.get(ticket_id, guild_id)
         return info, await self.desk.actor(guild_id, member)
 
@@ -122,7 +136,7 @@ class TicketBundle(
         await ctx.defer(ephemeral=True)
         info, actor = await self._here(ctx)
         if not actor.is_staff(info.department_id):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         await self._reply(
             ctx, views.manage(info, await store.departments(info.guild_id))
         )
@@ -135,7 +149,9 @@ class TicketBundle(
         await self.desk.perform(
             actor, info.id, info.guild_id, "status", {"status": Status.CLOSED}
         )
-        await self._reply(ctx, views.card(f"🔒 {info.tag} is closed."))
+        await self._reply(
+            ctx, views.card(tr("🔒 {ticket} is closed.", ticket=info.tag))
+        )
 
     @ticket.duet(name="add")
     async def add_command(self, ctx: Context, member: rcrd.Member) -> None:
@@ -147,7 +163,7 @@ class TicketBundle(
             Who will be able to read it and write in it
         """
         await self._people(
-            ctx, "add", member.id, f"✅ {member.mention} can see it now."
+            ctx, "add", member.id, tr("✅ {user} can see it now.", user=member.mention)
         )
 
     @ticket.duet(name="remove")
@@ -160,7 +176,10 @@ class TicketBundle(
             Who will not see it anymore
         """
         await self._people(
-            ctx, "remove", member.id, f"✅ {member.mention} cannot see it anymore."
+            ctx,
+            "remove",
+            member.id,
+            tr("✅ {user} cannot see it anymore.", user=member.mention),
         )
 
     # -- the team
@@ -170,10 +189,10 @@ class TicketBundle(
     ) -> tuple[int, list[DepartmentInfo]]:
         guild_id, member = _place(source)
         if not (await self.desk.actor(guild_id, member)).manager:
-            raise SupportError("You need the Manage Server permission to do this.")
+            raise SupportError(N_("You need the Manage Server permission to do this."))
         departments = await store.departments(guild_id)
         if not departments:
-            raise SupportError("Create a department in the dashboard first.")
+            raise SupportError(N_("Create a department in the dashboard first."))
         return guild_id, departments
 
     @ticket.duet(name="team")
@@ -201,7 +220,7 @@ class TicketBundle(
         )
         self.desk.wake(reload=True)
         departments = await store.departments(guild_id)
-        await show(interaction, views.team(departments, chosen, "✅ Saved."))
+        await show(interaction, views.team(departments, chosen, tr("✅ Saved.")))
 
     async def _people(self, ctx: Context, kind: str, user_id: int, text: str) -> None:
         await ctx.defer(ephemeral=True)
@@ -215,7 +234,7 @@ class TicketBundle(
         for item in await store.departments(guild_id):
             if item.id == department_id:
                 return item
-        raise SupportError("You cannot open tickets for this anymore.")
+        raise SupportError(N_("You cannot open tickets for this anymore."))
 
     async def _ask(self, interaction: rcrd.Interaction, department_id: int) -> None:
         """Show the form. A form has to be the first answer, so this cannot be deferred."""
@@ -245,13 +264,17 @@ class TicketBundle(
         department = await self._department(guild_id, department_id)
         if version != views.form_version(department.options):
             raise SupportError(
-                "The questions have just changed. Open the ticket again to see the new ones."
+                N_(
+                    "The questions have just changed. Open the ticket again to see the new ones."
+                )
             )
         values = interaction.modal_values
         subject = " ".join(str(values.get("subject") or "").split())
         if not 3 <= len(subject) <= MAX_SUBJECT:
             raise SupportError(
-                f"The subject needs between 3 and {MAX_SUBJECT} characters."
+                N_("The subject needs between {minimum} and {maximum} characters."),
+                minimum=3,
+                maximum=MAX_SUBJECT,
             )
         info = await self.desk.open(
             department, member, interaction.id, subject, _answers(department, values)
@@ -277,7 +300,10 @@ class TicketBundle(
     async def claim(self, interaction: rcrd.Interaction, ticket_id: int) -> None:
         info = await self._do(interaction, ticket_id, "claim")
         await tell(
-            interaction, views.card(f"🙋 {info.tag} is yours now.", views.OK_COLOR)
+            interaction,
+            views.card(
+                tr("🙋 {ticket} is yours now.", ticket=info.tag), views.OK_COLOR
+            ),
         )
 
     @rcrd.component_listener("sd:join:{ticket_id}")
@@ -286,7 +312,10 @@ class TicketBundle(
         info = await self._do(interaction, ticket_id, "join")
         await tell(
             interaction,
-            views.card(f"✅ You are in <#{info.thread_id}>.", views.OK_COLOR),
+            views.card(
+                tr("✅ You are in {channel}.", channel=f"<#{info.thread_id}>"),
+                views.OK_COLOR,
+            ),
         )
 
     @rcrd.component_listener("sd:resolve:{ticket_id}")
@@ -296,7 +325,8 @@ class TicketBundle(
             interaction, ticket_id, "status", {"status": Status.RESOLVED}
         )
         await tell(
-            interaction, views.card(f"✅ {info.tag} is resolved.", views.OK_COLOR)
+            interaction,
+            views.card(tr("✅ {ticket} is resolved.", ticket=info.tag), views.OK_COLOR),
         )
 
     @rcrd.component_listener("sd:unsolved:{ticket_id}")
@@ -307,7 +337,7 @@ class TicketBundle(
         )
         await tell(
             interaction,
-            views.card("↩️ The team will look at it again. Tell them more here."),
+            views.card(tr("↩️ The team will look at it again. Tell them more here.")),
         )
 
     @rcrd.component_listener("sd:reopen:{ticket_id}")
@@ -319,7 +349,9 @@ class TicketBundle(
         place = f": <#{info.thread_id}>" if info.thread_id else ""
         await show(
             interaction,
-            views.card(f"🔓 {info.tag} is open again{place}", views.OK_COLOR),
+            views.card(
+                tr("🔓 {ticket} is open again", ticket=info.tag) + place, views.OK_COLOR
+            ),
         )
 
     @rcrd.component_listener("sd:close:{ticket_id}")
@@ -329,7 +361,7 @@ class TicketBundle(
         info = await store.get(ticket_id, guild_id)
         actor = await self.desk.actor(guild_id, member)
         if not actor.is_staff(info.department_id) and actor.id != info.requester_id:
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         await tell(interaction, views.confirm_close(info))
 
     @rcrd.component_listener("sd:closing:{ticket_id}")
@@ -338,7 +370,9 @@ class TicketBundle(
         info = await self._do(
             interaction, ticket_id, "status", {"status": Status.CLOSED}
         )
-        await show(interaction, views.card(f"🔒 {info.tag} is closed."))
+        await show(
+            interaction, views.card(tr("🔒 {ticket} is closed.", ticket=info.tag))
+        )
 
     # -- the panel of the team
 
@@ -355,7 +389,7 @@ class TicketBundle(
         info = await store.get(ticket_id, guild_id)
         actor = await self.desk.actor(guild_id, member)
         if not actor.is_staff(info.department_id):
-            raise SupportError("Only the support team can do this.")
+            raise SupportError(N_("Only the support team can do this."))
         await self._panel(interaction, info)
 
     @rcrd.component_listener("sd:status:{ticket_id}")
@@ -363,28 +397,28 @@ class TicketBundle(
     async def set_status(self, interaction: rcrd.Interaction, ticket_id: int) -> None:
         data = {"status": interaction.values[0]}
         info = await self._do(interaction, ticket_id, "status", data)
-        await self._panel(interaction, info, "✅ Saved.")
+        await self._panel(interaction, info, tr("✅ Saved."))
 
     @rcrd.component_listener("sd:priority:{ticket_id}")
     @answered
     async def set_priority(self, interaction: rcrd.Interaction, ticket_id: int) -> None:
         data = {"priority": interaction.values[0]}
         info = await self._do(interaction, ticket_id, "priority", data)
-        await self._panel(interaction, info, "✅ Saved.")
+        await self._panel(interaction, info, tr("✅ Saved."))
 
     @rcrd.component_listener("sd:assign:{ticket_id}")
     @answered
     async def set_agent(self, interaction: rcrd.Interaction, ticket_id: int) -> None:
         data = {"user": interaction.values[0] if interaction.values else None}
         info = await self._do(interaction, ticket_id, "assign", data)
-        await self._panel(interaction, info, "✅ Saved.")
+        await self._panel(interaction, info, tr("✅ Saved."))
 
     @rcrd.component_listener("sd:transfer:{ticket_id}")
     @answered
     async def transfer(self, interaction: rcrd.Interaction, ticket_id: int) -> None:
         data = {"department": interaction.values[0]}
         info = await self._do(interaction, ticket_id, "transfer", data)
-        await self._panel(interaction, info, "✅ Moved.")
+        await self._panel(interaction, info, tr("✅ Moved."))
 
     @rcrd.component_listener("sd:people:{ticket_id}")
     @answered
@@ -394,5 +428,9 @@ class TicketBundle(
         before = await store.get(ticket_id, guild_id)
         kind = "remove" if user_id in before.participants else "add"
         info = await self._do(interaction, ticket_id, kind, {"user": user_id})
-        text = "can see it now" if kind == "add" else "cannot see it anymore"
-        await self._panel(interaction, info, f"✅ <@{user_id}> {text}.")
+        text = (
+            N_("✅ {user} can see it now.")
+            if kind == "add"
+            else N_("✅ {user} cannot see it anymore.")
+        )
+        await self._panel(interaction, info, tr(text, user=f"<@{user_id}>"))

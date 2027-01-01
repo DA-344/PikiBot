@@ -15,6 +15,7 @@ import rcrd
 
 from ..core import views
 from ..core.errors import GiveawayError
+from ..core.i18n import tr
 from ..core.views import COMPONENTS_V2, ERROR_COLOR, NO_PINGS, Parts
 
 __all__ = ("answered", "in_panel", "respond_error", "show", "tell")
@@ -52,7 +53,7 @@ async def respond_error(
         text = f"❌ {error}"
     else:
         _log.error("Unexpected giveaway error", exc_info=error)
-        text = "❌ Something went wrong. The error has been logged."
+        text = tr("❌ Something went wrong. The error has been logged.")
     send = interaction.followup if deferred else interaction.respond
     await send(
         components=views.card(text, ERROR_COLOR),

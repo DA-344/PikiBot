@@ -12,42 +12,41 @@ from datetime import UTC, datetime
 
 import rcrd
 
-from ..core.durations import DAY, short_duration
-from ..core.options import COLOR, MAX_ROLES, MAX_WIN_ROLES
+from ..core.durations import short_duration
+from ..core.i18n import N_, tr
+from ..core.options import COLOR, MAX_CHANNELS, MAX_ROLES, MAX_WIN_ROLES
 from ..core.store import GiveawayInfo, Status
+from ..core.views import REPEATS, repeat_name
 
 type Fields = list[rcrd.ModalComponentLike]
 
 COLORS = {
-    "Gold": (COLOR, "🟤"),
-    "Blurple": (0x5865F2, "🔵"),
-    "Purple": (0x9B59B6, "🟣"),
-    "Pink": (0xE0559F, "🌸"),
-    "Red": (0xF0474B, "🔴"),
-    "Orange": (0xF2A33A, "🟠"),
-    "Yellow": (0xF7D154, "🟡"),
-    "Green": (0x2DC770, "🟢"),
-    "Turquoise": (0x1ABC9C, "🩵"),
-    "White": (0xFFFFFF, "⚪"),
-    "Gray": (0x747B8E, "🔘"),
-}
-REPEATS = {
-    "Never": 0,
-    "Every day": DAY,
-    "Every week": 7 * DAY,
-    "Every two weeks": 14 * DAY,
-    "Every 30 days": 30 * DAY,
+    N_("Gold"): (COLOR, "🟤"),
+    N_("Blurple"): (0x5865F2, "🔵"),
+    N_("Purple"): (0x9B59B6, "🟣"),
+    N_("Pink"): (0xE0559F, "🌸"),
+    N_("Red"): (0xF0474B, "🔴"),
+    N_("Orange"): (0xF2A33A, "🟠"),
+    N_("Yellow"): (0xF7D154, "🟡"),
+    N_("Green"): (0x2DC770, "🟢"),
+    N_("Turquoise"): (0x1ABC9C, "🩵"),
+    N_("White"): (0xFFFFFF, "⚪"),
+    N_("Gray"): (0x747B8E, "🔘"),
 }
 _PARAGRAPH = rcrd.TextInputStyle.PARAGRAPH
 
 
 def _roles(
-    custom_id: str, roles: Sequence[int], maximum: int = MAX_ROLES
+    custom_id: str,
+    roles: Sequence[int],
+    maximum: int = MAX_ROLES,
+    *,
+    required: bool = False,
 ) -> rcrd.RoleSelect:
     return rcrd.RoleSelect(
         custom_id,
-        required=False,
-        min_values=0,
+        required=required,
+        min_values=int(required),
         max_values=maximum,
         default_values=[
             rcrd.SelectDefaultValue(role, "role") for role in roles[:maximum]
@@ -66,58 +65,73 @@ def _text(custom_id: str, value: object = "", **options: object) -> rcrd.TextInp
 def prize(info: GiveawayInfo) -> tuple[str, Fields]:
     fields: Fields = [
         rcrd.Label(
-            "What is the prize?",
+            tr("What is the prize?"),
             _text("prize", info.prize, required=True, max_length=200),
         ),
         rcrd.Label(
-            "How many winners?",
+            tr("How many winners?"),
             _text("winners", info.winners, required=True, max_length=2),
-            description="From 1 to 50",
+            description=tr("From 1 to 50"),
         ),
         rcrd.Label(
-            "Description",
+            tr("Description"),
             _text("description", info.description, style=_PARAGRAPH, max_length=1000),
-            description="Optional. Details of the prize, or how it will be given",
+            description=tr("Optional. Details of the prize, or how it will be given"),
         ),
     ]
     if info.status == Status.DRAFT:
         fields.append(
             rcrd.Label(
-                "Who wins?",
+                tr("Who wins?"),
                 rcrd.RadioGroup(
                     "kind",
                     [
                         rcrd.ChoiceOption(
-                            "Drawn at the end",
+                            tr("Drawn at the end"),
                             "draw",
-                            description="Everybody can enter until it ends",
+                            description=tr("Everybody can enter until it ends"),
                             default=not info.options.drop,
                         ),
                         rcrd.ChoiceOption(
-                            "The fastest ones",
+                            tr("The fastest ones"),
                             "drop",
-                            description="The first ones to press the button win right away",
+                            description=tr(
+                                "The first ones to press the button win right away"
+                            ),
                             default=info.options.drop,
                         ),
                     ],
                 ),
             )
         )
-    return "Prize", fields
+    return tr("Prize"), fields
+
+
+def _join(value: str = "", hint: str | None = None) -> rcrd.Label:
+    return rcrd.Label(
+        tr("How long can people join?"),
+        _text("join", value, placeholder=tr("Until it ends")),
+        description=hint
+        or tr("Optional. To stop earlier, and choose the winners later"),
+    )
 
 
 def time(info: GiveawayInfo) -> tuple[str, Fields]:
     fields: Fields = []
     now = datetime.now(UTC)
-    example = "For example: 30m, 2h 30m, 3 days"
+    example = tr("For example: 30m, 2h 30m, 3 days")
     if info.status in (Status.DRAFT, Status.SCHEDULED):
         fields.append(
             rcrd.Label(
-                "How long does it last?",
+                tr("How long does it last?"),
                 _text("duration", short_duration(info.duration), required=True),
                 description=example,
             )
         )
+        if not info.options.drop:
+            wait = info.wait
+            join = info.duration - wait if 0 < wait < info.duration else 0
+            fields.append(_join(short_duration(join)))
         starts = ""
         if info.starts_at is not None and info.starts_at > now:
             starts = short_duration(
@@ -125,9 +139,11 @@ def time(info: GiveawayInfo) -> tuple[str, Fields]:
             )
         fields.append(
             rcrd.Label(
-                "When does it start?",
-                _text("starts_in", starts, placeholder="Right away"),
-                description="How long from now. Leave it empty to start it yourself",
+                tr("When does it start?"),
+                _text("starts_in", starts, placeholder=tr("Right away")),
+                description=tr(
+                    "How long from now. Leave it empty to start it yourself"
+                ),
             )
         )
     else:
@@ -136,39 +152,43 @@ def time(info: GiveawayInfo) -> tuple[str, Fields]:
             left = max(60, round((info.ends_at - now).total_seconds()))
         fields.append(
             rcrd.Label(
-                "How long until it ends?",
+                tr("How long until it ends?"),
                 _text("duration", short_duration(left), required=True),
                 description=example,
             )
         )
+        if not info.options.drop:
+            join = short_duration(max(0, left - info.wait)) or "0"
+            hint = tr("Empty: until it ends. 0: nobody else can join from now on")
+            fields.append(_join(join if info.wait else "", hint))
     current = info.options.repeat
-    choices = dict(REPEATS)
-    if current not in choices.values():
-        choices[f"Every {short_duration(current)}"] = current
+    choices = sorted({*REPEATS, current})
     fields.append(
         rcrd.Label(
-            "Do it again by itself?",
+            tr("Do it again by itself?"),
             rcrd.RadioGroup(
                 "repeat",
                 [
-                    rcrd.ChoiceOption(name, str(value), default=value == current)
-                    for name, value in choices.items()
+                    rcrd.ChoiceOption(
+                        repeat_name(value), str(value), default=value == current
+                    )
+                    for value in choices
                 ],
             ),
-            description="Counted since this one starts",
+            description=tr("Counted since this one starts"),
         )
     )
-    return "Time", fields
+    return tr("Time"), fields
 
 
 def look(info: GiveawayInfo) -> tuple[str, Fields]:
     options = info.options
-    colors = dict(COLORS)
+    colors = {tr(name): value for name, value in COLORS.items()}
     if options.color not in {value for value, _ in colors.values()}:
-        colors[f"Current (#{options.color:06X})"] = (options.color, "🎨")
-    return "Look", [
+        colors[tr("Current")] = (options.color, "🎨")
+    return tr("Look"), [
         rcrd.Label(
-            "Color",
+            tr("Color"),
             rcrd.StringSelect(
                 "color",
                 [
@@ -180,97 +200,138 @@ def look(info: GiveawayInfo) -> tuple[str, Fields]:
             ),
         ),
         rcrd.Label(
-            "Emoji",
+            tr("Emoji"),
             _text("emoji", options.emoji, max_length=64, placeholder="🎉"),
-            description="A normal one, or one of this server written like <:name:id>",
+            description=tr(
+                "A normal one, or one of this server written like <:name:id>"
+            ),
         ),
         rcrd.Label(
-            "Image",
+            tr("Image"),
             _text("image", options.image, max_length=500, placeholder="https://…"),
-            description="Optional. The link of an image",
+            description=tr("Optional. The link of an image"),
         ),
         rcrd.Label(
-            "Role to notify",
+            tr("Role to notify"),
             _roles("ping", [options.ping_role] if options.ping_role else [], 1),
-            description="Optional. It is mentioned when the giveaway starts",
+            description=tr("Optional. It is mentioned when the giveaway starts"),
         ),
     ]
 
 
-def roles(info: GiveawayInfo) -> tuple[str, Fields]:
+def _amount(custom_id: str, value: int, label: str, hint: str) -> rcrd.Label:
+    return rcrd.Label(
+        label,
+        _text(custom_id, value or "", required=True, max_length=6),
+        description=hint,
+    )
+
+
+def required_roles(info: GiveawayInfo) -> Fields:
     options = info.options
-    return "Roles", [
+    return [
         rcrd.Label(
-            "Who can enter?",
-            _roles("required", options.required_roles),
-            description="Leave it empty so that everybody can",
+            tr("Which roles?"),
+            _roles("roles", options.required_roles, required=True),
         ),
         rcrd.Label(
-            "If you chose several roles",
+            tr("If you choose several"),
             rcrd.RadioGroup(
                 "match",
                 [
                     rcrd.ChoiceOption(
-                        "Any of them is enough", "any", default=not options.required_all
+                        tr("Any of them is enough"),
+                        "any",
+                        default=not options.required_all,
                     ),
                     rcrd.ChoiceOption(
-                        "All of them are needed", "all", default=options.required_all
+                        tr("All of them are needed"),
+                        "all",
+                        default=options.required_all,
                     ),
                 ],
             ),
         ),
+    ]
+
+
+def blocked_roles(info: GiveawayInfo) -> Fields:
+    return [
         rcrd.Label(
-            "Who cannot enter?",
-            _roles("blocked", options.blocked_roles),
-            description="Members with any of these roles",
+            tr("Which roles?"),
+            _roles("roles", info.options.blocked_roles, required=True),
+            description=tr("Members with any of these roles cannot enter"),
+        )
+    ]
+
+
+def messages(info: GiveawayInfo) -> Fields:
+    options = info.options
+    return [
+        _amount(
+            "amount",
+            options.messages,
+            tr("How many messages?"),
+            tr("Counted since the giveaway starts"),
         ),
         rcrd.Label(
-            "Who can always enter?",
-            _roles("bypass", options.bypass_roles),
-            description="These roles skip every requirement",
+            tr("In which channels?"),
+            rcrd.ChannelSelect(
+                "channels",
+                channel_types=[
+                    rcrd.ChannelType.GUILD_TEXT,
+                    rcrd.ChannelType.GUILD_ANNOUNCEMENT,
+                    rcrd.ChannelType.GUILD_FORUM,
+                    rcrd.ChannelType.GUILD_VOICE,
+                ],
+                required=False,
+                min_values=0,
+                max_values=MAX_CHANNELS,
+                default_values=[
+                    rcrd.SelectDefaultValue(channel, "channel")
+                    for channel in options.message_channels
+                ],
+            ),
+            description=tr("Optional. Without any, they count in the whole server"),
         ),
     ]
 
 
-def rules(info: GiveawayInfo) -> tuple[str, Fields]:
-    options = info.options
-
-    def number(custom_id: str, value: int, label: str, description: str) -> rcrd.Label:
-        return rcrd.Label(
-            label,
-            _text(custom_id, value or "", max_length=6, placeholder="Not needed"),
-            description=description,
+def voice(info: GiveawayInfo) -> Fields:
+    return [
+        _amount(
+            "amount",
+            info.options.voice,
+            tr("How many minutes?"),
+            tr("Counted since the giveaway starts, while there is someone else"),
         )
+    ]
 
-    return "Requirements", [
-        number(
-            "messages",
-            options.messages,
-            "Messages to send",
-            "Counted since the giveaway starts",
-        ),
-        number(
-            "member_days",
-            options.member_days,
-            "Days in the server",
-            "Since they joined",
-        ),
-        number(
-            "account_days",
-            options.account_days,
-            "Age of the account, in days",
-            "Useful against fake accounts",
-        ),
-        number(
-            "win_days",
-            options.win_days,
-            "Days without winning",
-            "So that the same ones do not always win",
-        ),
+
+def member_days(info: GiveawayInfo) -> Fields:
+    days = info.options.member_days
+    return [_amount("amount", days, tr("How many days?"), tr("Since they joined"))]
+
+
+def account_days(info: GiveawayInfo) -> Fields:
+    days = info.options.account_days
+    hint = tr("Since they created their Discord account")
+    return [_amount("amount", days, tr("How many days?"), hint)]
+
+
+def win_days(info: GiveawayInfo) -> Fields:
+    days = info.options.win_days
+    hint = tr("Since they last won a giveaway of this server")
+    return [_amount("amount", days, tr("How many days?"), hint)]
+
+
+def bypass(info: GiveawayInfo) -> tuple[str, Fields]:
+    return tr("Who can skip them?"), [
         rcrd.Label(
-            "Only for server boosters",
-            rcrd.Checkbox("boosting", default=options.boosting),
-        ),
+            tr("Which roles?"),
+            _roles("roles", info.options.bypass_roles),
+            description=tr("These roles skip every requirement"),
+        )
     ]
 
 
@@ -278,59 +339,63 @@ def perks(info: GiveawayInfo) -> tuple[str, Fields]:
     first = info.options.perks[0] if info.options.perks else None
     fields: Fields = [
         rcrd.Label(
-            "Roles",
+            tr("Roles"),
             rcrd.RoleSelect("roles", min_values=1, max_values=MAX_ROLES),
-            description="If someone has several, they are added up",
+            description=tr("If someone has several, they are added up"),
         ),
         rcrd.Label(
-            "Extra tickets for each role",
+            tr("Extra tickets for each role"),
             _text(
                 "tickets", first.tickets if first else 1, required=True, max_length=3
             ),
-            description="With 1 they are twice as likely to win. Write 0 to remove them",
+            description=tr(
+                "With 1 they are twice as likely to win. Write 0 to remove them"
+            ),
         ),
     ]
     if info.options.claim:
         fields.append(
             rcrd.Label(
-                "Extra time to claim the prize",
-                _text("claim", "", placeholder="None"),
-                description="Optional. For example: 12h",
+                tr("Extra time to claim the prize"),
+                _text("claim", "", placeholder=tr("None")),
+                description=tr("Optional. For example: 12h"),
             )
         )
-    return "Extra tickets", fields
+    return tr("Extra tickets"), fields
 
 
 def winners(info: GiveawayInfo) -> tuple[str, Fields]:
     options = info.options
-    return "Winners", [
+    return tr("Winners"), [
         rcrd.Label(
-            "Roles they get",
+            tr("Roles they get"),
             _roles("win_roles", options.win_roles, MAX_WIN_ROLES),
-            description="Optional. My role has to be above them",
+            description=tr("Optional. My role has to be above them"),
         ),
         rcrd.Label(
-            "Time to claim the prize",
+            tr("Time to claim the prize"),
             _text(
                 "claim",
                 short_duration(options.claim),
-                placeholder="They do not have to",
+                placeholder=tr("They do not have to"),
             ),
-            description="Optional. If they do not press a button in time, someone else wins",
+            description=tr(
+                "Optional. If they do not press a button in time, someone else wins"
+            ),
         ),
         rcrd.Label(
-            "Tell them in a direct message", rcrd.Checkbox("dm", default=options.dm)
+            tr("Tell them in a direct message"), rcrd.Checkbox("dm", default=options.dm)
         ),
         rcrd.Label(
-            "Message for the winners",
+            tr("Message for the winners"),
             _text(
                 "win_message",
                 options.win_message,
                 style=_PARAGRAPH,
                 max_length=1000,
-                placeholder="Congratulations {winners}! You won {prize}.",
+                placeholder=tr("Congratulations {winners}! You won {prize}."),
             ),
-            description="Optional. You can use {winners}, {prize} and {host}",
+            description=tr("Optional. You can use {winners}, {prize} and {host}"),
         ),
     ]
 
@@ -339,18 +404,55 @@ SECTIONS = {
     "prize": prize,
     "time": time,
     "look": look,
-    "roles": roles,
-    "rules": rules,
+    "bypass": bypass,
     "perks": perks,
     "winners": winners,
 }
 
+NEEDS = {
+    "required_roles": required_roles,
+    "blocked_roles": blocked_roles,
+    "messages": messages,
+    "voice": voice,
+    "member_days": member_days,
+    "account_days": account_days,
+    "win_days": win_days,
+}
+"""The forms of the requirements that have something to choose."""
+
+
+def new(quick: bool) -> tuple[str, Fields]:
+    hint = (
+        tr("It starts right away, in this channel")
+        if quick
+        else tr("You can change everything else before it starts")
+    )
+    fields: Fields = [
+        rcrd.Label(
+            tr("What is the prize?"),
+            _text("prize", required=True, max_length=200),
+        ),
+        rcrd.Label(
+            tr("How long does it last?"),
+            _text("duration", tr("1 day"), required=True),
+            description=tr("For example: 30m, 2h 30m, 3 days"),
+        ),
+        rcrd.Label(
+            tr("How many winners?"),
+            _text("winners", 1, required=True, max_length=2),
+            description=hint,
+        ),
+    ]
+    if not quick:
+        fields.insert(2, _join())
+    return tr("Quick start") if quick else tr("Build a giveaway"), fields
+
 
 def reroll(info: GiveawayInfo) -> tuple[str, Fields]:
     chosen = info.current[:25]
-    return "Change winners", [
+    return tr("Change winners"), [
         rcrd.Label(
-            "Who do you want to replace?",
+            tr("Who do you want to replace?"),
             rcrd.StringSelect(
                 "chosen",
                 [
@@ -364,6 +466,6 @@ def reroll(info: GiveawayInfo) -> tuple[str, Fields]:
                 min_values=1,
                 max_values=len(chosen),
             ),
-            description="Someone else who entered is drawn for each one",
+            description=tr("Someone else who entered is drawn for each one"),
         )
     ]

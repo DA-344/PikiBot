@@ -8,14 +8,15 @@ from __future__ import annotations
 
 from ..wrapper import HistoryEmpty, NoAvailableNode, NotConnected, QueueEmpty
 from ..wrapper.player import NODE_ERRORS
+from .i18n import N_, tr
 
-NOTHING = "Nothing is playing. Start with `/music play`."
+NOTHING = N_("Nothing is playing. Start with `/music play`.")
 
-NOT_FOUND = "Nothing was found. Try with other words, or paste a link."
+NOT_FOUND = N_("Nothing was found. Try with other words, or paste a link.")
 
 
 class Problem(Exception):
-    """Something that the user can understand and fix. The message is shown to them."""
+    """Something that the user can understand and fix. The message is shown to them, so it is already translated."""
 
 
 def explain(error: Exception) -> str | None:
@@ -24,13 +25,13 @@ def explain(error: Exception) -> str | None:
         case Problem():
             return str(error)
         case NoAvailableNode():
-            return "The music servers are not available right now. Try again in a minute."
+            return tr("The music servers are not available right now. Try again in a minute.")
         case NotConnected():
-            return NOTHING
+            return tr(NOTHING)
         case QueueEmpty():
-            return "There are no more songs in the queue."
+            return tr("There are no more songs in the queue.")
         case HistoryEmpty():
-            return "There are no songs before this one."
+            return tr("There are no songs before this one.")
     if isinstance(error, NODE_ERRORS):
-        return "The music server did not answer. Try again in a moment."
+        return tr("The music server did not answer. Try again in a moment.")
     return None

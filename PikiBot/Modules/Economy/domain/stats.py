@@ -17,6 +17,7 @@ from ..core import schemas as sc
 from ..core.dbutil import bigsum
 from ..core.enums import FraudKind, LedgerEntryKind, LoanStatus, TradeScope
 from ..core.errors import InvalidInput
+from ..core.i18n import N_, tr
 from ..core.ledger import Ledger
 from ..core.metrics import (
     find_concentration,
@@ -311,18 +312,18 @@ async def detect_fraud(session: AsyncSession, info: CountryInfo, cycle: int) -> 
 
 # metric -> (description, snapshot key, whether higher is better)
 RANKINGS: dict[str, tuple[str, str, bool]] = {
-    "gdp": ("GDP", "gdp", True),
-    "growth": ("GDP growth (%)", "gdp_growth_pct", True),
-    "productivity": ("Productivity (GDP per employee)", "productivity", True),
+    "gdp": (N_("GDP"), "gdp", True),
+    "growth": (N_("GDP growth (%)"), "gdp_growth_pct", True),
+    "productivity": (N_("Productivity (GDP per employee)"), "productivity", True),
     "stability": (
-        "Price stability (lower |inflation| is better)",
+        N_("Price stability (lower |inflation| is better)"),
         "inflation_pct",
         False,
     ),
-    "employment": ("Lower unemployment (%)", "unemployment_pct", False),
-    "solvency": ("Solvency (treasury − debt)", "solvency", True),
-    "trade": ("Cross-border trade volume", "trade", True),
-    "diversity": ("Variety of goods produced", "diversity", True),
+    "employment": (N_("Lower unemployment (%)"), "unemployment_pct", False),
+    "solvency": (N_("Solvency (treasury − debt)"), "solvency", True),
+    "trade": (N_("Cross-border trade volume"), "trade", True),
+    "diversity": (N_("Variety of goods produced"), "diversity", True),
 }
 
 
@@ -334,7 +335,9 @@ async def ranking(
     Only public indicators from each country's latest cycle are read; all other country data remains isolated.
     """
     if criterion not in RANKINGS:
-        raise InvalidInput(f"Valid ranking metrics: {', '.join(RANKINGS)}")
+        raise InvalidInput(
+            tr("Valid ranking metrics: {metrics}", metrics=", ".join(RANKINGS))
+        )
     _, key, higher = RANKINGS[criterion]
     latest = (
         select(StatSnapshot.country_id, func.max(StatSnapshot.cycle).label("c"))

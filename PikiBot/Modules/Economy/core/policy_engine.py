@@ -27,6 +27,7 @@ from .enums import (
     PolicyValueKind,
 )
 from .errors import PolicyValidationError
+from .i18n import N_, tr, tr_value
 from .money import quantize
 
 __all__ = (
@@ -69,7 +70,7 @@ _TRADE = {
 
 SCOPES: dict[PolicyScope, ScopeSpec] = {
     PolicyScope.TRANSACTION: ScopeSpec(
-        "Domestic market sale",
+        N_("Domestic market sale"),
         {
             **_TRADE,
             "seller.kind": PolicyValueKind.STRING,
@@ -80,7 +81,7 @@ SCOPES: dict[PolicyScope, ScopeSpec] = {
         "amount",
     ),
     PolicyScope.IMPORT: ScopeSpec(
-        "Import (buyer country)",
+        N_("Import (buyer country)"),
         {
             **_TRADE,
             "origin.country_id": PolicyValueKind.NUMBER,
@@ -90,7 +91,7 @@ SCOPES: dict[PolicyScope, ScopeSpec] = {
         "amount",
     ),
     PolicyScope.EXPORT: ScopeSpec(
-        "Export (seller country)",
+        N_("Export (seller country)"),
         {
             **_TRADE,
             "origin.country_id": PolicyValueKind.NUMBER,
@@ -101,7 +102,7 @@ SCOPES: dict[PolicyScope, ScopeSpec] = {
         "amount",
     ),
     PolicyScope.COMPANY_PERIOD: ScopeSpec(
-        "Company period closing",
+        N_("Company period closing"),
         {
             "gross_income": PolicyValueKind.NUMBER,
             "costs": PolicyValueKind.NUMBER,
@@ -114,7 +115,7 @@ SCOPES: dict[PolicyScope, ScopeSpec] = {
         "profit",
     ),
     PolicyScope.LABOR: ScopeSpec(
-        "Wage payment",
+        N_("Wage payment"),
         {
             "wage": PolicyValueKind.NUMBER,
             "hours_per_cycle": PolicyValueKind.NUMBER,
@@ -126,7 +127,7 @@ SCOPES: dict[PolicyScope, ScopeSpec] = {
         "wage",
     ),
     PolicyScope.ACTIVITY: ScopeSpec(
-        "Economic activity (production and company creation)",
+        N_("Economic activity (production and company creation)"),
         {
             "activity": PolicyValueKind.STRING,
             "company.sector": PolicyValueKind.STRING,
@@ -242,7 +243,11 @@ class Evaluation(msgspec.Struct):
         for a in self.applied:
             if a.matched:
                 lines.append(
-                    f"• “{a.name}” (v{a.version}) applied"
+                    tr(
+                        "• “{name}” (v{version}) applied",
+                        name=a.name,
+                        version=a.version,
+                    )
                     + (": " + "; ".join(a.notes) if a.notes else "")
                 )
         for c in self.charges:
@@ -254,11 +259,20 @@ class Evaluation(msgspec.Struct):
                 else "+"
             )
             lines.append(
-                f"  {c.label} [{c.kind}] {sign}{fmt(c.amount)} (paid by the {'recipient' if c.borne_by is ChargeBearer.PAYEE else 'payer'})"
+                tr(
+                    "  {label} [{kind}] {sign}{amount} (paid by the {payer})",
+                    label=c.label,
+                    kind=tr_value(c.kind),
+                    sign=sign,
+                    amount=fmt(c.amount),
+                    payer=tr("recipient")
+                    if c.borne_by is ChargeBearer.PAYEE
+                    else tr("payer"),
+                )
             )
-        lines += [f"  Exempt: {e}" for e in self.exempted]
+        lines += [tr("  Exempt: {tag}", tag=e) for e in self.exempted]
         lines += [f"  ⛔ {d}" for d in self.denials]
-        return "\n".join(lines) if lines else "No applicable policy."
+        return "\n".join(lines) if lines else tr("No applicable policy.")
 
     def to_outcome(self, policy_id: int | None = None) -> sc.Outcome:
         return sc.Outcome(
@@ -306,10 +320,22 @@ def validate_definition(scope: PolicyScope | str, definition: Any) -> list[str]:
     try:
         scope = PolicyScope(scope)
     except ValueError:
-        return [f"Unknown scope `{scope}`. Valid values: {', '.join(SCOPES)}"]
+        return [
+            tr(
+                "Unknown scope `{scope}`. Valid values: {scopes}",
+                scope=scope,
+                scopes=", ".join(SCOPES),
+            )
+        ]
     spec = SCOPES.get(scope)
     if spec is None:
-        return [f"Unknown scope `{scope}`. Valid values: {', '.join(SCOPES)}"]
+        return [
+            tr(
+                "Unknown scope `{scope}`. Valid values: {scopes}",
+                scope=scope,
+                scopes=", ".join(SCOPES),
+            )
+        ]
     try:
         d = (
             coerce_definition(definition)
@@ -328,7 +354,7 @@ def validate_definition(scope: PolicyScope | str, definition: Any) -> list[str]:
 
 def _num(value: Any) -> Decimal:
     if isinstance(value, bool):
-        raise ValueError("bool is not a number")
+        raise ValueError(tr("it is not a number"))
     if isinstance(value, Decimal):
         number = value
     elif isinstance(value, (int, float)):
@@ -336,9 +362,9 @@ def _num(value: Any) -> Decimal:
     elif isinstance(value, str):
         number = Decimal(value.strip())
     else:
-        raise ValueError("tipo no numeric")
+        raise ValueError(tr("it is not a number"))
     if not number.is_finite():
-        raise ValueError("no finito")
+        raise ValueError(tr("it is not finite"))
     return number
 
 
@@ -348,10 +374,10 @@ def _coerce(value: Any, vtype: PolicyValueKind | str) -> Any:
         return _num(value)
     if vtype is PolicyValueKind.STRING:
         if not isinstance(value, str) or len(value) > 64:
-            raise ValueError("se esperaba texto (≤64)")
+            raise ValueError(tr("it must be a text of up to 64 characters"))
         return value
     if not isinstance(value, bool):
-        raise ValueError("se esperaba true/false")
+        raise ValueError(tr("it must be true or false"))
     return value
 
 
@@ -362,14 +388,22 @@ def validate_context(
     try:
         scope = PolicyScope(scope)
     except ValueError:
-        raise PolicyValidationError([f"Unknown policy scope `{scope}`"]) from None
+        raise PolicyValidationError(
+            [tr("Unknown policy scope `{scope}`", scope=scope)]
+        ) from None
     spec = SCOPES[scope]
     errors: list[str] = []
     normalized: dict[str, Any] = {}
     for name, value in context.items():
         value_type = spec.variables.get(name)
         if value_type is None:
-            errors.append(f"Unknown variable `{name}` for scope `{scope}`")
+            errors.append(
+                tr(
+                    "Unknown variable `{name}` for scope `{scope}`",
+                    name=name,
+                    scope=scope,
+                )
+            )
             continue
         try:
             normalized[name] = _coerce(value, value_type)
@@ -399,10 +433,16 @@ def _check_node(
     counter[0] += 1
     if counter[0] > MAX_NODES:
         if counter[0] == MAX_NODES + 1:
-            errors.append(f"Too many conditions (maximum {MAX_NODES})")
+            errors.append(tr("Too many conditions (maximum {limit})", limit=MAX_NODES))
         return
     if depth > MAX_DEPTH:
-        errors.append(f"{path}: nesting excessive (maximum {MAX_DEPTH})")
+        errors.append(
+            tr(
+                "{path}: too many levels (maximum {limit})",
+                path=path,
+                limit=MAX_DEPTH,
+            )
+        )
         return
     for key, items in (("all", node.all), ("any", node.any)):
         if items is not None:
@@ -416,16 +456,30 @@ def _check_node(
         return
     vtype = spec.variables.get(node.var or "")
     if vtype is None:
-        errors.append(f"{path}: variable `{node.var}` does not exist in this scope")
+        errors.append(
+            tr(
+                "{path}: variable `{variable}` does not exist in this scope",
+                path=path,
+                variable=node.var,
+            )
+        )
         return
     try:
         op = ConditionOperator(node.op)
     except ValueError:
-        errors.append(f"{path}: unknown operator `{node.op}`")
+        errors.append(
+            tr("{path}: unknown operator `{operator}`", path=path, operator=node.op)
+        )
         return
     if op not in _OPS[vtype]:
         errors.append(
-            f"{path}: operator `{node.op}` no valid for {vtype} (valids: {', '.join(sorted(_OPS[vtype]))})"
+            tr(
+                "{path}: operator `{operator}` is not valid for {type} (valid ones: {valid})",
+                path=path,
+                operator=node.op,
+                type=vtype,
+                valid=", ".join(sorted(_OPS[vtype])),
+            )
         )
         return
     if op in (ConditionOperator.IN, ConditionOperator.NOT_IN):
@@ -434,7 +488,13 @@ def _check_node(
             or not node.value
             or len(node.value) > MAX_VALUES
         ):
-            errors.append(f"{path}: `value` must be a list of 1 to {MAX_VALUES} items")
+            errors.append(
+                tr(
+                    "{path}: `value` must be a list of 1 to {limit} items",
+                    path=path,
+                    limit=MAX_VALUES,
+                )
+            )
             return
         values = node.value
     else:
@@ -442,7 +502,15 @@ def _check_node(
     for v in values:
         ok, why = _try(v, vtype)
         if not ok:
-            errors.append(f"{path}: value {v!r} incompatible with {vtype} ({why})")
+            errors.append(
+                tr(
+                    "{path}: value {value!r} incompatible with {type} ({reason})",
+                    path=path,
+                    value=v,
+                    type=vtype,
+                    reason=why,
+                )
+            )
 
 
 def _effect_name(effect: Any) -> PolicyEffect:
@@ -454,7 +522,14 @@ def _check_effect(
 ) -> None:
     name = _effect_name(effect)
     if scope not in _EFFECT_SCOPES[name]:
-        errors.append(f"{path}: `{name}` is not available in scope `{scope}`")
+        errors.append(
+            tr(
+                "{path}: `{name}` is not available in scope `{scope}`",
+                path=path,
+                name=name,
+                scope=scope,
+            )
+        )
         return
     if isinstance(effect, (sc.Tax, sc.Tariff, sc.Subsidy)):
         if (
@@ -462,13 +537,21 @@ def _check_effect(
             and spec.variables.get(effect.base) is not PolicyValueKind.NUMBER
         ):
             errors.append(
-                f"{path}.base: `{effect.base}` is not a numeric variable in this scope"
+                tr(
+                    "{path}.base: `{base}` is not a numeric variable in this scope",
+                    path=path,
+                    base=effect.base,
+                )
             )
         if effect.fixed is None and effect.base is None and spec.default_base is None:
-            errors.append(f"{path}: this scope has no default base; specify `base`")
+            errors.append(
+                tr("{path}: this scope has no default base; specify `base`", path=path)
+            )
     elif isinstance(effect, sc.Limit):
         if spec.variables.get(effect.var) is not PolicyValueKind.NUMBER:
-            errors.append(f"{path}.var: must be a numeric variable in this scope")
+            errors.append(
+                tr("{path}.var: must be a numeric variable in this scope", path=path)
+            )
 
 
 # --------------------------------------------------------------------------- evaluation
@@ -590,7 +673,7 @@ def evaluate(
                 name = _effect_name(effect)
                 amount = _compute(effect, ctx, spec)
                 if amount <= 0:
-                    applied.notes.append(f"{name} amount is 0")
+                    applied.notes.append(tr("{name} amount is 0", name=name))
                     continue
                 if isinstance(effect, sc.Tariff):
                     borne = (
@@ -612,7 +695,9 @@ def evaluate(
                 )
                 applied.notes.append(f"{label}: {amount}")
             elif isinstance(effect, sc.Prohibit):
-                result.denials.append(effect.message or f"Prohibited by “{p.name}”")
+                result.denials.append(
+                    effect.message or tr("Prohibited by “{name}”", name=p.name)
+                )
             elif isinstance(effect, sc.Limit):
                 try:
                     value = _num(ctx.get(effect.var, 0))
@@ -621,12 +706,22 @@ def evaluate(
                 if effect.max is not None and value > effect.max:
                     result.denials.append(
                         effect.message
-                        or f"{effect.var} exceeds the maximum of {effect.max} (“{p.name}”)"
+                        or tr(
+                            "{variable} exceeds the maximum of {limit} (“{name}”)",
+                            variable=effect.var,
+                            limit=effect.max,
+                            name=p.name,
+                        )
                     )
                 if effect.min is not None and value < effect.min:
                     result.denials.append(
                         effect.message
-                        or f"{effect.var} is below the minimum of {effect.min} (“{p.name}”)"
+                        or tr(
+                            "{variable} is below the minimum of {limit} (“{name}”)",
+                            variable=effect.var,
+                            limit=effect.min,
+                            name=p.name,
+                        )
                     )
             elif isinstance(effect, sc.Exempt):
                 exempt.update(effect.tags)

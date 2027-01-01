@@ -16,6 +16,7 @@ from typing import Any
 import msgspec
 import rcrd
 
+from .i18n import N_, tr
 from .options import MAX_SUBJECT, Options, Priority
 from .store import DepartmentInfo, PanelInfo, Status, TicketInfo
 
@@ -34,19 +35,25 @@ MAX_REPLY = 1800
 """How long an answer from the dashboard can be, so that it always fits in a message."""
 
 STATUS = {
-    Status.OPEN: ("🟢", "Open"),
-    Status.IN_PROGRESS: ("🔵", "In progress"),
-    Status.WAITING_REQUESTER: ("🟡", "Waiting for the requester"),
-    Status.WAITING_SUPPORT: ("🟠", "Waiting for support"),
-    Status.ESCALATED: ("🔴", "Escalated"),
-    Status.RESOLVED: ("✅", "Resolved"),
-    Status.CLOSED: ("🔒", "Closed"),
+    Status.OPEN: ("🟢", N_("Open")),
+    Status.IN_PROGRESS: ("🔵", N_("In progress")),
+    Status.WAITING_REQUESTER: ("🟡", N_("Waiting for the requester")),
+    Status.WAITING_SUPPORT: ("🟠", N_("Waiting for support")),
+    Status.ESCALATED: ("🔴", N_("Escalated")),
+    Status.RESOLVED: ("✅", N_("Resolved")),
+    Status.CLOSED: ("🔒", N_("Closed")),
 }
 PRIORITY = {
-    Priority.LOW: ("⬇️", "Low"),
-    Priority.NORMAL: ("➖", "Normal"),
-    Priority.HIGH: ("⬆️", "High"),
-    Priority.URGENT: ("🚨", "Urgent"),
+    Priority.LOW: ("⬇️", N_("Low")),
+    Priority.NORMAL: ("➖", N_("Normal")),
+    Priority.HIGH: ("⬆️", N_("High")),
+    Priority.URGENT: ("🚨", N_("Urgent")),
+}
+_PRIORITY_OPTIONS = {
+    Priority.LOW: N_("Low priority"),
+    Priority.NORMAL: N_("Normal priority"),
+    Priority.HIGH: N_("High priority"),
+    Priority.URGENT: N_("Urgent priority"),
 }
 _STATUS_COLOR = {
     Status.OPEN: OK_COLOR,
@@ -64,7 +71,7 @@ def escape(text: str) -> str:
 
 
 def when(value: datetime | None, style: str = "R") -> str:
-    return f"<t:{int(value.timestamp())}:{style}>" if value is not None else "never"
+    return f"<t:{int(value.timestamp())}:{style}>" if value is not None else "—"
 
 
 def button(
@@ -107,7 +114,7 @@ def _choices(departments: Sequence[DepartmentInfo], menu: bool) -> Parts:
                             )
                             for item in departments
                         ],
-                        placeholder="What do you need help with?",
+                        placeholder=tr("What do you need help with?"),
                     )
                 ]
             )
@@ -147,9 +154,9 @@ def form(department: DepartmentInfo) -> tuple[str, str, list[Any]]:
     """The custom ID, the title and the fields of the form of a department."""
     fields: list[Any] = [
         rcrd.Label(
-            "Subject",
+            tr("Subject"),
             rcrd.TextInput("subject", min_length=3, max_length=MAX_SUBJECT),
-            description="What it is about, in a few words",
+            description=tr("What it is about, in a few words"),
         )
     ]
     for index, item in enumerate(department.options.fields):
@@ -184,11 +191,15 @@ def form(department: DepartmentInfo) -> tuple[str, str, list[Any]]:
 
 def opened(info: TicketInfo) -> Parts:
     parts = card(
-        f"## 🎫 Ticket {info.tag}\nYour private conversation with the team is ready: <#{info.thread_id}>",
+        tr(
+            "## 🎫 Ticket {ticket}\nYour private conversation with the team is ready: {channel}",
+            ticket=info.tag,
+            channel=f"<#{info.thread_id}>",
+        ),
         OK_COLOR,
     )
     if info.url:
-        parts.append(rcrd.ActionRow([link(info.url, "Go to the ticket")]))
+        parts.append(rcrd.ActionRow([link(info.url, tr("Go to the ticket"))]))
     return parts
 
 
@@ -196,25 +207,27 @@ def home(
     departments: Sequence[DepartmentInfo], tickets: Sequence[TicketInfo] | None
 ) -> Parts:
     """Where people open tickets, and find the ones they already have."""
-    text = "## 🎫 Support"
+    text = "## 🎫 " + tr("Support")
     if departments:
-        text += "\nChoose what you need help with. Only you and the team will see it."
+        text += "\n" + tr(
+            "Choose what you need help with. Only you and the team will see it."
+        )
     else:
-        text += (
-            "\nThere is nothing to open tickets for yet. It is set up in the dashboard."
+        text += "\n" + tr(
+            "There is nothing to open tickets for yet. It is set up in the dashboard."
         )
     parts: list[Any] = [rcrd.TextDisplay(text)]
     if departments:
         parts += _choices(departments[:25], len(departments) > 5)
     if tickets:
-        parts += [rcrd.Separator(), rcrd.TextDisplay("### Your tickets")]
+        parts += [rcrd.Separator(), rcrd.TextDisplay(tr("### Your tickets"))]
         for info in tickets:
             emoji, name = STATUS[info.status]
-            line = f"{emoji} **{info.tag}** {escape(info.subject)}\n-# {name} · {when(info.active_at)}"
+            line = f"{emoji} **{info.tag}** {escape(info.subject)}\n-# {tr(name)} · {when(info.active_at)}"
             if info.status == Status.CLOSED:
-                accessory: Any = button("reopen", info.id, "Reopen", "🔓")
+                accessory: Any = button("reopen", info.id, tr("Reopen"), "🔓")
             elif info.url:
-                accessory = link(info.url, "Open")
+                accessory = link(info.url, tr("View"))
             else:
                 parts.append(rcrd.TextDisplay(line))
                 continue
@@ -231,10 +244,14 @@ def header(info: TicketInfo) -> Parts:
     status, priority = STATUS[info.status], PRIORITY[info.priority]
     lines = [
         f"## 🎫 {info.tag} · {escape(info.subject)}",
-        f"👤 <@{info.requester_id}> · opened {when(info.created_at)}",
-        f"{status[0]} **{status[1]}** · {priority[0]} {priority[1]}",
-        f"📂 {escape(department.name) if department else 'No department'} · 🙋 "
-        + (f"<@{info.assignee_id}>" if info.assignee_id else "Nobody yet"),
+        tr(
+            "👤 {user} · opened {when}",
+            user=f"<@{info.requester_id}>",
+            when=when(info.created_at),
+        ),
+        f"{status[0]} **{tr(status[1])}** · {priority[0]} {tr(priority[1])}",
+        f"📂 {escape(department.name) if department else tr('No department')} · 🙋 "
+        + (f"<@{info.assignee_id}>" if info.assignee_id else tr("Nobody yet")),
     ]
     if info.participants:
         people = " ".join(f"<@{user_id}>" for user_id in info.participants)
@@ -249,7 +266,9 @@ def header(info: TicketInfo) -> Parts:
         welcome = department.options.welcome if department else ""
         room -= len(welcome) + 200
         if len(answers) > room:
-            answers = answers[: room - 40] + "…\n-# The rest is in the dashboard."
+            answers = (
+                answers[: room - 40] + "…\n-# " + tr("The rest is in the dashboard.")
+            )
         parts += [rcrd.Separator(), rcrd.TextDisplay(answers)]
     if info.status != Status.CLOSED and department and department.options.welcome:
         parts += [rcrd.Separator(), rcrd.TextDisplay(department.options.welcome)]
@@ -258,21 +277,23 @@ def header(info: TicketInfo) -> Parts:
         return [container]
     buttons = []
     if info.assignee_id is None:
-        buttons.append(button("claim", info.id, "Claim", "🙋", style=PRIMARY))
+        buttons.append(button("claim", info.id, tr("Claim"), "🙋", style=PRIMARY))
     if info.status == Status.RESOLVED:
-        buttons.append(button("unsolved", info.id, "It is not solved", "↩️"))
+        buttons.append(button("unsolved", info.id, tr("It is not solved"), "↩️"))
     else:
-        buttons.append(button("resolve", info.id, "Resolve", "✅", style=SUCCESS))
+        buttons.append(button("resolve", info.id, tr("Resolve"), "✅", style=SUCCESS))
     buttons += [
-        button("close", info.id, "Close", "🔒"),
-        button("manage", info.id, "Manage", "⚙️"),
+        button("close", info.id, tr("Close"), "🔒"),
+        button("manage", info.id, tr("Manage"), "⚙️"),
     ]
     return [
         container,
         rcrd.ActionRow(buttons),
         rcrd.TextDisplay(
-            "-# Only the people of this thread, and whoever can manage the threads of this server, can read it."
-            " The team also sees it in the dashboard."
+            "-# "
+            + tr(
+                "Only the people of this thread, and whoever can manage the threads of this server, can read it. The team also sees it in the dashboard."
+            )
         ),
     ]
 
@@ -280,29 +301,35 @@ def header(info: TicketInfo) -> Parts:
 def solved(info: TicketInfo) -> Parts:
     return [
         *card(
-            f"✅ <@{info.requester_id}>, this ticket was marked as **resolved**. If you still need help, write here.",
+            tr(
+                "✅ {user}, this ticket was marked as **resolved**. If you still need help, write here.",
+                user=f"<@{info.requester_id}>",
+            ),
             OK_COLOR,
         ),
         rcrd.ActionRow(
             [
-                button("unsolved", info.id, "It is not solved", "↩️"),
-                button("close", info.id, "Close", "🔒"),
+                button("unsolved", info.id, tr("It is not solved"), "↩️"),
+                button("close", info.id, tr("Close"), "🔒"),
             ]
         ),
     ]
 
 
 def closed() -> Parts:
-    return card("🔒 This ticket is **closed**. Use `/ticket open` to reopen it.")
+    return card(tr("🔒 This ticket is **closed**. Use `/ticket open` to reopen it."))
 
 
 def confirm_close(info: TicketInfo) -> Parts:
     return [
         *card(
-            f"## Close {info.tag}?\nNobody will be able to write in this thread until it is reopened."
+            tr(
+                "## Close {ticket}?\nNobody will be able to write in this thread until it is reopened.",
+                ticket=info.tag,
+            )
         ),
         rcrd.ActionRow(
-            [button("closing", info.id, "Close the ticket", "🔒", style=DANGER)]
+            [button("closing", info.id, tr("Close the ticket"), "🔒", style=DANGER)]
         ),
     ]
 
@@ -317,29 +344,31 @@ def manage(
     if info.status == Status.CLOSED:
         return [
             *card(text),
-            rcrd.ActionRow([button("reopen", info.id, "Reopen", "🔓", style=PRIMARY)]),
+            rcrd.ActionRow(
+                [button("reopen", info.id, tr("Reopen"), "🔓", style=PRIMARY)]
+            ),
         ]
     states = [
-        rcrd.SelectOption(name, status, emoji=emoji, default=status == info.status)
+        rcrd.SelectOption(tr(name), status, emoji=emoji, default=status == info.status)
         for status, (emoji, name) in STATUS.items()
         if status != Status.CLOSED
     ]
     priorities = [
         rcrd.SelectOption(
-            f"{name} priority", item, emoji=emoji, default=item == info.priority
+            tr(name), item, emoji=PRIORITY[item][0], default=item == info.priority
         )
-        for item, (emoji, name) in PRIORITY.items()
+        for item, name in _PRIORITY_OPTIONS.items()
     ]
     rows: list[Any] = [
         rcrd.TextDisplay(text),
         rcrd.ActionRow([rcrd.StringSelect(f"sd:status:{info.id}", states)]),
         rcrd.ActionRow([rcrd.StringSelect(f"sd:priority:{info.id}", priorities)]),
-        rcrd.TextDisplay("**Assigned to**"),
+        rcrd.TextDisplay(tr("**Assigned to**")),
         rcrd.ActionRow(
             [
                 rcrd.UserSelect(
                     f"sd:assign:{info.id}",
-                    placeholder="Nobody",
+                    placeholder=tr("Nobody"),
                     min_values=0,
                     max_values=1,
                     default_values=[rcrd.SelectDefaultValue(info.assignee_id, "user")]
@@ -352,7 +381,7 @@ def manage(
     others = [item for item in departments if item.enabled][:25]
     if len(others) > 1 or (others and info.department_id is None):
         rows += [
-            rcrd.TextDisplay("**Department**"),
+            rcrd.TextDisplay(tr("**Department**")),
             rcrd.ActionRow(
                 [
                     rcrd.StringSelect(
@@ -366,15 +395,15 @@ def manage(
                             )
                             for item in others
                         ],
-                        placeholder="Move it to another one",
+                        placeholder=tr("Move it to another one"),
                     )
                 ]
             ),
         ]
     rows += [
-        rcrd.TextDisplay("**Add or remove someone else**"),
+        rcrd.TextDisplay(tr("**Add or remove someone else**")),
         rcrd.ActionRow(
-            [rcrd.UserSelect(f"sd:people:{info.id}", placeholder="Choose someone")]
+            [rcrd.UserSelect(f"sd:people:{info.id}", placeholder=tr("Choose someone"))]
         ),
     ]
     return [rcrd.Container(rows, accent_color=_STATUS_COLOR.get(info.status))]
@@ -388,10 +417,14 @@ def team(
     """Choose the people of a department who do not need a role."""
     rows: list[Any] = [
         rcrd.TextDisplay(
-            "## 👥 The support team\n"
+            "## 👥 "
+            + tr("The support team")
+            + "\n"
             + (
                 notice
-                or "The roles of each department are chosen in the dashboard. Here you can add people without them."
+                or tr(
+                    "The roles of each department are chosen in the dashboard. Here you can add people without them."
+                )
             )
         )
     ]
@@ -410,7 +443,7 @@ def team(
                             )
                             for item in departments[:25]
                         ],
-                        placeholder="Choose a department",
+                        placeholder=tr("Choose a department"),
                     )
                 ]
             )
@@ -418,12 +451,12 @@ def team(
     if chosen is not None:
         roles = " ".join(f"<@&{role}>" for role in sorted(chosen.agent_roles))
         rows += [
-            rcrd.TextDisplay(f"**{escape(chosen.name)}**: {roles or 'no roles'}"),
+            rcrd.TextDisplay(f"**{escape(chosen.name)}**: {roles or tr('no roles')}"),
             rcrd.ActionRow(
                 [
                     rcrd.UserSelect(
                         f"sd:members:{chosen.id}",
-                        placeholder="Nobody without a role",
+                        placeholder=tr("Nobody without a role"),
                         min_values=0,
                         max_values=25,
                         default_values=[
@@ -440,12 +473,12 @@ def team(
 # -- for the team
 
 NOTICES = {
-    "new": "🎫 New ticket",
-    "escalated": "🔴 Escalated",
-    "urgent": "🚨 Urgent",
-    "response": "⏰ Nobody has answered in time",
-    "resolution": "⏰ Not solved in time",
-    "closed": "🔒 Closed",
+    "new": N_("🎫 New ticket"),
+    "escalated": N_("🔴 Escalated"),
+    "urgent": N_("🚨 Urgent"),
+    "response": N_("⏰ Nobody has answered in time"),
+    "resolution": N_("⏰ Not solved in time"),
+    "closed": N_("🔒 Closed"),
 }
 
 
@@ -453,7 +486,7 @@ def notice(info: TicketInfo, kind: str, role_id: int = 0) -> Parts:
     ping = f"\n<@&{role_id}>" if role_id else ""
     assigned = f" · 🙋 {escape(info.assignee_name)}" if info.assignee_name else ""
     parts: Parts = card(
-        f"### {NOTICES[kind]} · {info.tag}\n{escape(info.subject)}\n"
+        f"### {tr(NOTICES[kind])} · {info.tag}\n{escape(info.subject)}\n"
         f"-# 📂 {escape(info.department.name) if info.department else ''} · 👤 {escape(info.requester_name)}{assigned}{ping}",
         ERROR_COLOR if kind not in ("new", "closed") else COLOR,
     )
@@ -461,8 +494,8 @@ def notice(info: TicketInfo, kind: str, role_id: int = 0) -> Parts:
         parts.append(
             rcrd.ActionRow(
                 [
-                    button("join", info.id, "Join", "🙋", style=PRIMARY),
-                    link(info.url, "Go to the ticket"),
+                    button("join", info.id, tr("Join"), "🙋", style=PRIMARY),
+                    link(info.url, tr("Go to the ticket")),
                 ]
             )
         )
@@ -471,4 +504,4 @@ def notice(info: TicketInfo, kind: str, role_id: int = 0) -> Parts:
 
 def reply(name: str, content: str) -> str:
     """An answer written in the dashboard. It says who wrote it, as PikiBot sends it."""
-    return f"💬 **{escape(name)}** · Support\n{content}"
+    return f"💬 **{escape(name)}** · {tr('Support')}\n{content}"
